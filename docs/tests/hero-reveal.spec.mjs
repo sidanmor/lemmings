@@ -44,7 +44,7 @@ test('the install button copies the displayed fork checkout commands', async ({ 
 test('home reveal sections still animate in after navigating away and back', async ({ page, baseURL }) => {
   await page.goto('./');
   // Make sure the home page hero rendered.
-  await expect(page.locator('h1')).toContainText('bring your ideas to life');
+  await expect(page.locator('h1')).toContainText('Small agents.');
 
   // 1. Open the search modal and run a query.
   await page.locator('#search-btn').click();
@@ -63,7 +63,7 @@ test('home reveal sections still animate in after navigating away and back', asy
   // 3. Click the logo to navigate back to the home page.
   await page.getByRole('link', { name: 'Lemmings', exact: true }).click();
   await page.waitForURL(baseURL, { timeout: 10000 });
-  await expect(page.locator('h1')).toContainText('bring your ideas to life');
+  await expect(page.locator('h1')).toContainText('Small agents.');
 
   // 4. Scroll the under-hero reveal section into view — it must become visible.
   const section = await firstRevealState(page);
@@ -79,7 +79,7 @@ test('home reveal sections animate in when reaching home via View Transition', a
 
   await page.getByRole('link', { name: 'Lemmings', exact: true }).click();
   await page.waitForURL(baseURL, { timeout: 10000 });
-  await expect(page.locator('h1')).toContainText('bring your ideas to life');
+  await expect(page.locator('h1')).toContainText('Small agents.');
 
   const section = await firstRevealState(page);
   await expect(section).toHaveClass(/visible/, { timeout: 5000 });
