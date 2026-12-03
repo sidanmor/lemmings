@@ -1,0 +1,192 @@
+/* The landing page is a self-contained night-time level; docs retain their theme. */
+body:has(.lemmings-home) {
+  --fgColor-default: #e9f1ee;
+  --fgColor-muted: #a7b5c5;
+  --fgColor-accent: #bbf478;
+  --bgColor-default: #0c1523;
+  --bgColor-muted: #111f30;
+  --bgColor-inset: #09111d;
+  --borderColor-default: #304158;
+  --borderColor-muted: #26364a;
+  --focus-outlineColor: #62e2ec;
+  color: #e9f1ee;
+  background: #0c1523;
+}
+body:has(.lemmings-home) .site-header {
+  background: #0c1523;
+  border-bottom: 1px solid #293a4f;
+  backdrop-filter: none;
+}
+body:has(.lemmings-home) .site-brand { color: #e9f1ee; }
+body:has(.lemmings-home) .site-nav-link,
+body:has(.lemmings-home) .site-header .btn-octicon,
+body:has(.lemmings-home) .site-footer a { color: #b6c5d4; }
+body:has(.lemmings-home) .site-brand span { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 900; letter-spacing: -.06em; }
+body:has(.lemmings-home) .site-footer { background: #09111d; }
+body:has(.lemmings-home) .site-footer .footer-key { color: #a7b5c5; }
+body:has(.lemmings-home) .mobile-nav { background: #111f30; }
+body:has(.lemmings-home) .read-progress { background: #bbf478; }
+
+.lemmings-home {
+  --level-green: #bbf478;
+  --level-cyan: #62e2ec;
+  --level-muted: #a7b5c5;
+  --level-line: #2b3a4e;
+  --level-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.lemmings-home * { box-sizing: border-box; }
+.lemmings-home a { text-decoration: none; }
+.lemmings-home a:focus-visible,
+.lemmings-home button:focus-visible,
+.lemmings-home pre:focus-visible { outline: 3px solid var(--level-cyan); outline-offset: 6px; }
+.lemmings-home h1, .lemmings-home h2, .lemmings-home h3, .lemmings-home p { margin: 0; }
+.level-container { width: min(1200px, calc(100% - 96px)); margin-inline: auto; }
+.level-hero { position: relative; overflow: hidden; background: radial-gradient(ellipse at 75% 35%, #1b303a66, transparent 56%), #0c1523; }
+.level-kicker { display: flex; align-items: center; gap: 10px; padding-block: 25px; border-bottom: 1px solid var(--level-line); color: var(--level-muted); font: 10px/1.5 var(--level-mono); letter-spacing: .12em; }
+.status-pixel { width: 7px; height: 7px; background: var(--level-green, #bbf478); display: inline-block; flex-shrink: 0; box-shadow: 0 0 13px #bbf47833; }
+.kicker-end { margin-left: auto; }
+.level-hero-grid { display: grid; grid-template-columns: 1.02fr 1fr; gap: 64px; align-items: center; padding-block: 70px 72px; }
+.level-eyebrow { color: var(--level-green); font: 10px/1.6 var(--level-mono); letter-spacing: .12em; font-weight: 700; }
+.lemmings-home h1 { font-family: var(--level-mono); font-size: clamp(42px, 5.2vw, 72px); font-weight: 900; line-height: 1.08; letter-spacing: -.075em; margin-block: 24px; }
+.lemmings-home h1 span { color: var(--level-green); text-shadow: 3px 3px 0 #344b2d; }
+.level-lead { font-size: 20px; font-weight: 650; line-height: 1.55; letter-spacing: -.02em; }
+.level-description { color: var(--level-muted); max-width: 460px; margin-block: 18px 26px !important; font-size: 14px; line-height: 1.8; }
+.level-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.pixel-button { display: inline-flex; gap: 22px; align-items: center; justify-content: center; padding: 14px 18px; font-size: 12px; font-weight: 750; line-height: 1.5; border: 1px solid; transition: background .15s, transform .15s; }
+.pixel-button:hover { transform: translateY(-2px); text-decoration: none; }
+.pixel-primary { background: var(--level-green); border-color: var(--level-green); color: #132215; box-shadow: 3px 3px 0 #527333; }
+.pixel-primary:hover { color: #132215; background: #d0ff9a; }
+.pixel-secondary { background: #122034; color: #e9f1ee; border-color: #3a4e63; }
+.pixel-secondary:hover { color: #fff; background: #1d3148; }
+.level-footnote { color: var(--level-muted); display: flex; gap: 10px; align-items: center; font-size: 10px; margin-top: 21px !important; }
+.level-footnote > span:first-child { color: var(--level-green); font-size: 9px; }
+.mission { min-width: 0; border: 1px solid #405068; box-shadow: 7px 7px 0 #060d18; background: #0e1929; }
+.mission-bar, .mission-caption { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 9px/1.5 var(--level-mono); letter-spacing: .08em; }
+.mission-bar { padding: 15px 18px; border-bottom: 1px solid var(--level-line); color: #b3c5d9; }
+.mission-bar > span:first-child { display: flex; gap: 9px; align-items: center; }
+.mission-bar > span:last-child { color: var(--level-green); }
+.pixel-landscape { position: relative; overflow: hidden; background: #101b30; }
+.pixel-landscape svg { width: 100%; height: auto; display: block; }
+.landscape-label { position: absolute; inset: auto 14px 10px; display: flex; justify-content: space-between; gap: 8px; color: #c1ccda; font: 8px/1.5 var(--level-mono); letter-spacing: .07em; }
+.landscape-label > span:first-child { color: var(--level-green); }
+.mission-objective { display: flex; align-items: center; gap: 12px; padding: 15px 17px; background: #182637; border-block: 1px solid var(--level-line); }
+.mission-objective > span:first-child { color: var(--level-green); font: 9px/1.6 var(--level-mono); }
+.mission-objective p { font-size: 12px; }
+.mission-flag { color: var(--level-green); margin-left: auto; }
+.mission-tasks { padding: 2px 18px; }
+.mission-tasks > div { display: flex; align-items: center; gap: 12px; padding-block: 13px; border-bottom: 1px solid #243246; }
+.mission-tasks p { display: flex; flex-direction: column; font-size: 11px; }
+.mission-tasks p > span { color: var(--level-muted); font-size: 10px; }
+.worker-chip { background: #bbf47816; color: var(--level-green); border: 1px solid #bbf47855; padding: 4px; font: 10px var(--level-mono); }
+.worker-chip-blue { color: var(--level-cyan); border-color: #62e2ec55; background: #62e2ec16; }
+.task-state { margin-left: auto; font: 8px var(--level-mono); letter-spacing: .06em; color: var(--level-green); background: #bbf47812; padding: 4px 6px; }
+.task-state-blue { color: var(--level-cyan); background: #62e2ec12; }
+.mission-tasks > .human-row { border-bottom: 0; }
+.human-row > span { color: var(--level-green); font: 22px var(--level-mono); width: 24px; }
+.human-row p { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.mission-caption { padding: 10px 18px; border-top: 1px solid var(--level-line); color: #a2b3c6; font-size: 8px; }
+.level-trust { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; border-top: 1px solid var(--level-line); padding-block: 24px; font-size: 11px; color: #bdc9d6; }
+.level-trust i { color: var(--level-green); font-style: normal; font-size: 14px; margin-right: 10px; }
+.level-section { padding-block: 90px; border-top: 1px solid var(--level-line); }
+.level-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 30px; margin-bottom: 36px; }
+.lemmings-home h2 { font-size: clamp(28px, 3.2vw, 42px); line-height: 1.2; letter-spacing: -.045em; font-weight: 750; margin-top: 14px; }
+.lemmings-home h2 span { color: var(--level-muted); }
+.level-section-heading > p { max-width: 310px; color: var(--level-muted); font-size: 13px; }
+.equipment-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.equipment-card { border: 1px solid var(--level-line); background: #111d2d; padding: 26px; display: flex; flex-direction: column; }
+.equipment-top { display: flex; align-items: center; justify-content: space-between; color: #8c9fb4; font: 10px var(--level-mono); margin-bottom: 24px; }
+.equipment-glyph { color: var(--level-green); background: #1d322d; border: 1px solid #375144; font: 22px/1 var(--level-mono); width: 39px; height: 39px; display: grid; place-items: center; box-shadow: 3px 3px 0 #070f1c; }
+.equipment-card:nth-child(even) .equipment-glyph { color: var(--level-cyan); background: #1a303c; border-color: #31515d; }
+.lemmings-home h3 { font-size: 17px; font-weight: 700; line-height: 1.4; letter-spacing: -.025em; }
+.equipment-card > p { font-size: 14px; color: var(--level-muted); margin-block: 12px 25px; line-height: 1.8; }
+.equipment-tag { color: #becbd7; font: 9px/1.5 var(--level-mono); margin-top: auto; padding-top: 16px; border-top: 1px solid var(--level-line); }
+.control-section { padding-block: 60px; background: #142329; border-block: 1px solid #334740; }
+.control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+.control-grid h2 span { color: var(--level-green); }
+.control-grid > div > p:not(.level-eyebrow) { color: #bac8cb; font-size: 14px; line-height: 1.85; margin-bottom: 20px; }
+.level-text-link { color: var(--level-green); font-size: 12px; font-weight: 600; }
+.level-text-link:hover, .install-note a:hover { color: #d6ffb1; text-decoration: underline; }
+#start { scroll-margin-top: 90px; }
+.start-grid { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 28px; margin: 0; padding: 0; list-style: none; }
+.start-card { min-width: 0; display: flex; flex-direction: column; }
+.lemmings-home .step-number { color: var(--level-green); background: #1d322d; border: 1px solid #456044; border-radius: 0; box-shadow: 3px 3px 0 #070f1c; font: 13px var(--level-mono); margin-bottom: 20px; }
+.start-card > p { color: var(--level-muted); font-size: 13px; line-height: 1.8; margin-block: 12px 18px; }
+.command-box { position: relative; background: #080f1c; border: 1px solid var(--level-line); margin-top: auto; }
+.command-box pre { white-space: pre; overflow-x: auto; margin: 0; padding: 17px 14px; color: #ccebb4; font: 10px/2 var(--level-mono); }
+.command-box:has(button) pre { padding-top: 42px; }
+.command-box button { position: absolute; right: 7px; top: 6px; color: #d7e8d0; background: #20312e; font: 9px/1.5 var(--level-mono); border: 1px solid #435b4c; padding: 4px 8px; cursor: pointer; min-height: 28px; }
+.copy-status { color: var(--level-green); font-size: 12px; min-height: 24px; padding-top: 7px; }
+.install-note { color: var(--level-muted); font-size: 11px; margin-top: 15px !important; }
+.install-note a { color: var(--level-green); }
+.docs-section { background: #0f1b2a; }
+.field-guide-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+.field-guide { display: flex; flex-direction: column; min-width: 0; padding: 24px 20px; background: #142233; border: 1px solid #344357; color: #e9f1ee; transition: border-color .15s; }
+.field-guide:hover { color: #fff; border-color: var(--level-green); }
+.field-guide .level-eyebrow { font-size: 8px; margin-bottom: 23px; }
+.field-guide h3 { font-size: 16px; }
+.field-guide p { color: var(--level-muted); font-size: 13px; margin-block: 12px 22px; }
+.field-guide-arrow { color: var(--level-green); font-size: 23px; margin-top: auto; }
+.journey-cta { text-align: center; padding-block: 84px 62px; border-top: 5px solid #8dbc59; background: linear-gradient(0deg, #1a2e2444, transparent), #0c1523; }
+.journey-cta h2 { font: 800 clamp(30px, 4vw, 52px)/1.2 var(--level-mono); letter-spacing: -.07em; margin: 22px 0 30px; }
+.journey-cta h2 span { color: var(--level-green); }
+.journey-cta .level-container > p:last-child { color: var(--level-muted); font-size: 10px; margin-top: 25px; }
+/* No hidden content or continuous movement. Motion is a short optional entrance. */
+.lemmings-home .reveal { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .mission { animation: level-enter .6s ease-out both; }
+  @keyframes level-enter { from { opacity: .4; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lemmings-home *, .lemmings-home *::before, .lemmings-home *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (min-width: 1450px) { .level-hero-grid { padding-block: 90px; } }
+@media (max-width: 1050px) {
+  .level-container { width: calc(100% - 56px); }
+  .level-hero-grid { gap: 30px; }
+  .level-actions { flex-direction: column; align-items: flex-start; }
+  .pixel-button { min-width: 200px; }
+  .equipment-card { padding: 22px; }
+  .field-guide-grid { grid-template-columns: repeat(2, 1fr); }
+  .start-grid { grid-template-columns: 1fr; gap: 30px; }
+  .start-card { display: grid; grid-template-columns: 30px 1fr 1.2fr; column-gap: 18px; align-items: start; }
+  .start-card .step-number { grid-row: span 2; margin-top: 3px; }
+  .start-card > p { grid-column: 2; margin-bottom: 0; }
+  .start-card .command-box { grid-column: 3; grid-row: 1 / span 2; margin-top: 0; }
+  .control-grid { gap: 40px; }
+}
+@media (max-width: 760px) {
+  .level-container { width: calc(100% - 40px); }
+  .level-hero-grid { grid-template-columns: 1fr; padding-block: 42px; gap: 38px; }
+  .level-intro { max-width: 550px; }
+  .lemmings-home h1 { font-size: clamp(46px, 10vw, 70px); }
+  .level-actions { flex-direction: row; }
+  .pixel-button { min-width: 0; }
+  .mission { max-width: 580px; width: 100%; }
+  .level-trust { display: grid; grid-template-columns: 1fr 1fr; font-size: 10px; }
+  .level-section { padding-block: 55px; }
+  .level-section-heading { flex-direction: column; align-items: start; gap: 20px; }
+  .level-section-heading > p { max-width: 440px; }
+  .equipment-grid { grid-template-columns: repeat(2, 1fr); }
+  .equipment-card { padding: 20px; }
+  .control-grid { grid-template-columns: 1fr; gap: 25px; }
+  .kicker-end { display: none; }
+}
+@media (max-width: 480px) {
+  .level-eyebrow { font-size: 9px; letter-spacing: .08em; }
+  .level-lead { font-size: 18px; }
+  .level-description { font-size: 13px; }
+  .level-actions { flex-direction: column; align-items: stretch; }
+  .equipment-grid, .field-guide-grid { grid-template-columns: 1fr; }
+  .equipment-top { margin-bottom: 20px; }
+  .start-card { display: flex; }
+  .start-card .command-box { width: 100%; margin-top: 18px; }
+  .step-number { margin-bottom: 12px; }
+  .mission-caption, .landscape-label { font-size: 7px; letter-spacing: 0; }
+  .mission-objective { gap: 8px; padding-inline: 12px; }
+  .mission-objective p { font-size: 10px; }
+  .human-row p { gap: 3px; }
+  .field-guide .level-eyebrow { margin-bottom: 14px; }
+  .journey-cta { padding-block: 60px; }
+}

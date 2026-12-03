@@ -2,7 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import Icon from '../components/Icon.astro';
+import Landscape from '../components/Landscape.astro';
+import '../styles/lemmings-home.css';
 
 const base = import.meta.env.BASE_URL;
 const installCommands = `git clone https://github.com/sidanmor/lemmings.git
@@ -10,239 +11,148 @@ cd lemmings
 npm ci
 npm run dev:link`;
 
-const agents = [
-  { icon: '🔧', name: 'Peer 1', color: '#4aa3ff', task: 'building the recipe list and its API' },
-  { icon: '🧪', name: 'Peer 2', color: '#b794f6', task: 'checking the result against the request' },
-];
-
-const trust = ['Humans stay in charge', 'Built-in governance', 'Persistent team memory', 'MIT open source'];
-
 const features = [
-  { icon: '🚀', tile: 'rose', title: 'Human-Directed Parallel Work', wide: true, body: 'Give the swarm one objective. Peers divide the work and check each other’s conclusions. You set the direction, review their evidence, and decide what to ship.' },
-  { icon: '🧠', tile: 'teal', title: 'Persistent Memory', body: 'Agents remember decisions and conventions across sessions so people spend less time repeating context and more time reviewing the work that matters.' },
-  { icon: '🐙', tile: 'navy', title: 'GitHub-Native', html: 'Lemmings keeps team state in <code>.squad/</code>. Commit it, share it, clone it. Team decisions and context stay inspectable with your code.' },
-  { icon: '🛡️', tile: 'navy', title: 'Built-in Governance', wide: true, body: 'File-write guards, PII scrubbing, reviewer lockout, and clear escalation points — rules enforced in code, not suggestions in prompts.' },
-  { icon: '⚡', tile: 'teal', title: 'SDK-First Design', html: 'Define your team in TypeScript with <code>squad.config.ts</code>. Typed, testable, version-controlled.' },
-  { icon: '🔌', tile: 'rose', title: 'Extensible', wide: true, body: 'Use plugins, MCP servers, and custom hooks to adapt Lemmings to your workflow.' },
+  { number: '01', glyph: '↗', title: 'One goal. Parallel paths.', body: 'Give interchangeable peers a shared objective. They divide the work, compare approaches, and bring back evidence—not just opinions.', tag: 'Human-directed work' },
+  { number: '02', glyph: '▤', title: 'A team with a memory.', body: 'Keep decisions and conventions between sessions. Start the next task with the context your team has already earned.', tag: 'Persistent context' },
+  { number: '03', glyph: '⌘', title: 'At home in your repo.', body: 'Work with issues, branches, and pull requests. Keep team configuration in .squad/, alongside the code it helps build.', tag: 'GitHub-native' },
+  { number: '04', glyph: '⊞', title: 'Guardrails, not guesswork.', body: 'Set ownership, review gates, and escalation rules. Your team works within boundaries; you decide what gets accepted.', tag: 'Built-in governance' },
+  { number: '05', glyph: '›_', title: 'Build on the SDK.', body: 'Go beyond the CLI with the Squad SDK. Use TypeScript to make orchestration part of your own tools and workflows.', tag: 'SDK-first foundation' },
+  { number: '06', glyph: '+', title: 'Make the tools yours.', body: 'Connect MCP servers, add skills, and extend with plugins. Give your agents the tools your project actually needs.', tag: 'Extensible by design' },
 ];
 
 const steps = [
-  { title: 'Install', body: 'Clone Lemmings and install its dependencies as shown above, then link the CLI from that checkout.', cmd: 'npm run dev:link' },
-  { title: 'Initialize', body: 'In the project you want to work on, create your team.', cmd: 'lemmings init' },
-  { title: 'Build', body: 'Launch the Copilot agent from your project and give it an objective. Its name is still squad.', cmd: 'copilot --agent squad' },
+  { title: 'Bring the tools.', body: 'With Git and Node.js 22.5+, clone this fork and link its CLI. Keep the checkout in place.', code: installCommands },
+  { title: 'Open your project.', body: 'In a new or existing Git repository, initialize your team. Team state still lives in .squad/.', code: 'lemmings init' },
+  { title: 'Give it an objective.', body: 'Launch GitHub Copilot CLI and describe what you want to build. The agent name stays squad.', code: 'copilot --agent squad' },
 ];
 
 const docs = [
-  { icon: '🚀', tile: 'rose', title: 'Get Started', body: 'Install from source and run your first session', href: `${base}docs/get-started/installation/` },
-  { icon: '⚙️', tile: 'teal', title: 'Features', body: 'Parallel work, memory, routing, governance, and more', href: `${base}docs/features/team-setup/` },
-  { icon: '📖', tile: 'navy', title: 'Reference', body: 'CLI commands, SDK API, configuration', href: `${base}docs/reference/cli/` },
-  { icon: '🗺️', tile: 'rose', title: 'Scenarios', body: 'Real-world patterns for your project type', href: `${base}docs/scenarios/existing-repo/` },
+  { label: '01 / START HERE', title: 'Your first session', body: 'Prerequisites, installation, and a working team.', href: 'docs/get-started/installation/' },
+  { label: '02 / EQUIP YOUR TEAM', title: 'Explore the features', body: 'Team setup, shared context, and coordination.', href: 'docs/features/team-setup/' },
+  { label: '03 / FIELD MANUAL', title: 'Command reference', body: 'Find the CLI commands and SDK API you need.', href: 'docs/reference/cli/' },
+  { label: '04 / CHOOSE A PATH', title: 'Real-world scenarios', body: 'Put your team to work in an existing repository.', href: 'docs/scenarios/existing-repo/' },
 ];
 ---
 
-<BaseLayout title="Human-Led AI Development Team">
+<BaseLayout title="Small agents. Big ideas." description="Lemmings is an open-source AI agent swarm built on Squad. Give your team one objective, let peers share the work, and stay in control of what ships.">
   <Header />
-
-  <main id="main-content" tabindex="-1">
-    <section class="hero band" aria-labelledby="hero-title">
-      <div class="fx-glow fx-glow-a" aria-hidden="true"></div>
-      <div class="fx-glow fx-glow-b" aria-hidden="true"></div>
-      <div class="fx-grid" aria-hidden="true"></div>
-      <div class="fx-grain" aria-hidden="true"></div>
-      <div class="frame" style="position: relative">
-        <div class="hero-inner px-4 px-md-6">
-          <div class="hero-grid">
-            <div>
-              <p class="animate-fade-up pill mb-4">
-                <span class="pill-dot" aria-hidden="true"></span> Lemmings · A fork of Squad
-              </p>
-
-              <h1 id="hero-title" class="animate-fade-up delay-100 hero-title mb-3">
-                Your agents <em>bring your ideas to life</em>
-              </h1>
-
-              <p class="animate-fade-up delay-200 f3 color-fg-muted mb-4" style="max-width: 38rem">
-                Tell Lemmings what you want to build. Its Super Agents share the work, compare solutions, and check the result against your objective.
-              </p>
-
-              <div class="animate-fade-up delay-300 d-flex flex-wrap mb-4" style="gap: var(--base-size-12)">
-                <a href={`${base}docs/get-started/installation/`} class="btn btn-primary btn-large">
-                  Get started<Icon name="arrow-right" class="ml-2" />
-                </a>
-                <a href="https://github.com/sidanmor/lemmings" target="_blank" rel="noopener" class="btn btn-large">
-                  <Icon name="mark-github" class="mr-2" />View on GitHub
-                </a>
-              </div>
-
-              <p class="f5">Install from source with Git and Node.js 22.5+:</p>
-              <div class="d-flex flex-items-start border rounded-2 color-bg-default p-2" style="gap: var(--base-size-8); min-width: 0">
-                <pre class="m-0 overflow-auto"><code id="install-commands">{installCommands}</code></pre>
-                <button id="copy-install" type="button" class="btn-octicon" aria-label="Copy install commands">
-                  <Icon name="copy" />
-                </button>
-              </div>
+  <main id="main-content" class="lemmings-home" tabindex="-1">
+    <section class="level-hero" aria-labelledby="hero-title">
+      <div class="level-container">
+        <div class="level-kicker"><span class="status-pixel" aria-hidden="true"></span> OPEN SOURCE. HUMAN LED. <span class="kicker-end">BUILT ON SQUAD ↗</span></div>
+        <div class="level-hero-grid">
+          <div class="level-intro">
+            <p class="level-eyebrow">A LITTLE SWARM. A LOT OF POSSIBILITY.</p>
+            <h1 id="hero-title">Small agents.<br /><span>Big ideas.</span></h1>
+            <p class="level-lead">Your agents bring your ideas to life.<br />You show them where to go.</p>
+            <p class="level-description">Meet Lemmings: a swarm of AI peers that shares the work, checks the results, and keeps moving toward your objective. You lead the way.</p>
+            <div class="level-actions">
+              <a class="pixel-button pixel-primary" href="#start">Let’s build something <span aria-hidden="true">↗</span></a>
+              <a class="pixel-button pixel-secondary" href="https://github.com/sidanmor/lemmings">View on GitHub <span aria-hidden="true">↗</span></a>
             </div>
-
-            <div class="animate-fade-up delay-200">
-              <div class="terminal mb-4" role="img" aria-label="Example session where two Lemmings peers build and check a recipe listing page">
-                <div class="terminal-bar">
-                  <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span>Copilot Chat</span>
-                </div>
-                <div class="terminal-body">
-                  <p class="f6 color-fg-muted mb-1">YOU</p>
-                  <p class="mb-3">Team, build the recipe listing page. We need an API endpoint that returns recipes and a React component that displays them.</p>
-                  <p class="f6 color-fg-muted mb-2 border-top pt-3">EXAMPLE SWARM RESPONSE</p>
-                  <ul class="list-style-none mb-3">
-                    {agents.map((agent, i) => (
-                      <li class="agent-line d-flex mb-2" style={`--delay: ${i}; gap: var(--base-size-8)`}>
-                        <span class="agent-chip" aria-hidden="true">{agent.icon}</span>
-                        <span><span class="agent-name" style={`color: ${agent.color}`}>{agent.name}</span><span class="color-fg-muted"> — {agent.task}</span></span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p class="color-fg-muted border-top pt-2 mb-0">2 peers working on one objective<span class="caret" aria-hidden="true"></span></p>
-                </div>
-              </div>
-
-              <div class="card" role="note" style="background: var(--bgColor-accent-muted); border-color: var(--borderColor-accent-muted)">
-                <p class="mb-0 color-fg-default">
-                  <strong>You stay in charge:</strong> Lemmings can propose and verify changes, but you set the priorities, review the evidence, and decide whether to accept the work.
-                </p>
-              </div>
+            <p class="level-footnote"><span aria-hidden="true">◆</span> MIT licensed <span aria-hidden="true">·</span> Built on the Squad SDK</p>
+          </div>
+          <div class="mission">
+            <div class="mission-bar"><span><span class="status-pixel" aria-hidden="true"></span> THE SWARM AT WORK</span><span>LEVEL 001</span></div>
+            <Landscape />
+            <div class="mission-objective"><span>OBJECTIVE</span><p>Build something worth shipping.</p><span class="mission-flag" aria-hidden="true">⚑</span></div>
+            <div class="mission-tasks" aria-label="Illustrative team activity, not a live session">
+              <div><span class="worker-chip" aria-hidden="true">01</span><p><strong>Peer 1</strong><span>Building the next piece</span></p><span class="task-state">BUILD</span></div>
+              <div><span class="worker-chip worker-chip-blue" aria-hidden="true">02</span><p><strong>Peer 2</strong><span>Checking the evidence</span></p><span class="task-state task-state-blue">VERIFY</span></div>
+              <div class="human-row"><span aria-hidden="true">↳</span><p><strong>You</strong><span>Setting the direction. Reviewing the work.</span></p></div>
             </div>
+            <div class="mission-caption"><span>ILLUSTRATIVE SESSION</span><span>YOU HOLD THE CONTROLS.</span></div>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="band" aria-label="Highlights">
-      <div class="frame">
-        <ul class="trust list-style-none f4">
-          {trust.map((t) => <li>{t}</li>)}
-        </ul>
-      </div>
-    </section>
-
-    <section class="band reveal" aria-labelledby="why-title">
-      <div class="frame">
-        <div class="text-center px-3 section-head-block">
-          <p class="eyebrow mb-3">Why Lemmings?</p>
-          <h2 id="why-title" class="f1 mb-3" style="font-weight: 650">Multi-agent orchestration, <br class="d-none d-md-inline" />with humans in charge</h2>
-          <p class="f3 color-fg-muted mx-auto" style="max-width: 40rem">
-            Enforced rules, persistent teams, and accountable workflows — everything you need for AI that helps people ship responsibly.
-          </p>
+        <div class="level-trust" aria-label="Project principles">
+          <span><i aria-hidden="true">+</i> Shared objective</span>
+          <span><i aria-hidden="true">+</i> Independent verification</span>
+          <span><i aria-hidden="true">+</i> Persistent memory</span>
+          <span><i aria-hidden="true">+</i> Human oversight</span>
         </div>
-        <div class="bento">
-          {features.map((f) => (
-            <div class:list={['cell', { 'span-2': f.wide }]}>
-              <div class="d-flex" style="gap: var(--base-size-16)">
-                <span class={`tile tile-${f.tile}`} aria-hidden="true">{f.icon}</span>
-                <div>
-                  <h3 class="cell-title-plain h4 mb-2">{f.title}</h3>
-                  {f.html ? <p class="color-fg-muted mb-0" set:html={f.html} /> : <p class="color-fg-muted mb-0">{f.body}</p>}
-                </div>
-              </div>
-            </div>
+      </div>
+    </section>
+
+    <section class="level-section reveal" aria-labelledby="features-title">
+      <div class="level-container">
+        <div class="level-section-heading"><div><p class="level-eyebrow">THE RIGHT KIND OF TEAMWORK</p><h2 id="features-title">Not a solo act.<br /><span>A shared objective.</span></h2></div><p>More than a chat window. A team that can split the work, carry context forward, and show its working.</p></div>
+        <div class="equipment-grid">
+          {features.map((feature) => (
+            <article class="equipment-card">
+              <div class="equipment-top"><span class="equipment-glyph" aria-hidden="true">{feature.glyph}</span><span>{feature.number}</span></div>
+              <h3>{feature.title}</h3>
+              <p>{feature.body}</p>
+              <span class="equipment-tag">{feature.tag}</span>
+            </article>
           ))}
         </div>
       </div>
     </section>
 
-    <section class="band reveal" aria-labelledby="how-title" style="background: var(--bgColor-muted)">
-      <div class="frame">
-        <div class="px-3 px-md-5 section-block">
-          <div class="text-center section-head-gap">
-            <p class="eyebrow mb-3">How it works</p>
-            <h2 id="how-title" class="f1" style="font-weight: 650">From checkout to your first team</h2>
-          </div>
-          <ol class="steps-grid list-style-none">
-            {steps.map((s, i) => (
-              <li class="text-center d-flex flex-column flex-items-center">
-                <span class="step-number mb-3" aria-hidden="true">{i + 1}</span>
-                <h3 class="h4 mb-2">{s.title}</h3>
-                <p class="color-fg-muted mb-3">{s.body}</p>
-                <code class="border rounded-2 px-2 py-1 color-bg-default">{s.cmd}</code>
-              </li>
-            ))}
-          </ol>
-        </div>
+    <section class="control-section reveal" aria-labelledby="control-title">
+      <div class="level-container control-grid">
+        <div><p class="level-eyebrow">AUTONOMY, WITH A COMPASS</p><h2 id="control-title">They find a path.<br /><span>You make the call.</span></h2></div>
+        <div><p>Lemmings is a fork of Squad, built around interchangeable Super Agents working toward one objective. Peers can compare solutions and verify each other’s work. A shared goal doesn’t mean unchecked decisions.</p><a class="level-text-link" href={`${base}docs/features/team-setup/`}>See how the team works <span aria-hidden="true">→</span></a></div>
       </div>
     </section>
 
-    <section class="band reveal" aria-labelledby="docs-title">
-      <div class="frame">
-        <div class="section-head">
-          <h2 id="docs-title">Explore the docs</h2>
-          <span class="mono-label d-none d-sm-inline">Documentation</span>
-        </div>
-        <div class="bento bento-4">
-          {docs.map((d) => (
-            <a href={d.href} class="cell" style="display: flex; flex-direction: column; gap: var(--base-size-12); min-height: 13rem">
-              <span class={`tile tile-${d.tile}`} aria-hidden="true">{d.icon}</span>
-              <h3 class="card-title h3 mb-0">{d.title}</h3>
-              <p class="color-fg-muted mb-0">{d.body}</p>
-              <span class="round-arrow mt-auto" aria-hidden="true"><Icon name="arrow-right" /></span>
-            </a>
+    <section id="start" class="level-section reveal" aria-labelledby="start-title">
+      <div class="level-container">
+        <div class="level-section-heading"><div><p class="level-eyebrow">READY, SET, BUILD</p><h2 id="start-title">Your next adventure<br /><span>starts in a terminal.</span></h2></div><p>Start from source. The fork’s CLI is a private workspace package, so install and link it from your checkout.</p></div>
+        <ol class="start-grid">
+          {steps.map((step, index) => (
+            <li class="start-card">
+              <span class="step-number">0{index + 1}</span>
+              <h3>{step.title}</h3><p>{step.body}</p>
+              <div class="command-box">
+                <pre tabindex="0" aria-label={`${step.title} commands`}><code id={index === 0 ? 'install-commands' : undefined}>{step.code}</code></pre>
+                {index === 0 && <button id="copy-install" type="button" aria-label="Copy install commands">Copy</button>}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+        <p class="install-note">You’ll also need GitHub Copilot CLI to run your team. <a href={`${base}docs/get-started/installation/`}>Full installation guide, prerequisites, and release options <span aria-hidden="true">→</span></a></p>
+      </div>
+    </section>
+
+    <section class="level-section docs-section reveal" aria-labelledby="docs-title">
+      <div class="level-container">
+        <div class="level-section-heading"><div><p class="level-eyebrow">A MAP FOR THE JOURNEY</p><h2 id="docs-title">Dig a little deeper.</h2></div><a class="level-text-link" href={`${base}blog/`}>Notes from the field <span aria-hidden="true">↗</span></a></div>
+        <div class="field-guide-grid">
+          {docs.map((doc) => (
+            <a class="field-guide" href={`${base}${doc.href}`}><span class="level-eyebrow">{doc.label}</span><h3>{doc.title}</h3><p>{doc.body}</p><span class="field-guide-arrow" aria-hidden="true">↗</span></a>
           ))}
         </div>
       </div>
     </section>
 
-    <section class="cta-band text-center reveal" aria-labelledby="cta-title">
-      <div class="fx-glow fx-glow-a" aria-hidden="true"></div>
-      <div class="fx-grid" aria-hidden="true"></div>
-      <div class="fx-grain" aria-hidden="true"></div>
-      <div class="container-md px-3 px-md-4" style="position: relative">
-        <h2 id="cta-title" class="f0-ish mb-3" style="color: #fff">Ship faster with a <span class="gradient-text">human-led AI team</span></h2>
-        <p class="f3 color-fg-muted mb-4 mx-auto" style="max-width: 36rem">Give Lemmings an objective in your own repository, then review what the team delivers.</p>
-        <div class="d-flex flex-column flex-sm-row flex-justify-center" style="gap: var(--base-size-16)">
-          <a href={`${base}docs/get-started/installation/`} class="btn btn-primary btn-large">Get started — it's free</a>
-          <a href={`${base}blog/`} class="btn btn-large">Read the blog</a>
-        </div>
-      </div>
+    <section class="journey-cta" aria-labelledby="cta-title">
+      <div class="level-container"><p class="level-eyebrow">ONE OBJECTIVE. MANY LITTLE STEPS.</p><h2 id="cta-title">What will your<br /><span>swarm build next?</span></h2><a class="pixel-button pixel-primary" href={`${base}docs/get-started/installation/`}>Start your first session <span aria-hidden="true">↗</span></a><p>Original pixel artwork. Independent project. Built on open source.</p></div>
     </section>
   </main>
-
   <Footer />
 </BaseLayout>
 
 <script>
-  let revealObserver: IntersectionObserver | undefined;
-
   function initHomePage() {
-    // Assigning onclick (rather than addEventListener) keeps this idempotent
-    // if initHomePage runs more than once.
-    const copyBtn = document.getElementById('copy-install');
+    const button = document.getElementById('copy-install');
     const commands = document.getElementById('install-commands')?.textContent;
-    if (copyBtn && commands) {
-      copyBtn.onclick = async () => {
-        await navigator.clipboard.writeText(commands);
-        const original = copyBtn.innerHTML;
-        copyBtn.setAttribute('aria-label', 'Copied');
-        copyBtn.innerHTML = '<svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg>';
-        setTimeout(() => {
-          copyBtn.innerHTML = original;
-          copyBtn.setAttribute('aria-label', 'Copy install commands');
-        }, 2000);
+    const status = document.getElementById('copy-status');
+    if (button && commands && status) {
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(commands);
+          status.textContent = 'Install commands copied. Ready when you are.';
+          button.textContent = 'Copied!';
+        } catch {
+          status.textContent = 'Clipboard unavailable. Select and copy the commands above.';
+          button.textContent = 'Try again';
+        }
       };
     }
-
-    // Scroll reveal. Recreate the observer on every navigation so the freshly
-    // swapped-in .reveal elements are observed again after View Transitions —
-    // otherwise they stay at opacity:0 when navigating back to this page.
-    revealObserver?.disconnect();
-    revealObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          revealObserver?.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-    document.querySelectorAll('.reveal').forEach((el) => revealObserver?.observe(el));
+    // Content is visible without JavaScript; this class only adds an entrance.
+    document.querySelectorAll('.lemmings-home .reveal').forEach((section) => section.classList.add('visible'));
   }
-
-  // astro:page-load fires on initial load AND after each View Transition.
   document.addEventListener('astro:page-load', initHomePage);
 </script>
