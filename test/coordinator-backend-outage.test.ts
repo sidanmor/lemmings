@@ -14,6 +14,6 @@ describe('coordinator: squad_state unavailable', () => {
     expect(t).toMatch(/If the bridge is unavailable \(the `squad_state` tools are missing, fail to start or error\), read `\.team\/config\.json`/);
     expect(t).toMatch(/`stateBackend` is set to anything other than `local`/);
     expect(t).toMatch(/stop and say so, naming the backend, and NEVER write `\.team\/decisions\.md`, the decisions inbox or other state files directly/);
-    expect(t).toContain('`squad doctor`');
+    expect(t).toContain('`lemmings doctor`');
   });
 });

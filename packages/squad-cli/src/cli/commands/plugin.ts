@@ -87,14 +87,14 @@ export async function runPlugin(dest: string, args: string[]): Promise<void> {
   }
 
   if (!action) {
-    fatal('Usage: squad plugin marketplace add|remove|list|browse');
+    fatal('Usage: lemmings plugin marketplace add|remove|list|browse');
   }
 
   // --- Add marketplace ---
   if (action === 'add') {
     const source = args[2];
     if (!source || !source.includes('/')) {
-      fatal('Usage: squad plugin marketplace add <owner/repo>');
+      fatal('Usage: lemmings plugin marketplace add <owner/repo>');
     }
 
     const data = await readMarketplaces();
@@ -120,7 +120,7 @@ export async function runPlugin(dest: string, args: string[]): Promise<void> {
   if (action === 'remove') {
     const name = args[2];
     if (!name) {
-      fatal('Usage: squad plugin marketplace remove <name>');
+      fatal('Usage: lemmings plugin marketplace remove <name>');
     }
 
     const data = await readMarketplaces();
@@ -142,7 +142,7 @@ export async function runPlugin(dest: string, args: string[]): Promise<void> {
 
     if (data.marketplaces.length === 0) {
       info(`${DIM}No marketplaces registered${RESET}`);
-      console.log(`\nAdd one with: ${BOLD}squad plugin marketplace add <owner/repo>${RESET}`);
+      console.log(`\nAdd one with: ${BOLD}lemmings plugin marketplace add <owner/repo>${RESET}`);
       return;
     }
 
@@ -159,14 +159,14 @@ export async function runPlugin(dest: string, args: string[]): Promise<void> {
   if (action === 'browse') {
     const name = args[2];
     if (!name) {
-      fatal('Usage: squad plugin marketplace browse <name>');
+      fatal('Usage: lemmings plugin marketplace browse <name>');
     }
 
     const data = await readMarketplaces();
     const marketplace = data.marketplaces.find(m => m.name === name);
 
     if (!marketplace) {
-      fatal(`Marketplace "${name}" not found. Run "squad plugin marketplace list" to see registered marketplaces.`);
+      fatal(`Marketplace "${name}" not found. Run "lemmings plugin marketplace list" to see registered marketplaces.`);
     }
 
     // Check gh CLI availability
@@ -205,7 +205,7 @@ export async function runPlugin(dest: string, args: string[]): Promise<void> {
     return;
   }
 
-  fatal(`Unknown action: ${action}. Usage: squad plugin marketplace add|remove|list|browse`);
+  fatal(`Unknown action: ${action}. Usage: lemmings plugin marketplace add|remove|list|browse`);
 }
 
 async function runPluginLifecycle(dest: string, squadDir: string, args: string[]): Promise<void> {
@@ -217,7 +217,7 @@ async function runPluginLifecycle(dest: string, squadDir: string, args: string[]
   if (action === 'validate' || action === 'dry-run') {
     const source = args[1];
     if (!source) {
-      fatal(`Usage: squad plugin ${action} <local-plugin-dir>`);
+      fatal(`Usage: lemmings plugin ${action} <local-plugin-dir>`);
     }
     const { manifest, validation, plan } = await loadLocalPlugin(dest, source, action === 'dry-run');
     if (!validation.valid) {
@@ -246,7 +246,7 @@ async function runPluginLifecycle(dest: string, squadDir: string, args: string[]
   if (action === 'install') {
     const source = args[1];
     if (!source) {
-      fatal('Usage: squad plugin install <local-plugin-dir> [--dry-run]');
+      fatal('Usage: lemmings plugin install <local-plugin-dir> [--dry-run]');
     }
 
     const dryRun = args.includes('--dry-run');
@@ -341,7 +341,7 @@ async function runPluginLifecycle(dest: string, squadDir: string, args: string[]
   if (action === 'enable' || action === 'disable') {
     const pluginId = args[1];
     if (!pluginId) {
-      fatal(`Usage: squad plugin ${action} <plugin-id>`);
+      fatal(`Usage: lemmings plugin ${action} <plugin-id>`);
     }
     const states = await readPluginStates(stateStorage, squadDir);
     const plugin = setPluginEnabled(states, pluginId, action === 'enable');
@@ -354,7 +354,7 @@ async function runPluginLifecycle(dest: string, squadDir: string, args: string[]
     const role = args[1] as PluginComponentKind | undefined;
     const pluginId = args[2];
     if (!role || !pluginId) {
-      fatal('Usage: squad plugin switch <role> <plugin-id>');
+      fatal('Usage: lemmings plugin switch <role> <plugin-id>');
     }
     const states = await readPluginStates(stateStorage, squadDir);
     const plugin = switchActivePlugin(states, role, pluginId);
@@ -366,7 +366,7 @@ async function runPluginLifecycle(dest: string, squadDir: string, args: string[]
   if (action === 'uninstall') {
     const pluginId = args[1];
     if (!pluginId) {
-      fatal('Usage: squad plugin uninstall <plugin-id>');
+      fatal('Usage: lemmings plugin uninstall <plugin-id>');
     }
     const states = await readPluginStates(stateStorage, squadDir);
     const plugin = removeInstalledPlugin(states, pluginId);
@@ -420,11 +420,11 @@ async function runPluginLifecycle(dest: string, squadDir: string, args: string[]
     const lifecycleEvent = action === 'refresh' ? 'onMemoryRefresh' : args[2];
 
     if (!pluginId) {
-      fatal(`Usage: squad plugin ${action} <plugin-id>${action === 'run-lifecycle' ? ' <lifecycle-event>' : ''}`);
+      fatal(`Usage: lemmings plugin ${action} <plugin-id>${action === 'run-lifecycle' ? ' <lifecycle-event>' : ''}`);
     }
 
     if (action === 'run-lifecycle' && !lifecycleEvent) {
-      fatal('Usage: squad plugin run-lifecycle <plugin-id> <lifecycle-event>');
+      fatal('Usage: lemmings plugin run-lifecycle <plugin-id> <lifecycle-event>');
     }
 
     const states = await readPluginStates(stateStorage, squadDir);
@@ -435,7 +435,7 @@ async function runPluginLifecycle(dest: string, squadDir: string, args: string[]
     }
 
     if (!plugin.enabled) {
-      fatal(`Plugin "${pluginId}" is disabled. Enable it first with: squad plugin enable ${pluginId}`);
+      fatal(`Plugin "${pluginId}" is disabled. Enable it first with: lemmings plugin enable ${pluginId}`);
     }
 
     const runtime = plugin.runtime;
@@ -446,7 +446,7 @@ async function runPluginLifecycle(dest: string, squadDir: string, args: string[]
     let lifecycle = 'onMemoryRefresh';
     if (action === 'run-lifecycle') {
       if (!lifecycleEvent) {
-        fatal('Usage: squad plugin run-lifecycle <plugin-id> <lifecycle-event>');
+        fatal('Usage: lemmings plugin run-lifecycle <plugin-id> <lifecycle-event>');
       }
       lifecycle = lifecycleEvent;
     }
@@ -598,7 +598,7 @@ function safeJoin(root: string, relativePath: string): string {
 }
 
 function pluginUsage(): string {
-  return 'Usage: squad plugin marketplace add|remove|list|browse OR squad plugin validate|dry-run|install|uninstall|enable|disable|switch|list|verify|refresh|run-lifecycle';
+  return 'Usage: lemmings plugin marketplace add|remove|list|browse OR lemmings plugin validate|dry-run|install|uninstall|enable|disable|switch|list|verify|refresh|run-lifecycle';
 }
 
 function printCopilotDependencies(copilot: ReturnType<typeof parsePluginManifestContent>['copilot']): void {

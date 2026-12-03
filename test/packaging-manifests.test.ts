@@ -31,36 +31,36 @@ const SHA = {
 };
 
 const CHECKSUMS = {
-  'squad-darwin-arm64.tar.gz': SHA.darwinArm,
-  'squad-darwin-x64.tar.gz': SHA.darwinX64,
-  'squad-win32-x64.zip': SHA.winX64,
-  'squad-win32-arm64.zip': SHA.winArm,
+  'lemmings-darwin-arm64.tar.gz': SHA.darwinArm,
+  'lemmings-darwin-x64.tar.gz': SHA.darwinX64,
+  'lemmings-win32-x64.zip': SHA.winX64,
+  'lemmings-win32-arm64.zip': SHA.winArm,
 };
 
-const BASE = { version: 'v1.2.3', repo: 'github/squad', checksums: CHECKSUMS };
+const BASE = { version: 'v1.2.3', repo: 'sidanmor/lemmings', checksums: CHECKSUMS };
 
 describe('parseChecksums', () => {
   it('parses GNU sha256sum output', () => {
-    const parsed = parseChecksums(`${SHA.winX64}  squad-win32-x64.zip\n${SHA.darwinArm}  squad-darwin-arm64.tar.gz\n`);
-    expect(parsed['squad-win32-x64.zip']).toBe(SHA.winX64);
-    expect(parsed['squad-darwin-arm64.tar.gz']).toBe(SHA.darwinArm);
+    const parsed = parseChecksums(`${SHA.winX64}  lemmings-win32-x64.zip\n${SHA.darwinArm}  lemmings-darwin-arm64.tar.gz\n`);
+    expect(parsed['lemmings-win32-x64.zip']).toBe(SHA.winX64);
+    expect(parsed['lemmings-darwin-arm64.tar.gz']).toBe(SHA.darwinArm);
   });
 
   it('parses BSD shasum output', () => {
     // macOS runners produce this shape; the release workflow may not always be
     // the only producer of a checksum file.
-    const parsed = parseChecksums(`SHA256 (squad-darwin-x64.tar.gz) = ${SHA.darwinX64}`);
-    expect(parsed['squad-darwin-x64.tar.gz']).toBe(SHA.darwinX64);
+    const parsed = parseChecksums(`SHA256 (lemmings-darwin-x64.tar.gz) = ${SHA.darwinX64}`);
+    expect(parsed['lemmings-darwin-x64.tar.gz']).toBe(SHA.darwinX64);
   });
 
   it('strips directory prefixes and normalizes case', () => {
-    const parsed = parseChecksums(`${SHA.winArm.toUpperCase()}  ./dist/squad-win32-arm64.zip`);
-    expect(parsed['squad-win32-arm64.zip']).toBe(SHA.winArm);
+    const parsed = parseChecksums(`${SHA.winArm.toUpperCase()}  ./dist/lemmings-win32-arm64.zip`);
+    expect(parsed['lemmings-win32-arm64.zip']).toBe(SHA.winArm);
   });
 
   it('ignores blank lines and junk', () => {
-    const parsed = parseChecksums(`\n\nnot a checksum line\n${SHA.winX64}  squad-win32-x64.zip\n`);
-    expect(Object.keys(parsed)).toEqual(['squad-win32-x64.zip']);
+    const parsed = parseChecksums(`\n\nnot a checksum line\n${SHA.winX64}  lemmings-win32-x64.zip\n`);
+    expect(Object.keys(parsed)).toEqual(['lemmings-win32-x64.zip']);
   });
 });
 
@@ -80,7 +80,8 @@ describe('renderHomebrewCask', () => {
   it('installs the launcher via the binary stanza', () => {
     // A cask, not a formula: the bundle is prebuilt with a vendored runtime,
     // so there is nothing to compile.
-    expect(cask).toMatch(/binary "squad-darwin-#\{arch\}\/squad"/);
+    expect(cask).toMatch(/binary "lemmings-darwin-#\{arch\}\/lemmings"/);
+    expect(cask).not.toContain('"~/.squad"');
   });
 
   it('tells users Copilot CLI is not bundled', () => {
@@ -90,18 +91,18 @@ describe('renderHomebrewCask', () => {
 
   it('fails loudly when an asset is missing rather than emitting an empty sha', () => {
     expect(() => renderHomebrewCask({ ...BASE, checksums: {} }))
-      .toThrow(/No checksum for "squad-darwin-arm64.tar.gz"/);
+      .toThrow(/No checksum for "lemmings-darwin-arm64.tar.gz"/);
   });
 
   it('uses separate, conflicting casks for preview and insider channels', () => {
     const preview = renderHomebrewCask({ ...BASE, version: 'v1.3.0-preview.2' });
     const insider = renderHomebrewCask({ ...BASE, version: 'v1.4.0-insider.7' });
 
-    expect(preview).toContain('cask "squad-preview"');
+    expect(preview).toContain('cask "lemmings-preview"');
     expect(preview).toContain('conflicts_with cask:');
-    expect(preview).toContain('"squad-insider"');
-    expect(insider).toContain('cask "squad-insider"');
-    expect(insider).toContain('"squad-preview"');
+    expect(preview).toContain('"lemmings-insider"');
+    expect(insider).toContain('cask "lemmings-insider"');
+    expect(insider).toContain('"lemmings-preview"');
   });
 
   it('avoids deprecated Homebrew cask syntax (verified: redundant with homepage, string macos comparison)', () => {
@@ -114,11 +115,13 @@ describe('renderHomebrewCask', () => {
 describe('renderWingetInstaller', () => {
   const installer = renderWingetInstaller(BASE);
 
-  it('targets squad.exe, never squad.cmd', () => {
+  it('exposes only the fork executable on PATH', () => {
     // winget's portable installer only symlinks .exe targets; pointing it at a
     // .cmd would install something that cannot be invoked.
-    expect(installer).toContain('squad-win32-x64\\squad.exe');
-    expect(installer).toContain('squad-win32-arm64\\squad.exe');
+    expect(installer).toContain('lemmings-win32-x64\\lemmings.exe');
+    expect(installer).toContain('lemmings-win32-arm64\\lemmings.exe');
+    expect(installer).toContain('PortableCommandAlias: lemmings');
+    expect(installer).not.toContain('PortableCommandAlias: squad');
     expect(installer).not.toContain('.cmd');
     expect(installer).not.toContain('.ps1');
   });
@@ -145,7 +148,7 @@ describe('renderWingetInstaller', () => {
 
   it('fails loudly when a Windows asset is missing', () => {
     expect(() => renderWingetInstaller({ ...BASE, checksums: {} }))
-      .toThrow(/No checksum for "squad-win32-x64.zip"/);
+      .toThrow(/No checksum for "lemmings-win32-x64.zip"/);
   });
 });
 
@@ -158,7 +161,7 @@ describe('winget version and locale manifests', () => {
       renderWingetLocale(BASE),
     ];
     for (const manifest of all) {
-      expect(manifest).toContain('PackageIdentifier: bradygaster.Squad');
+      expect(manifest).toContain('PackageIdentifier: sidanmor.Lemmings');
       expect(manifest).toContain('PackageVersion: 1.2.3');
       expect(manifest).toContain('ManifestVersion: 1.12.0');
     }
@@ -179,8 +182,8 @@ describe('winget version and locale manifests', () => {
     const insider = { ...BASE, version: 'v1.4.0-insider.7' };
 
     for (const render of [renderWingetVersion, renderWingetInstaller, renderWingetLocale]) {
-      expect(render(preview)).toContain('PackageIdentifier: bradygaster.Squad.Preview');
-      expect(render(insider)).toContain('PackageIdentifier: bradygaster.Squad.Insider');
+      expect(render(preview)).toContain('PackageIdentifier: sidanmor.Lemmings.Preview');
+      expect(render(insider)).toContain('PackageIdentifier: sidanmor.Lemmings.Insider');
     }
   });
 });
@@ -190,9 +193,9 @@ describe('release channel metadata', () => {
     expect(releaseChannel('v1.2.3')).toBe('stable');
     expect(releaseChannel('1.3.0-preview.2')).toBe('preview');
     expect(releaseChannel('v1.4.0-insider.7')).toBe('insider');
-    expect(homebrewToken('v1.3.0-preview.2')).toBe('squad-preview');
+    expect(homebrewToken('v1.3.0-preview.2')).toBe('lemmings-preview');
     expect(wingetPackageIdentifier('v1.4.0-insider.7')).toBe(
-      'bradygaster.Squad.Insider',
+      'sidanmor.Lemmings.Insider',
     );
   });
 
@@ -210,11 +213,11 @@ describe('repository and documentation links', () => {
   };
   const lines = (manifest: string) => manifest.split(/\r?\n/).map((line) => line.trim());
 
-  it('points package homepages at github/squad and docs at github.github.com/squad', () => {
-    expect(lines(rendered['Homebrew cask'])).toContain('homepage "https://github.com/github/squad"');
+  it('links to the fork homepage and its standalone installation guide', () => {
+    expect(lines(rendered['Homebrew cask'])).toContain('homepage "https://github.com/sidanmor/lemmings"');
     const locale = lines(rendered['winget locale manifest']);
-    expect(locale).toContain('PackageUrl: https://github.com/github/squad');
-    expect(locale).toContain('DocumentUrl: https://github.github.com/squad/');
+    expect(locale).toContain('PackageUrl: https://github.com/sidanmor/lemmings');
+    expect(locale).toContain('DocumentUrl: https://github.com/sidanmor/lemmings/blob/HEAD/docs/src/content/docs/features/standalone-install.md');
   });
 
   it('never emits the pre-move repository or the retired docs host', () => {
@@ -224,15 +227,14 @@ describe('repository and documentation links', () => {
     }
   });
 
-  it('keeps PublisherUrl on the Publisher, which the repo move did not change', () => {
-    // Publisher is a person and matches the bradygaster.Squad identifier prefix; it is not the repo.
+  it('identifies the fork publisher rather than the upstream publisher', () => {
     const locale = lines(rendered['winget locale manifest']);
-    expect(locale).toContain('Publisher: Brady Gaster');
-    expect(locale).toContain('PublisherUrl: https://github.com/bradygaster');
+    expect(locale).toContain('Publisher: sidanmor');
+    expect(locale).toContain('PublisherUrl: https://github.com/sidanmor');
   });
 
-  it('defaults --repo to github/squad', () => {
+  it('defaults --repo to the fork', () => {
     const help = execFileSync(process.execPath, [GENERATOR, '--help'], { encoding: 'utf8' });
-    expect(help).toContain('--repo <owner/repo>   Source repository (default: github/squad)');
+    expect(help).toContain('--repo <owner/repo>   Source repository (default: sidanmor/lemmings)');
   });
 });

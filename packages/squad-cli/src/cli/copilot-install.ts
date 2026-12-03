@@ -96,31 +96,32 @@ export function detectCopilotEnvironment(
  * Return platform-specific install steps for a detected environment.
  */
 export function getInstallInstructions(env: CopilotEnvironment): InstallStep[] {
+  const install = { description: 'From the fork checkout, install the CLI with its matching SDK', command: 'npm ci && npm run dev:link' };
   switch (env) {
     case 'cli':
       return [
-        { description: 'Install the Squad SDK globally', command: 'npm install -g @bradygaster/squad' },
-        { description: 'Initialise a new Squad project', command: 'npx create-squad' },
-        { description: 'Start the Squad orchestrator', command: 'squad start' },
+        install,
+        { description: 'In your project, initialize the team', command: 'lemmings init' },
+        { description: 'Start the Squad orchestrator', command: 'lemmings' },
       ];
     case 'vscode':
       return [
-        { description: 'Install Squad SDK as a project dependency', command: 'npm install @bradygaster/squad' },
-        { description: 'Run Squad init via the VS Code terminal', command: 'npx create-squad' },
+        install,
+        { description: 'In your project, initialize the team via the VS Code terminal', command: 'lemmings init' },
         { description: 'Reload the VS Code window to activate Squad agents' },
       ];
     case 'web':
       return [
-        { description: 'Install Squad SDK in the Codespace', command: 'npm install @bradygaster/squad' },
-        { description: 'Initialise Squad scaffolding', command: 'npx create-squad' },
+        install,
+        { description: 'Initialize the team in your Codespace project', command: 'lemmings init' },
         { description: 'Squad agents are available in the Codespace Copilot Chat' },
       ];
     case 'unknown':
     default:
       return [
-        { description: 'Install Node.js 20+ if not already installed' },
-        { description: 'Install the Squad SDK', command: 'npm install @bradygaster/squad' },
-        { description: 'Initialise a new Squad project', command: 'npx create-squad' },
+        { description: 'Install Node.js 22.5+ if not already installed' },
+        install,
+        { description: 'In your project, initialize the team', command: 'lemmings init' },
       ];
   }
 }
@@ -146,7 +147,7 @@ export async function installFromCopilot(
   config?: InstallConfig,
 ): Promise<CopilotInstallResult> {
   const projectName = config?.projectName ?? 'my-squad-project';
-  const agents = (config?.agents ?? ['lead', 'developer']).map((name) => ({
+  const agents = config?.agents?.map((name) => ({
     name,
     role: name,
   }));

@@ -147,7 +147,7 @@ function ensureGitignoreEntry(repoDir: string, entry: string): void {
 export async function upstreamCommand(args: string[]): Promise<void> {
   const action = args[0];
   if (!action || !['add', 'remove', 'list', 'sync'].includes(action)) {
-    fatal('Usage: squad upstream add|remove|list|sync');
+    fatal('Usage: lemmings upstream add|remove|list|sync');
     return;
   }
 
@@ -164,7 +164,7 @@ export async function upstreamCommand(args: string[]): Promise<void> {
   if (action === 'add') {
     const source = args[1];
     if (!source) {
-      fatal('Usage: squad upstream add <source> [--name <name>] [--ref <branch>]');
+      fatal('Usage: lemmings upstream add <source> [--name <name>] [--ref <branch>]');
       return;
     }
 
@@ -223,7 +223,7 @@ export async function upstreamCommand(args: string[]): Promise<void> {
       } catch (err) {
         // Only the directory git may have created for THIS clone is cleaned up (it did not exist above).
         if (storage.existsSync(cloneDir)) { try { storage.deleteDirSync(cloneDir); } catch { /* best effort */ } }
-        fatal(`Clone failed; upstream "${name}" was not added (upstream.json unchanged). Fix the source or network and re-run "squad upstream add". git: ${(err as Error).message.split('\n')[0]}`);
+        fatal(`Clone failed; upstream "${name}" was not added (upstream.json unchanged). Fix the source or network and re-run "lemmings upstream add". git: ${(err as Error).message.split('\n')[0]}`);
         return;
       }
       entry.last_synced = new Date().toISOString();
@@ -235,15 +235,15 @@ export async function upstreamCommand(args: string[]): Promise<void> {
 
     success(`Added upstream: ${name} (${type}: ${entry.source})`);
     if (type === 'local') {
-      info('Sessions read this path from disk at startup (no sync needed); "squad upstream sync" just re-validates it.');
+      info('Sessions read this path from disk at startup (no sync needed); "lemmings upstream sync" just re-validates it.');
     } else if (type === 'git') {
-      info('Sessions never fetch: they read .squad/_upstream_repos/' + name + '. Run "squad upstream sync" to refresh it.');
+      info('Sessions never fetch: they read .squad/_upstream_repos/' + name + '. Run "lemmings upstream sync" to refresh it.');
     }
   }
 
   if (action === 'remove') {
     const name = args[1];
-    if (!name) { fatal('Usage: squad upstream remove <name>'); return; }
+    if (!name) { fatal('Usage: lemmings upstream remove <name>'); return; }
 
     const data = readUpstreams(upstreamFile);
     const before = data.upstreams.length;
@@ -268,7 +268,7 @@ export async function upstreamCommand(args: string[]): Promise<void> {
     const data = readUpstreams(upstreamFile);
     if (data.upstreams.length === 0) {
       info('No upstreams configured');
-      info('\nAdd one with: squad upstream add <source>');
+      info('\nAdd one with: lemmings upstream add <source>');
       return;
     }
     info('\nConfigured upstreams:\n');
@@ -283,7 +283,7 @@ export async function upstreamCommand(args: string[]): Promise<void> {
   if (action === 'sync') {
     const data = readUpstreams(upstreamFile);
     if (data.upstreams.length === 0) {
-      fatal('No upstreams configured. Run "squad upstream add <source>" first.');
+      fatal('No upstreams configured. Run "lemmings upstream add <source>" first.');
       return;
     }
 
@@ -311,7 +311,7 @@ export async function upstreamCommand(args: string[]): Promise<void> {
       } else if (upstream.type === 'git') {
         const unsafe = unsafeGitSourceReason(upstream.source);
         if (unsafe) {
-          warn(`${upstream.name}: refusing to sync git source "${redactGitSource(upstream.source)}": ${unsafe}. Remove it with "squad upstream remove ${upstream.name}".`);
+          warn(`${upstream.name}: refusing to sync git source "${redactGitSource(upstream.source)}": ${unsafe}. Remove it with "lemmings upstream remove ${upstream.name}".`);
           continue;
         }
         const refToSync = upstream.ref || 'main';

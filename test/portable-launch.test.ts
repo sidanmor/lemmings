@@ -27,7 +27,7 @@ import {
 } from '../packages/squad-cli/src/cli/core/mcp-spec.js';
 import { checkPortableSquadLaunch } from '../packages/squad-cli/src/cli/commands/doctor.js';
 
-const fallback = { command: 'npx' as const, args: ['-y', '@bradygaster/squad-cli@9.9.9', 'state-mcp'] };
+const fallback = { command: 'npx' as const, args: ['-y', '@sidanmor/lemmings-cli@9.9.9', 'state-mcp'] };
 const localEntry: SquadStateMcpSpec = {
   command: '/opt/node/bin/node',
   args: ['/home/someone/squad/dist/cli-entry.js', 'state-mcp'],
@@ -52,12 +52,12 @@ function write(rel: string, body: string): string {
 }
 
 describe('committed spec (#2462)', () => {
-  it('turns an installed CLI into the repository launcher and a bundle into squad from PATH', () => {
-    expect(committedSquadStateMcpSpec(localEntry, '.squad')).toEqual({ ...repoLauncher, source: 'repo-launcher', fallback });
+  it('turns an installed CLI into the repository launcher and a bundle into lemmings from PATH', () => {
+    expect(committedSquadStateMcpSpec(localEntry, '.squad')).toEqual({ ...repoLauncher, source: 'repo-launcher' });
     expect(committedSquadStateMcpSpec({ ...localEntry, command: '/b/squad', args: ['state-mcp'], source: 'standalone' }, '.squad'))
-      .toEqual({ command: 'squad', args: ['state-mcp'], source: 'path', fallback });
+      .toEqual({ command: 'lemmings', args: ['state-mcp'], source: 'path' });
     const pinned: SquadStateMcpSpec = { ...fallback, args: [...fallback.args], source: 'pinned' };
-    expect(committedSquadStateMcpSpec(pinned, '.squad')).toBe(pinned);
+    expect(committedSquadStateMcpSpec(pinned, '.squad')).toEqual({ command: 'lemmings', args: ['state-mcp'], source: 'path' });
     // No squad directory inside the repository: no portable form.
     expect(committedSquadStateMcpSpec(localEntry, null)).toBe(localEntry);
   });
@@ -100,7 +100,7 @@ describe('committed spec (#2462)', () => {
     }
   });
 
-  it('keeps exact-version npx for a CLI running from a package runner cache (Copilot review)', () => {
+  it('uses the repository launcher, not a package runner download, for transient entries', () => {
     for (const entry of [
       '/home/u/.npm/_npx/0a1b2c/node_modules/@bradygaster/squad-cli/dist/cli-entry.js',
       'C:\\Users\\u\\AppData\\Local\\npm-cache\\_npx\\0a1b\\node_modules\\@bradygaster\\squad-cli\\dist\\cli-entry.js',
@@ -109,7 +109,7 @@ describe('committed spec (#2462)', () => {
     ]) {
       expect(isTransientCliEntry(entry), entry).toBe(true);
       expect(committedSquadStateMcpSpec({ ...localEntry, args: [entry, 'state-mcp'] }, '.squad'))
-        .toEqual({ command: 'npx', args: fallback.args, source: 'pinned' });
+        .toEqual({ ...repoLauncher, source: 'repo-launcher' });
     }
     expect(isTransientCliEntry('/usr/local/lib/node_modules/@bradygaster/squad-cli/dist/cli-entry.js')).toBe(false);
     expect(isTransientCliEntry('/home/u/src/dlxtools/squad/dist/cli-entry.js')).toBe(false);
@@ -144,6 +144,8 @@ describe('Claude hooks through the repository launcher (#2462)', () => {
     // The plain script form, written before the bootstrap, maps to the same hook.
     expect(claudeHookLaunch({ command: 'node', args: ['.squad/squad.mjs', 'state-mcp'] }, 'Stop'))
       .toEqual(claudeHookLaunch(repoLauncher, 'Stop'));
+    const oldArgs = repoLauncher.args.map(arg => arg.replace('Run lemmings upgrade', 'Run isquad upgrade'));
+    expect(claudeHookLaunch({ command: 'node', args: oldArgs }, 'Stop')).toEqual(claudeHookLaunch(repoLauncher, 'Stop'));
     // Anything else keeps the argv form.
     expect(claudeHookLaunch({ command: 'node', args: ['/abs/.squad/squad.mjs', 'state-mcp'] }, 'Stop')!.args)
       .toEqual(['/abs/.squad/squad.mjs', 'hook', 'claude', 'Stop']);
@@ -176,11 +178,11 @@ describe('Claude hooks through the repository launcher (#2462)', () => {
 });
 
 describe('the repository launcher script (#2462)', () => {
-  /** A fake CLI that prints its argv, at `<dir>/node_modules/@bradygaster/squad-cli`. */
+  /** A fake fork CLI that prints its argv. */
   function fakeCli(dir: string, version: string): void {
-    const pkg = path.join(dir, 'node_modules', '@bradygaster', 'squad-cli');
+    const pkg = path.join(dir, 'node_modules', '@sidanmor', 'lemmings-cli');
     fs.mkdirSync(path.join(pkg, 'dist'), { recursive: true });
-    fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: '@bradygaster/squad-cli', version }));
+    fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: '@sidanmor/lemmings-cli', version }));
     fs.writeFileSync(path.join(pkg, 'dist', 'cli-entry.js'), `console.log('fake ${version}', JSON.stringify(process.argv.slice(2)));\n`);
   }
 
@@ -189,7 +191,7 @@ describe('the repository launcher script (#2462)', () => {
       cwd,
       encoding: 'utf8',
       // PATH without a real squad, so the result depends only on the repository.
-      env: { PATH: path.dirname(process.execPath), ...env },
+      env: { PATH: path.dirname(process.execPath), SQUAD_HOME: path.join(root, 'test-home'), ...env },
     });
   }
 
@@ -264,7 +266,19 @@ describe('the repository launcher script (#2462)', () => {
     const out = run(['state-mcp']);
     expect(out.status).toBe(1);
     expect(out.stderr).toContain('no Squad CLI 2.0.0 or newer found');
-    expect(out.stderr).toContain('npm install -g @bradygaster/squad-cli@2.0.0');
+    expect(out.stderr).toContain('npm ci && npm run dev:link');
+  });
+
+  it('does not use upstream from node_modules, PATH, or its last-used CLI record', () => {
+    const old = write('node_modules/@bradygaster/squad-cli/dist/cli-entry.js', "console.log('upstream')\n");
+    const bin = write(`bin/squad${process.platform === 'win32' ? '.cmd' : ''}`,
+      process.platform === 'win32' ? '@echo upstream\r\n' : '#!/bin/sh\necho upstream\n');
+    fs.chmodSync(bin, 0o755);
+    write('test-home/cli.json', JSON.stringify({ entry: old, version: '2.0.0' }));
+    const out = run(['--version'], { PATH: path.dirname(bin) });
+    expect(out.status).toBe(1);
+    expect(out.stdout).toBe('');
+    expect(out.stderr).toContain('no Squad CLI');
   });
 
   it('falls back to the CLI recorded on this machine, and skips an older one', async () => {
@@ -272,18 +286,18 @@ describe('the repository launcher script (#2462)', () => {
     const other = path.join(root, 'other-machine-dir');
     fakeCli(other, '2.0.2');
     const home = path.join(root, 'squad-home');
-    const entry = path.join(other, 'node_modules', '@bradygaster', 'squad-cli', 'dist', 'cli-entry.js');
+    const entry = path.join(other, 'node_modules', '@sidanmor', 'lemmings-cli', 'dist', 'cli-entry.js');
     recordSquadCli(entry, '2.0.2', { SQUAD_HOME: home });
-    expect(JSON.parse(fs.readFileSync(path.join(home, 'cli.json'), 'utf8'))).toEqual({ entry, version: '2.0.2' });
+    expect(JSON.parse(fs.readFileSync(path.join(home, 'lemmings-cli.json'), 'utf8'))).toEqual({ entry, version: '2.0.2' });
     expect(run(['state-mcp'], { SQUAD_HOME: home }).stdout.trim()).toBe('fake 2.0.2 ["state-mcp"]');
     fs.rmSync(other, { recursive: true });
     fakeCli(other, '1.0.0');
     expect(run(['state-mcp'], { SQUAD_HOME: home }).status).toBe(1);
   });
 
-  it('honours SQUAD_CLI', () => {
+  it('honours LEMMINGS_CLI', () => {
     const entry = write('elsewhere/cli.js', "console.log('override', process.argv.slice(2).join(' '));\n");
-    expect(run(['--version'], { SQUAD_CLI: entry }).stdout.trim()).toBe('override --version');
+    expect(run(['--version'], { LEMMINGS_CLI: entry }).stdout.trim()).toBe('override --version');
   });
 
   it('is a no-op for hooks unless the team opted in', () => {

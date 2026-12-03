@@ -166,7 +166,7 @@ function createMemoryDiagnostics(logLevel: MemoryDiagnosticLevel) {
  */
 export function openGovernedMemoryStore(context: SquadStateContext | null, startDir: string): LocalMemoryStore {
   if (!context) {
-    throw new SquadError(`No .squad directory found from ${startDir}. Run \`squad init\` first, or pass --team-root.`);
+    throw new SquadError(`No .squad directory found from ${startDir}. Run \`lemmings init\` first, or pass --team-root.`);
   }
   return new LocalMemoryStore(context.storage, context.paths.teamSquadDir, { rootKind: 'squad' });
 }
@@ -270,7 +270,7 @@ export async function runMemoryCommand(startDir: string, args: string[]): Promis
       const id = commandArgs[1];
       const targetClass = parseClass(readFlag(commandArgs, '--class'));
       if (!id || !targetClass || targetClass === 'FORBIDDEN' || targetClass === 'TRANSIENT') {
-        throw new Error('Usage: squad memory promote <id> --class LOCAL|DECISION|POLICY|COPILOT_MEMORY');
+        throw new Error('Usage: lemmings memory promote <id> --class LOCAL|DECISION|POLICY|COPILOT_MEMORY');
       }
       diagnostics.debug('promote.request', { id, targetClass, actorProvided: readFlag(commandArgs, '--actor') !== undefined });
       const result = await openStore().promote(id, targetClass, readFlag(commandArgs, '--actor'));
@@ -287,7 +287,7 @@ export async function runMemoryCommand(startDir: string, args: string[]): Promis
 
     if (operation === 'delete') {
       const id = commandArgs[1];
-      if (!id) throw new Error('Usage: squad memory delete <id>');
+      if (!id) throw new Error('Usage: lemmings memory delete <id>');
       diagnostics.debug('delete.request', { id, actorProvided: readFlag(commandArgs, '--actor') !== undefined });
       const deleted = await openStore().delete(id, readFlag(commandArgs, '--actor'));
       diagnostics.info('delete.complete', { id, deleted, elapsedMs: Date.now() - startedAt });
@@ -359,7 +359,7 @@ export async function runMemoryCommand(startDir: string, args: string[]): Promis
 
     diagnostics.info('help.complete', { elapsedMs: Date.now() - startedAt });
     console.log([
-      'Usage: squad memory <classify|write|search|promote|delete|audit|provider>',
+      'Usage: lemmings memory <classify|write|search|promote|delete|audit|provider>',
       '  write --content "..." --class LOCAL --title "..." --author scribe [--load-guidance ALWAYS|ON-DEMAND|ARCHIVE|NEVER]',
       '  search --query "testing strategy"',
       '  provider [--enable-host-injected-copilot-adapter|--disable-host-injected-copilot-adapter] [--require-approval true|false]',

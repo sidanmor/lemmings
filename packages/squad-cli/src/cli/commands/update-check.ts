@@ -87,7 +87,7 @@ export async function runUpdateCheck(
         updateAvailable: false,
         cacheAge: null,
         checkedAt: null,
-        error: 'Failed to reach the npm registry',
+        error: 'This private fork has no registry update channel. Update the checkout or reinstall matching fork artifacts.',
       };
     }
     const checkedAt = Date.now();
@@ -136,17 +136,17 @@ function printHuman(result: UpdateCheckResult): void {
   }
   console.log(`Current: ${result.current} (${result.channel} channel)`);
   if (!result.latest) {
-    console.log('No cached update status yet. Run `squad update-check --refresh` to check now.');
+    console.log('No cached fork update status. This build is updated from its checkout or matching fork artifacts.');
     return;
   }
   const checked = result.checkedAt ? ` (cached ${result.checkedAt.slice(0, 10)}, age ${result.cacheAge})` : '';
   console.log(`Latest:  ${result.latest}${checked}`);
   if (result.stale) {
-    console.log('⚠️ Cached result is older than 24h and may be out of date. Run `squad update-check --refresh` to check now.');
+    console.log('⚠️ Cached result is older than 24h. Verify the version against your fork checkout.');
     return;
   }
   if (result.updateAvailable) {
-    console.log('Update available. Run `squad upgrade --self` to install.');
+    console.log('Update the fork checkout and run `npm ci && npm run dev:link` there, or reinstall matching fork artifacts.');
   } else {
     console.log('Up to date.');
   }

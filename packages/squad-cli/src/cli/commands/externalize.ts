@@ -51,7 +51,7 @@ const KEEP_LOCAL = new Set([
 export function runExternalize(projectDir: string, projectKey?: string): void {
   const squadDir = path.join(projectDir, '.squad');
   if (!storage.existsSync(squadDir)) {
-    fatal('.squad/ directory not found. Run `squad init` first.');
+    fatal('.squad/ directory not found. Run `lemmings init` first.');
   }
 
   // Derive project key
@@ -117,7 +117,7 @@ export function runExternalize(projectDir: string, projectKey?: string): void {
 
   console.log(`✅ Externalized ${movedCount} items. State now at: ${externalDir}`);
   console.log(`   .squad/config.json marker left in repo (gitignored).`);
-  console.log(`   Run \`squad internalize\` to move state back.`);
+  console.log(`   Run \`lemmings internalize\` to move state back.`);
 }
 
 function ensureExternalStateOwnership(

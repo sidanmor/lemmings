@@ -11,7 +11,7 @@ import { success, BOLD, RESET, YELLOW, GREEN, DIM } from './output.js';
 import { fatal } from './errors.js';
 import { detectProjectType } from './project-type.js';
 import { getPackageVersion, stampVersion } from './version.js';
-import { initSquad as sdkInitSquad, cleanupOrphanInitPrompt, clearResolveSquadCache, type InitOptions } from '@bradygaster/squad-sdk';
+import { initSquad as sdkInitSquad, cleanupOrphanInitPrompt, clearResolveSquadCache, isSwarmRoster, type InitOptions } from '@bradygaster/squad-sdk';
 import { installGitHooks } from '../commands/install-hooks.js';
 import { liftInitMutableStateOntoOrphan } from '../commands/migrate-backend.js';
 import { projectSquadStateMcpSpec, resolveCommittedSquadStateMcpSpec } from './mcp-spec.js';
@@ -161,7 +161,7 @@ const INIT_LANDMARKS = [
 function showDeprecationWarning(): void {
   console.log();
   console.log(`${YELLOW}⚠️  DEPRECATION: .ai-team/ is deprecated and will be removed in v1.0.0${RESET}`);
-  console.log(`${YELLOW}    Run 'npx @bradygaster/squad-cli upgrade --migrate-directory' to migrate to .squad/${RESET}`);
+  console.log(`${YELLOW}    Run 'lemmings upgrade --migrate-directory' to migrate to .squad/${RESET}`);
   console.log(`${YELLOW}    Details: https://github.com/github/squad/issues/101${RESET}`);
   console.log();
 }
@@ -170,14 +170,16 @@ function showDeprecationWarning(): void {
  * Options for the init command.
  */
 export interface RunInitOptions {
-  /** Project description prompt — stored for REPL auto-casting. */
+  /** Initial objective for the coordinator. */
   prompt?: string;
   /** If false, skip GitHub workflow installation (default: true) */
   includeWorkflows?: boolean;
   /** If true, generate squad.config.ts with SDK builder syntax (default: false) */
   sdk?: boolean;
-  /** If true, use built-in base roles instead of fictional universe casting (default: false) */
+  /** Opt into legacy role-based casting instead of starting a swarm. */
   roles?: boolean;
+  /** Explicit preset supplies its own agents after scaffolding. */
+  preset?: string;
   /** State backend to configure at init time (local, orphan, two-layer) */
   stateBackend?: string;
   /** If true, write MCP server config into squad.agent.md frontmatter instead of .copilot/mcp-config.json */
@@ -333,34 +335,16 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
     ...(linkedTeamDir ? { linkedTeamDir } : {}),
     agentFileRoot,
     projectName: path.basename(dest) || 'my-project',
-    agents: [
-      {
-        name: 'scribe',
-        role: 'scribe',
-        displayName: 'Scribe',
-      },
-      {
-        name: 'ralph',
-        role: 'ralph',
-        displayName: 'Ralph',
-      },
-      {
-        name: 'rai',
-        role: 'rai',
-        displayName: 'Rai',
-      },
-      {
-        name: 'fact-checker',
-        role: 'fact-checker',
-        displayName: 'Fact Checker',
-      }
-    ],
+    ...(options.preset ? {
+      agents: ['scribe', 'ralph', 'rai', 'fact-checker'].map(name => ({ name, role: name })),
+    } : {}),
     configFormat: options.sdk ? 'sdk' : 'markdown',
     skipExisting: true,
     includeWorkflows: options.includeWorkflows !== false,
     includeTemplates: true,
     includeMcpConfig: true,
     mcpConfigMode: options.mcpFrontmatter ? 'agent-frontmatter' : 'copilot-file',
+    resolveStateMcpLaunch: () => resolveCommittedSquadStateMcpSpec(version, dest, squadInfo.path),
     projectType: projectType as any,
     version,
     prompt: options.prompt,
@@ -418,10 +402,7 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
     stampVersion(agentPath, version);
   }
 
-  // Persist --roles flag for the REPL to pick up during casting
-  if (options.roles) {
-    const rolesMarker = path.join(squadDir, '.init-roles');
-    storage.writeSync(rolesMarker, '1');
+  if (options.roles && !linkedTeam && storage.existsSync(path.join(squadDir, '.init-roles'))) {
     success(`base roles enabled — team will use built-in role catalog`);
   }
 
@@ -579,9 +560,11 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
     }
   }
 
-  // Report .init-prompt storage
+  const teamContent = linkedTeam ? '' : readTeamMd(squadDir);
+  const swarm = isSwarmRoster(teamContent);
+  if (swarm) success('Super Agent swarm ready — give Lemmings one objective; its peers coordinate the work.');
   if (options.prompt) {
-    success(`.init-prompt stored — team will be cast when you run ${CYAN}${BOLD}copilot --agent squad${RESET}`);
+    success('.init-prompt stored — initial objective saved for the coordinator.');
   }
 
   // Report created files
@@ -601,8 +584,7 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
   // This enables .github/copilot-instructions.md and adds Coding Agent
   // to the team roster, allowing squad-labeled issues to be auto-assigned.
   // A linked project's roster lives in the team repository: add @copilot there.
-  const teamContent = linkedTeam ? '' : readTeamMd(squadDir);
-  if (!linkedTeam && !hasCopilot(teamContent)) {
+  if (!linkedTeam && !swarm && !hasCopilot(teamContent)) {
     if (isInteractiveSession()) {
       const { createInterface } = await import('node:readline/promises');
       const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -629,19 +611,19 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
             success('.github/copilot-instructions.md');
           }
         } else {
-          console.log(`${DIM}  Skipped — add later with: squad copilot enable${RESET}`);
+          console.log(`${DIM}  Skipped — add later with: lemmings copilot enable${RESET}`);
         }
       } finally {
         rl.close();
       }
     } else {
-      console.log(`${DIM}  Non-interactive mode — skipping @copilot setup. Add later with: squad copilot enable${RESET}`);
+      console.log(`${DIM}  Non-interactive mode — skipping @copilot setup. Add later with: lemmings copilot enable${RESET}`);
     }
   }
 
   // ── Celebration ceremony ──────────────────────────────────────────
   console.log();
-  await typewrite(`${CYAN}${BOLD}◆ SQUAD${RESET}`, 10);
+  await typewrite(`${CYAN}${BOLD}◆ LEMMINGS${RESET}`, 10);
   if (!isInitNoColor()) await sleep(50);
   console.log();
 
@@ -658,9 +640,9 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
   const next = initNextSteps(effectiveClients, options.claudePlugin ?? readClaudePluginMode(squadDir));
   const steps = next.lines.map(line => line(CYAN + BOLD, RESET));
   if (steps.length === 1) {
-    console.log(`${GREEN}${BOLD}Squad initialized.${RESET} ${steps[0]}`);
+    console.log(`${GREEN}${BOLD}Lemmings initialized.${RESET} ${steps[0]}`);
   } else {
-    console.log(`${GREEN}${BOLD}Squad initialized.${RESET} Next, in the host you want to use:`);
+    console.log(`${GREEN}${BOLD}Lemmings initialized.${RESET} Next, in the host you want to use:`);
     for (const step of steps) console.log(`  ${step}`);
   }
   for (const note of next.notes) console.log(`${DIM}${note}${RESET}`);

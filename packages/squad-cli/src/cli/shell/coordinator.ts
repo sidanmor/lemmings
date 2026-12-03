@@ -44,7 +44,7 @@ This project doesn't have a Squad team yet.
 
 **You MUST NOT do any project work.** Instead, tell the user:
 1. "This project doesn't have a Squad team yet."
-2. Suggest running \`squad init\` or the \`/init\` command to set one up.
+2. Suggest running \`lemmings init\` or the \`/init\` command to set one up.
 3. Politely refuse any work requests until init is done.
 
 Do not answer coding questions, route to agents, or perform any project tasks.`;
@@ -263,10 +263,10 @@ export async function buildCoordinatorPrompt(config: CoordinatorConfig): Promise
   let routingContent = '';
   try {
     const raw = await storage.read(routingPath);
-    routingContent = raw ?? '(No routing.md found — run `squad init` to create one)';
+    routingContent = raw ?? '(No routing.md found — run `lemmings init` to create one)';
   } catch (err) {
     debugLog('buildCoordinatorPrompt: failed to read routing.md at', routingPath, err);
-    routingContent = '(No routing.md found — run `squad init` to create one)';
+    routingContent = '(No routing.md found — run `lemmings init` to create one)';
   }
 
   return `You are the Squad Coordinator — you route work to the right agent.

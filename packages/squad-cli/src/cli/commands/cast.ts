@@ -67,7 +67,7 @@ function assertCastTargetsConfined(squadDir: string, teamRoot: string, agentDir:
   ];
   for (const [root, target] of targets) {
     const link = symlinkUnder(root, target);
-    if (link) fatal(`Refusing to cast: ${link} is a symbolic link. squad cast only writes real files inside the team directory.`);
+    if (link) fatal(`Refusing to cast: ${link} is a symbolic link. lemmings cast only writes real files inside the team directory.`);
   }
 }
 
@@ -368,7 +368,7 @@ export async function runCastAdd(cwd: string, options: CastAddOptions): Promise<
   const rawName = options.name?.trim();
   const rawRole = options.role?.trim();
   if (!rawName || !rawRole) {
-    fatal('Usage: squad cast --name <name> --role <role> (or: squad hire --name <name> --role <role>)');
+    fatal('Usage: lemmings cast --name <name> --role <role> (or: lemmings hire --name <name> --role <role>)');
   }
 
   const slug = slugifyAgentName(rawName);
@@ -452,7 +452,7 @@ async function refreshClaudeMembers(root: string, squadDir: string): Promise<voi
       (m) => info(`  ${m}`),
     );
   } catch (err) {
-    info(`  Could not refresh Claude Code subagents (run \`squad upgrade\`): ${err instanceof Error ? err.message : String(err)}`);
+    info(`  Could not refresh Claude Code subagents (run \`lemmings upgrade\`): ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

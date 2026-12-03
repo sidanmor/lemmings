@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { squadRepoLauncher } from '@bradygaster/squad-sdk/client';
 
 const win = process.platform === 'win32';
-const PKG = ['@bradygaster', 'squad-cli'];
+const PKG = ['@sidanmor', 'lemmings-cli'];
 
 /** Arguments cmd.exe or a shell would rewrite, split or expand. */
 const HOSTILE = [
@@ -92,31 +92,34 @@ function parsed(out: ReturnType<typeof run>): string[] {
 describe('the launcher passes argv through unchanged', () => {
   it('to a squad CLI installed on PATH', () => {
     if (win) {
-      cmdShim('squad');
+      cmdShim('lemmings');
       const pkg = path.join(bin, 'node_modules', ...PKG);
       write(path.join(pkg, 'package.json'), JSON.stringify({ name: PKG.join('/'), version: '2.0.0' }));
       write(path.join(pkg, 'dist', 'cli-entry.js'), ECHO);
     } else {
-      write(path.join(bin, 'squad'), `#!/usr/bin/env node\n${ECHO}`, 0o755);
+      write(path.join(bin, 'lemmings'), `#!/usr/bin/env node\n${ECHO}`, 0o755);
     }
     expect(parsed(run(HOSTILE))).toEqual(HOSTILE);
   });
 
-  it('to npx when SQUAD_ALLOW_NPX=1', () => {
+  it('never falls back to npx for this private fork, even with the legacy opt-in', () => {
     if (win) {
       cmdShim('npx');
       write(path.join(bin, 'node_modules', 'npm', 'bin', 'npx-cli.js'), ECHO);
     } else {
       write(path.join(bin, 'npx'), `#!/usr/bin/env node\n${ECHO}`, 0o755);
     }
-    expect(parsed(run(HOSTILE, { SQUAD_ALLOW_NPX: '1' }))).toEqual(['-y', `${PKG.join('/')}@2.0.0`, ...HOSTILE]);
+    const out = run(HOSTILE, { SQUAD_ALLOW_NPX: '1' });
+    expect(out.status).toBe(1);
+    expect(out.stdout).toBe('');
+    expect(out.stderr).toContain('npm ci && npm run dev:link');
   });
 
   describe('when a .cmd shim has no JavaScript entry beside it', () => {
     it.runIf(win)('resolves a workspace .bin shim to its sibling package without a shell', () => {
       const modules = path.join(root, 'workspace', 'node_modules');
       const workspaceBin = path.join(modules, '.bin');
-      cmdShim('squad', workspaceBin);
+      cmdShim('lemmings', workspaceBin);
       const pkg = path.join(modules, ...PKG);
       write(path.join(pkg, 'package.json'), JSON.stringify({ name: PKG.join('/'), version: '2.0.0' }));
       write(path.join(pkg, 'dist', 'cli-entry.js'), ECHO);
@@ -126,15 +129,15 @@ describe('the launcher passes argv through unchanged', () => {
     it.runIf(win)('resolves an explicitly configured workspace .bin shim', () => {
       const modules = path.join(root, 'workspace', 'node_modules');
       const workspaceBin = path.join(modules, '.bin');
-      cmdShim('squad', workspaceBin);
+      cmdShim('lemmings', workspaceBin);
       write(path.join(modules, ...PKG, 'dist', 'cli-entry.js'), ECHO);
-      expect(parsed(run(HOSTILE, { SQUAD_CLI: path.join(workspaceBin, 'squad.cmd') }))).toEqual(HOSTILE);
+      expect(parsed(run(HOSTILE, { LEMMINGS_CLI: path.join(workspaceBin, 'lemmings.cmd') }))).toEqual(HOSTILE);
     });
 
     it.runIf(win)('skips an outdated workspace .bin shim in favor of a recorded CLI', () => {
       const modules = path.join(root, 'workspace', 'node_modules');
       const workspaceBin = path.join(modules, '.bin');
-      cmdShim('squad', workspaceBin);
+      cmdShim('lemmings', workspaceBin);
       const pkg = path.join(modules, ...PKG);
       write(path.join(pkg, 'package.json'), JSON.stringify({ name: PKG.join('/'), version: '1.0.0' }));
       write(path.join(pkg, 'dist', 'cli-entry.js'), "throw new Error('outdated CLI selected');\n");
@@ -142,11 +145,11 @@ describe('the launcher passes argv through unchanged', () => {
       const entry = path.join(recorded, 'dist', 'cli-entry.js');
       write(path.join(recorded, 'package.json'), JSON.stringify({ name: PKG.join('/'), version: '2.0.0' }));
       write(entry, ECHO);
-      write(path.join(root, 'squad-home', 'cli.json'), JSON.stringify({ entry }));
+      write(path.join(root, 'squad-home', 'lemmings-cli.json'), JSON.stringify({ entry }));
       expect(parsed(run(HOSTILE, { PATH: [workspaceBin, path.dirname(process.execPath)].join(path.delimiter) }))).toEqual(HOSTILE);
     });
 
-    it.runIf(win)('resolves a workspace npx .bin shim without a shell', () => {
+    it.runIf(win)('ignores a workspace npx .bin shim', () => {
       const modules = path.join(root, 'workspace', 'node_modules');
       const workspaceBin = path.join(modules, '.bin');
       cmdShim('npx', workspaceBin);
@@ -155,14 +158,15 @@ describe('the launcher passes argv through unchanged', () => {
         PATH: [workspaceBin, path.dirname(process.execPath)].join(path.delimiter),
         SQUAD_ALLOW_NPX: '1',
       });
-      expect(parsed(out)).toEqual(['-y', `${PKG.join('/')}@2.0.0`, ...HOSTILE]);
+      expect(out.status).toBe(1);
+      expect(out.stdout).toBe('');
     });
   });
 
-  it('to SQUAD_CLI given as a script', () => {
+  it('to LEMMINGS_CLI given as a script', () => {
     const entry = path.join(root, 'cli dir', 'cli-entry.js');
     write(entry, ECHO);
-    expect(parsed(run(HOSTILE, { SQUAD_CLI: entry }))).toEqual(HOSTILE);
+    expect(parsed(run(HOSTILE, { LEMMINGS_CLI: entry }))).toEqual(HOSTILE);
   });
 
   it('to the project\'s own install', () => {
@@ -173,11 +177,11 @@ describe('the launcher passes argv through unchanged', () => {
   });
 
   it.runIf(win)('fails closed when a .cmd shim has no JavaScript entry beside it', () => {
-    cmdShim('squad');
+    cmdShim('lemmings');
     write(path.join(bin, 'node_modules', ...PKG, 'package.json'), JSON.stringify({ name: PKG.join('/'), version: '2.0.0' }));
     const out = run(['state-mcp']);
     expect(out.status).toBe(1);
     expect(out.stdout).not.toContain('SHELL-USED');
-    expect(out.stderr).toContain('set SQUAD_CLI to cli-entry.js');
+    expect(out.stderr).toContain('set LEMMINGS_CLI to cli-entry.js');
   });
 });

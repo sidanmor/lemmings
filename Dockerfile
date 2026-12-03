@@ -4,7 +4,7 @@
 #
 # Honors the environment-variable and path contract documented in
 # docs/src/content/docs/reference/container-image.md (WORKDIR /app, non-root
-# uid 1001, SIGTERM drain, `squad watch --execute` as the default command).
+# uid 1001, SIGTERM drain, `lemmings watch --execute` as the default command).
 #
 # The difference from the reference Dockerfile in that page is where the CLI
 # comes from: instead of `npm install -g @bradygaster/squad-cli` at image build
@@ -51,7 +51,7 @@ WORKDIR /app
 
 # The bundle: launcher + app/node_modules (squad-cli, squad-sdk, templates,
 # presets, and the Copilot CLI platform binary).
-COPY --from=builder --chown=squad:squad /out/squad-linux-x64 /opt/squad
+COPY --from=builder --chown=squad:squad /out/lemmings-linux-x64 /opt/squad
 
 # `squad` on PATH, plus the bundled Copilot CLI that `squad watch` spawns.
 ENV PATH="/opt/squad:/opt/squad/app/node_modules/.bin:${PATH}"
@@ -68,4 +68,4 @@ STOPSIGNAL SIGTERM
 
 # GITHUB_TOKEN must be provided at runtime — never bake it into the image.
 # Inject via Kubernetes Secret, ACA Key Vault reference, or CSI driver.
-CMD ["squad", "watch", "--execute"]
+CMD ["lemmings", "watch", "--execute"]

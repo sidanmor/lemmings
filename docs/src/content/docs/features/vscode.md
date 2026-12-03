@@ -20,18 +20,18 @@ This guide covers what's different, what's the same, and when to use CLI vs VS C
 
 **Option A: Initialize with CLI (recommended)**
 
-Install the CLI with any method in the
-[Installation guide](../get-started/installation.md). For example, with npm:
+Link the Lemmings CLI from the fork [as described in the installation guide](../get-started/installation.md).
+Then run this in the project you want to open in VS Code:
 
 ```bash
-npm install -g @bradygaster/squad-cli
+lemmings init --client copilot
 ```
 
 Creates `.github/agents/squad.agent.md` and `.squad/templates/`. Then open VS Code and select **Squad** from the agent picker.
 
-**Option B: Fresh in VS Code**
+**Option B: Open an initialized repository**
 
-Open Copilot in VS Code, select **Squad** from `/agents`. Squad detects it's running in VS Code and bootstraps normally. The `.squad/` directory is created on first run.
+If the repository already contains `.github/agents/squad.agent.md` and `.squad/`, open it in VS Code and select **Squad** in Copilot Chat.
 
 ---
 

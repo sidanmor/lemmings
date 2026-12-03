@@ -1,6 +1,6 @@
-# Contributing to Squad
+# Contributing to Lemmings
 
-Squad is an open-source project built by contributors who believe in democratizing multi-agent development. Whether you're fixing a bug, adding a feature, or improving documentation, your work helps the entire community.
+This guide is for contributors to [Lemmings](https://github.com/sidanmor/lemmings), a fork of Squad.
 
 This guide covers everything you need to know: from setting up your local environment to opening a pull request.
 
@@ -15,11 +15,11 @@ Before contributing, ensure you have:
 
 ## Monorepo Structure
 
-Squad is an npm workspace monorepo with two packages:
+The CLI and SDK live in npm workspaces:
 
 ```
-squad/
-├── packages/squad-cli/       # CLI tool (@bradygaster/squad-cli)
+lemmings/
+├── packages/squad-cli/       # Fork CLI (@sidanmor/lemmings-cli)
 ├── packages/squad-sdk/       # Runtime SDK (@bradygaster/squad-sdk)
 ├── src/                      # Legacy CLI code (migrating to packages/)
 ├── dist/                     # Compiled output
@@ -43,19 +43,19 @@ them together.
 
 **Step 1: Fork the repo on GitHub**
 
-Go to [github.com/github/squad](https://github.com/github/squad) and click "Fork" to create your own copy.
+Fork [sidanmor/lemmings](https://github.com/sidanmor/lemmings) into your GitHub account.
 
 **Step 2: Clone your fork**
 
 ```bash
-git clone git@github.com:{yourusername}/squad.git
-cd squad
+git clone git@github.com:YOUR-USERNAME/lemmings.git
+cd lemmings
 ```
 
 **Step 3: Add upstream remote**
 
 ```bash
-git remote add upstream git@github.com:github/squad.git
+git remote add upstream git@github.com:sidanmor/lemmings.git
 ```
 
 **Step 4: Fetch the dev branch**
@@ -67,10 +67,10 @@ git fetch upstream dev
 **Step 5: Install dependencies**
 
 ```bash
-npm install
+npm ci
 ```
 
-npm workspaces automatically links local packages. `@bradygaster/squad-cli` can import from `@bradygaster/squad-sdk` without publishing.
+npm links the local workspaces. `@sidanmor/lemmings-cli` uses the matching `@bradygaster/squad-sdk` without publishing either package.
 
 ### 2. Build
 
@@ -154,7 +154,7 @@ The Co-authored-by trailer is **required** for all commits (added by Copilot CLI
 
 1. Add a changeset: `npx changeset add` (required before PR — see Changesets section)
 2. Push your branch: `git push origin {yourusername}/217-readme-help-update`
-3. Create a PR with explicit base and head: `gh pr create --base dev --repo github/squad --head {yourusername}:your-branch`
+3. Create a PR with explicit base and head: `gh pr create --base dev --repo sidanmor/lemmings --head YOUR-USERNAME:your-branch`
 4. Link the issue: Add `Closes #217` to PR description
 5. Wait for CI checks to pass
 6. Request review from the team (agents will respond via comments)
@@ -177,7 +177,7 @@ Squad follows strict TypeScript conventions:
 - **docs/proposals/** — Design docs for significant changes (required before code)
 - **.squad/agents/[name]/history.md** — Agent learnings and project context
 
-All docs in v1 are **internal only**. No public docs site until v2.
+For local docs development, see the [site build and preview instructions](https://github.com/sidanmor/lemmings/blob/dev/docs/README.md).
 
 ## Local Development Versioning
 
@@ -185,24 +185,22 @@ When developing Squad locally, use a valid prerelease version such as
 `{next-version}-preview.1`. For example, after `0.13.0`, the next development
 version can be `0.14.0-preview.1`.
 
-This convention makes `squad version` clearly identify unreleased source. An
-on-demand release from `dev` publishes that exact version to npm `preview`.
-Stable release preparation replaces it with `X.Y.Z` before promotion to
-`main`.
+`lemmings --version` reports the version in the checkout. It does not imply
+that a Lemmings npm package or standalone release is available.
 
-### Making the `squad` Command Use Your Local Build
+### Link the local CLI
 
-To make the `squad` CLI command globally available and pointing to your local development build:
+From the Lemmings checkout:
 
 ```bash
 npm run dev:link
 ```
 
-This builds both packages and runs `npm link` to make `squad` available globally pointing to your local source.
+This builds the matching CLI and SDK and links `lemmings` to your checkout without replacing upstream `squad`.
 
 When you make code changes, re-run `npm run build` to recompile. No need to re-link — the linked package automatically picks up changes.
 
-To revert back to the globally installed npm package version, run:
+To remove the link, run:
 
 ```bash
 npm run dev:unlink
@@ -232,26 +230,17 @@ Creates a file in `.changeset/` that's merged with your PR.
 ```markdown
 ---
 "@bradygaster/squad-sdk": patch
-"@bradygaster/squad-cli": patch
+"@sidanmor/lemmings-cli": patch
 ---
 
-Update help text and README for npm distribution. Add squad status command to docs.
+Update help text and add the lemmings status command to the guide.
 ```
 
 ### Release Workflow
 
-Changesets are required for package source changes, but maintainers prepare
-release versions explicitly and keep all three package manifests in lockstep.
-
-- Manual dispatch of `squad-release.yml` from `dev` publishes
-  `X.Y.Z-preview.N` as a GitHub prerelease and npm `preview`.
-- Dispatching `squad-promote.yml` validates and sanitizes a direct
-  `dev`-to-`main` merge.
-- The resulting `main` push publishes stable `X.Y.Z` as npm `latest`, standalone
-  archives, Homebrew, and WinGet.
-
-The workflows create tags and GitHub Releases. Maintainers do not create those
-manually.
+Contributors record release notes in changesets; no publication is needed to
+develop or use Lemmings. The fork CLI workspace is private. Upstream Squad's
+published packages and release channels are not fork installations.
 
 ## Branch Strategy
 
@@ -259,8 +248,7 @@ manually.
 - **dev** — Integration branch. **All PRs from forks must target this branch**, not `main`.
 - **user/issue-slug** — Feature branches from users or agents.
 
-> **Note:** `preview` and `insider` are npm release channels, not branches.
-> Both publish from `dev` through separate manual workflows.
+> The upstream Squad `preview` and `insider` npm channels do not install Lemmings.
 
 ## Continuous Integration
 

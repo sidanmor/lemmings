@@ -66,7 +66,7 @@ describe('draft release asset verification', () => {
       .toThrow(/missing=SHA256SUMS\.txt/);
     expect(() => validateDraftReleaseAssetNames([...expected.slice(0, -1), 'extra.zip']))
       .toThrow(/extra=extra\.zip/);
-    for (const malformed of ['../squad-linux-x64.tar.gz', 'nested/asset.zip', 'nested\\asset.zip', '', 'bad name.zip']) {
+    for (const malformed of ['../lemmings-linux-x64.tar.gz', 'nested/asset.zip', 'nested\\asset.zip', '', 'bad name.zip']) {
       expect(() => validateDraftReleaseAssetNames([...expected.slice(0, -1), malformed]))
         .toThrow(/Unsafe or malformed draft asset filename/);
     }

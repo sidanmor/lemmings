@@ -60,14 +60,14 @@ Trigger by natural-language match: `"squad commands"`, `"what can squad do"`, `"
 Use this when the user says things like:
 - *"What can Squad do?"*
 - *"Show me the squad commands"*
-- *"squad help"*
+- *"lemmings help"*
 
 ### C) Initialize Squad in a fresh project
 
-`squad init` is a **shell command**, not a tool call. The user runs it in their terminal in a project that has no `.squad/` directory yet.
+`lemmings init` is a **shell command**, not a tool call. The user runs it in their terminal in a project that has no `.squad/` directory yet.
 
 ```bash
-squad init
+lemmings init
 ```
 
 Do **not** try to invoke this from inside an existing Copilot session — `.squad/` is already initialized if you're reading this file.

@@ -1,11 +1,11 @@
 # Ralph Instructions
 <!-- User-owned: customize this file to override Ralph's autonomous-execution behavior.
-     squad init creates this file on first install; squad upgrade never overwrites it. -->
+     lemmings init creates this file on first install; lemmings upgrade never overwrites it. -->
 
 <!--
   PURPOSE
   -------
-  When `.squad/ralph-instructions.md` exists, `squad watch --execute` instructs the
+  When `.squad/ralph-instructions.md` exists, `lemmings watch --execute` instructs the
   spawned Copilot session to read this file and follow ALL sections here instead of
   the built-in fallback prompt.  If the file is absent, the built-in prompt is used.
 
@@ -28,7 +28,7 @@
   Treat it like code — never paste untrusted content here.  Anyone with write access
   to this file can influence what the agent does on your behalf.
 
-  If this file is missing or empty, `squad watch --execute` falls back to the
+  If this file is missing or empty, `lemmings watch --execute` falls back to the
   built-in prompt with no behavioral change.
 
   PLACEHOLDERS
@@ -54,7 +54,7 @@ Skip issues that are assigned to a human, blocked, or marked `status:on-hold`.
 
 ### Claimed Work
 
-When `squad watch` runs with a claim provider (for example `--claims git-ref`), the
+When `lemmings watch` runs with a claim provider (for example `--claims git-ref`), the
 issues listed in your prompt are claimed for this session (ADR-002):
 - Work ONLY on the claimed issues in your prompt. Do not pick up other issues, even if
   they look actionable.

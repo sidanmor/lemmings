@@ -31,18 +31,12 @@ describe('resolveSquadStateMcpSpec', () => {
     );
   });
 
-  it('returns an exact pinned npx fallback when no installed entry is available', async () => {
+  it('uses the installed fork from PATH when no entry is available', async () => {
     const spec = await resolveSquadStateMcpSpec('0.9.6-preview.42', {
       standaloneCheck: () => null,
       localEntryCheck: () => null,
     });
-    expect(spec.source).toBe('pinned');
-    expect(spec.command).toBe('npx');
-    expect(spec.args).toEqual([
-      '-y',
-      '@bradygaster/squad-cli@0.9.6-preview.42',
-      'state-mcp',
-    ]);
+    expect(spec).toEqual({ command: 'lemmings', args: ['state-mcp'], source: 'path' });
   });
 
   it('keeps placeholder versions deterministic and never substitutes a dist-tag', async () => {
@@ -50,12 +44,11 @@ describe('resolveSquadStateMcpSpec', () => {
       standaloneCheck: () => null,
       localEntryCheck: () => null,
     });
-    expect(spec.source).toBe('pinned');
-    expect(spec.args[1]).toBe('@bradygaster/squad-cli@0.0.0');
+    expect(spec).toEqual({ command: 'lemmings', args: ['state-mcp'], source: 'path' });
   });
 
   it('uses the installed cli entry directly without npx or cmd wrappers', async () => {
-    const entry = path.resolve('node_modules/@bradygaster/squad-cli/dist/cli-entry.js');
+    const entry = path.resolve('node_modules/@sidanmor/lemmings-cli/dist/cli-entry.js');
     const spec = await resolveSquadStateMcpSpec('2.0.0-preview.1', {
       standaloneCheck: () => null,
       localEntryCheck: () => entry,
@@ -64,10 +57,6 @@ describe('resolveSquadStateMcpSpec', () => {
       command: process.execPath,
       args: [entry, 'state-mcp'],
       source: 'local-entry',
-      fallback: {
-        command: 'npx',
-        args: ['-y', '@bradygaster/squad-cli@2.0.0-preview.1', 'state-mcp'],
-      },
     });
   });
 });
@@ -106,13 +95,13 @@ describe('resolveSquadStateMcpSpec — standalone bundle tier (#1593)', () => {
     expect(spec.command).not.toBe('npx');
   });
 
-  it('falls through to the exact npx pin when no local entry is available', async () => {
+  it('falls through to the fork executable when no local entry is available', async () => {
     const spec = await resolveSquadStateMcpSpec('0.11.0', {
       standaloneCheck: () => null,
       localEntryCheck: () => null,
     });
-    expect(spec.source).toBe('pinned');
-    expect(spec.command).toBe('npx');
+    expect(spec.source).toBe('path');
+    expect(spec.command).toBe('lemmings');
   });
 
   it('emits a spec Copilot can spawn without PATH or env help', async () => {
@@ -147,21 +136,21 @@ describe('detectStandaloneLauncher (#1593)', () => {
 
   it('finds the launcher when the env var points at a real bundle', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'squad-bundle-'));
-    const name = process.platform === 'win32' ? 'squad.cmd' : 'squad';
+    const name = process.platform === 'win32' ? 'lemmings.cmd' : 'lemmings';
     writeFileSync(path.join(dir, name), '#!/bin/sh\n');
     process.env[STANDALONE_HOME_ENV] = dir;
     expect(detectStandaloneLauncher()).toBe(path.join(dir, name));
   });
 
-  it.runIf(process.platform === 'win32')('prefers squad.exe over squad.cmd on Windows', () => {
+  it.runIf(process.platform === 'win32')('prefers lemmings.exe over lemmings.cmd on Windows', () => {
     // Since the fix for CVE-2024-27980 Node refuses to spawn a .cmd without
     // shell:true, so an MCP client spawning the command directly would fail.
     // The .exe must win whenever the bundle ships one.
     const dir = mkdtempSync(path.join(tmpdir(), 'squad-bundle-exe-'));
-    writeFileSync(path.join(dir, 'squad.cmd'), '@echo off\n');
-    writeFileSync(path.join(dir, 'squad.exe'), 'MZ');
+    writeFileSync(path.join(dir, 'lemmings.cmd'), '@echo off\n');
+    writeFileSync(path.join(dir, 'lemmings.exe'), 'MZ');
     process.env[STANDALONE_HOME_ENV] = dir;
-    expect(detectStandaloneLauncher()).toBe(path.join(dir, 'squad.exe'));
+    expect(detectStandaloneLauncher()).toBe(path.join(dir, 'lemmings.exe'));
   });
 });
 

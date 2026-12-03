@@ -275,10 +275,10 @@ describe('squad doctor', () => {
     const check = await checkSquadStateBridge(TEST_ROOT);
     expect(check.status).toBe('fail');
     expect(check.message).toContain('version mismatch');
-    expect(check.message).toContain("squad upgrade --force");
+    expect(check.message).toContain("lemmings upgrade --force");
   });
 
-  it('turns ETARGET into exact-version pin guidance', async () => {
+  it('turns ETARGET into local fork repair guidance', async () => {
     await scaffold(TEST_ROOT);
     const fixture = resolve('test', 'fixtures', 'fake-state-mcp.mjs');
     await writeFile(join(TEST_ROOT, '.mcp.json'), JSON.stringify({
@@ -292,8 +292,22 @@ describe('squad doctor', () => {
 
     const check = await checkSquadStateBridge(TEST_ROOT);
     expect(check.status).toBe('fail');
-    expect(check.message).toContain(`@bradygaster/squad-cli@${getPackageVersion()}`);
+    expect(check.message).toContain('Rebuild the fork checkout with its SDK');
     expect(check.message).toContain('dist-tag');
+  });
+
+  it.each([
+    { command: 'npx', args: ['-y', '@bradygaster/squad-cli', 'state-mcp'] },
+    { command: join(TEST_ROOT, 'old', 'isquad.exe'), args: ['state-mcp'] },
+  ])('does not execute a legacy $command bridge on behalf of the fork', async legacy => {
+    await scaffold(TEST_ROOT);
+    await writeFile(join(TEST_ROOT, '.mcp.json'), JSON.stringify({
+      mcpServers: { squad_state: legacy },
+    }));
+    const check = await checkSquadStateBridge(TEST_ROOT);
+    expect(check.status).toBe('fail');
+    expect(check.message).toContain('not starting it');
+    expect(check.message).toContain('lemmings upgrade');
   });
 
   it('reports failures on an empty directory', async () => {
@@ -346,7 +360,7 @@ describe('squad doctor', () => {
     const checks = await runDoctor(TEST_ROOT);
     const casting = checks.find(check => check.name === 'casting/registry.json exists');
     expect(casting).toMatchObject({ status: 'fail' });
-    expect(casting?.message).toMatch(/legacy casting schema agents\[\]\/assignments\[\].*Squad 0\.9\.x.*squad upgrade --force/);
+    expect(casting?.message).toMatch(/legacy casting schema agents\[\]\/assignments\[\].*Squad 0\.9\.x.*lemmings upgrade --force/);
     expect(casting?.message).not.toContain('registry revision is invalid');
   });
 
@@ -573,7 +587,7 @@ describe('squad doctor', () => {
     expect(rlCheck).toBeDefined();
     expect(rlCheck?.status).toBe('warn');
     expect(rlCheck?.message).toContain('claude-sonnet-4.5');
-    expect(rlCheck?.message).toContain('squad economy on');
+    expect(rlCheck?.message).toContain('lemmings economy on');
   });
 
   it('passes rate limit status as stale when timestamp is old', async () => {
@@ -703,7 +717,7 @@ describe('squad doctor', () => {
     expect(agentMdCheck?.status).toBe('warn');
   });
 
-  it('squad.agent.md fail message includes "squad upgrade" as resolution step', async () => {
+  it('squad.agent.md fail message includes "lemmings upgrade" as resolution step', async () => {
     await scaffold(TEST_ROOT);
     await rm(join(TEST_ROOT, '.github'), { recursive: true, force: true });
 
@@ -711,7 +725,7 @@ describe('squad doctor', () => {
     const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('squad.agent.md'));
     expect(agentMdCheck).toBeDefined();
     expect(agentMdCheck?.status).toBe('fail');
-    expect(agentMdCheck?.message).toContain('squad upgrade');
+    expect(agentMdCheck?.message).toContain('lemmings upgrade');
   });
 
   // ── #1185 — git sync hooks check for two-layer / orphan backends ──
@@ -740,7 +754,7 @@ describe('squad doctor', () => {
     const result = checkGitSyncHooks(TEST_ROOT, squadDir);
     expect(result).toBeDefined();
     expect(result?.status).toBe('fail');
-    expect(result?.message).toContain('squad install-hooks');
+    expect(result?.message).toContain('lemmings install-hooks');
   });
 
   it('reports FAIL when legacy stateBackend=git-notes and squad hooks are missing', async () => {
@@ -754,7 +768,7 @@ describe('squad doctor', () => {
     expect(result).toBeDefined();
     expect(result?.status).toBe('fail');
     expect(result?.message).toContain('two-layer');
-    expect(result?.message).toContain('squad install-hooks');
+    expect(result?.message).toContain('lemmings install-hooks');
   });
 
   it('reports FAIL when stateBackend=orphan and squad hooks are missing', async () => {
@@ -809,7 +823,7 @@ describe('squad doctor', () => {
     expect(result?.status).toBe('fail');
     expect(result?.message).toContain('pre-commit');
     expect(result?.message).toContain('post-commit');
-    expect(result?.message).toContain('squad install-hooks');
+    expect(result?.message).toContain('lemmings install-hooks');
   });
 
   it.each(['two-layer', 'orphan', 'git-notes'] as const)('reports PASS when stateBackend=%s has decisions.md on squad-state only', async (stateBackend) => {

@@ -155,10 +155,10 @@ describe('CLI: upgrade command', () => {
     await runInit(TEST_ROOT, { mcpFrontmatter: true });
 
     const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
-    let content = await readFile(agentPath, 'utf-8');
-    expect(content).toContain('mcp-servers:');
+    const initialized = await readFile(agentPath, 'utf-8');
+    expect(initialized).toContain('mcp-servers:');
 
-    content = content
+    const content = initialized
       .replace(/<!-- version: [^>]+ -->/m, '<!-- version: 0.1.0 -->')
       .replace(/mcp-servers:[\s\S]*?\n---/, '---');
     await writeFile(agentPath, content);
@@ -168,10 +168,12 @@ describe('CLI: upgrade command', () => {
     const upgraded = await readFile(agentPath, 'utf-8');
     expect(upgraded).toContain('mcp-servers:');
     expect(upgraded).toContain('  squad_state:');
-    // After MCP-BRIDGE-BROKEN fix the args MUST pin the CLI version so npx
-    // does not silently resolve to the npm `latest` dist-tag (which lacks the
-    // state-mcp command). Match a regex rather than literal version.
-    expect(upgraded).toMatch(/args: \['-y', '@bradygaster\/squad-cli@[^']+', 'state-mcp'\]/);
+    // The local fork need not exist in any registry. Its bridge uses the same
+    // portable repository launcher before and after upgrade, not an npx download.
+    for (const agent of [initialized, upgraded]) {
+      expect(agent).toContain("'.squad/squad.mjs', 'state-mcp']");
+      expect(agent).not.toContain('@bradygaster/squad-cli');
+    }
     expect(upgraded).toContain('  EXAMPLE-github:');
     expect(upgraded).toContain("    args: ['-y', '@anthropic/github-mcp-server']");
     expect(upgraded).toContain('      GITHUB_TOKEN: ${GITHUB_TOKEN}');
@@ -536,16 +538,16 @@ describe('CLI: upgrade command', () => {
 
   describe('selfUpgradeCli shells out with the correct package manager and dist-tag', () => {
     const EXPECTED: Record<'npm' | 'pnpm' | 'yarn', Record<'latest' | 'insider', string>> = {
-      npm: { latest: 'npm install -g @bradygaster/squad-cli@latest', insider: 'npm install -g @bradygaster/squad-cli@insider' },
-      pnpm: { latest: 'pnpm add -g @bradygaster/squad-cli@latest', insider: 'pnpm add -g @bradygaster/squad-cli@insider' },
-      yarn: { latest: 'yarn global add @bradygaster/squad-cli@latest', insider: 'yarn global add @bradygaster/squad-cli@insider' },
+      npm: { latest: 'npm install -g @sidanmor/lemmings-cli@latest', insider: 'npm install -g @sidanmor/lemmings-cli@insider' },
+      pnpm: { latest: 'pnpm add -g @sidanmor/lemmings-cli@latest', insider: 'pnpm add -g @sidanmor/lemmings-cli@insider' },
+      yarn: { latest: 'yarn global add @sidanmor/lemmings-cli@latest', insider: 'yarn global add @sidanmor/lemmings-cli@insider' },
     };
 
     for (const pm of ['npm', 'pnpm', 'yarn'] as const) {
       for (const tag of ['latest', 'insider'] as const) {
         it(`${pm} × ${tag}: runs exactly "${EXPECTED[pm][tag]}" with inherited stdio`, async () => {
           const exec = vi.fn();
-          await selfUpgradeCli({ insider: tag === 'insider', packageManager: pm, exec, currentVersion: '1.0.0', resolveTagVersion: async () => null });
+          await selfUpgradeCli({ insider: tag === 'insider', packageManager: pm, exec, currentVersion: '1.0.0', resolveTagVersion: async () => '1.1.0' });
           expect(exec).toHaveBeenCalledTimes(1);
           expect(exec).toHaveBeenCalledWith(EXPECTED[pm][tag], { stdio: 'inherit' });
           expect(selfUpgradeCommand(pm, tag === 'insider')).toBe(EXPECTED[pm][tag]);
@@ -569,7 +571,7 @@ describe('CLI: upgrade command', () => {
           if (ua === undefined) delete process.env['npm_config_user_agent']; else process.env['npm_config_user_agent'] = ua;
           expect(detectPackageManager(), `execpath=${execpath} ua=${ua}`).toBe(expected);
           const exec = vi.fn();
-          await selfUpgradeCli({ insider: true, exec, currentVersion: '1.0.0', resolveTagVersion: async () => null });
+          await selfUpgradeCli({ insider: true, exec, currentVersion: '1.0.0', resolveTagVersion: async () => '1.1.0' });
           expect(exec).toHaveBeenCalledWith(EXPECTED[expected].insider, { stdio: 'inherit' });
         }
       } finally {
@@ -580,13 +582,13 @@ describe('CLI: upgrade command', () => {
 
     it('surfaces package-manager failures as a thrown error with the retry command (no false success)', async () => {
       const eacces = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
-      await expect(selfUpgradeCli({ packageManager: 'npm', currentVersion: '1.0.0', resolveTagVersion: async () => null, exec: () => { throw eacces; } }))
-        .rejects.toThrow(/Self-upgrade failed: Permission denied\. Try: sudo npm install -g @bradygaster\/squad-cli@latest/);
+      await expect(selfUpgradeCli({ packageManager: 'npm', currentVersion: '1.0.0', resolveTagVersion: async () => '1.1.0', exec: () => { throw eacces; } }))
+        .rejects.toThrow(/Self-upgrade failed: Permission denied\. Try: sudo npm install -g @sidanmor\/lemmings-cli@latest/);
       const ebusy = Object.assign(new Error('EBUSY: resource busy'), { code: 'EBUSY' });
-      await expect(selfUpgradeCli({ insider: true, packageManager: 'pnpm', currentVersion: '1.0.0', resolveTagVersion: async () => null, exec: () => { throw ebusy; } }))
-        .rejects.toThrow(/in use .*pnpm add -g @bradygaster\/squad-cli@insider/);
-      await expect(selfUpgradeCli({ packageManager: 'yarn', currentVersion: '1.0.0', resolveTagVersion: async () => null, exec: () => { throw new Error('boom'); } }))
-        .rejects.toThrow(/Upgrade failed\. Try running manually: yarn global add @bradygaster\/squad-cli@latest/);
+      await expect(selfUpgradeCli({ insider: true, packageManager: 'pnpm', currentVersion: '1.0.0', resolveTagVersion: async () => '1.1.0', exec: () => { throw ebusy; } }))
+        .rejects.toThrow(/in use .*pnpm add -g @sidanmor\/lemmings-cli@insider/);
+      await expect(selfUpgradeCli({ packageManager: 'yarn', currentVersion: '1.0.0', resolveTagVersion: async () => '1.1.0', exec: () => { throw new Error('boom'); } }))
+        .rejects.toThrow(/Upgrade failed\. Try running manually: yarn global add @sidanmor\/lemmings-cli@latest/);
     });
   });
 
@@ -828,7 +830,13 @@ describe('CLI: upgrade command', () => {
   rmSync(caseSensitivityProbeDir, { recursive: true, force: true });
 
   describe('legacy .squad/agents/Rai/ migration', () => {
-    // runInit (beforeEach, above) scaffolds the canonical lowercase `rai`; the
+    beforeEach(async () => {
+      // This migration applies to specialist teams, not the new default swarm.
+      await rm(TEST_ROOT, { recursive: true, force: true });
+      await mkdir(TEST_ROOT, { recursive: true });
+      await runInit(TEST_ROOT, { roles: true, includeWorkflows: false });
+    });
+    // The role-based fixture scaffolds the canonical lowercase `rai`; the
     // first test recreates the mixed-case `Rai` layout older releases produced,
     // which `squad upgrade` must migrate. Assertions below read the directory
     // listing directly

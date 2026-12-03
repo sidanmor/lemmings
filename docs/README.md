@@ -1,11 +1,11 @@
-# Squad Docs
+# Lemmings Docs
 
-The documentation site for Squad, built with [Astro](https://astro.build/), [Primer](https://primer.style/) (`@primer/css` + `@primer/primitives`), and [Pagefind](https://pagefind.app/) for search.
+The Lemmings documentation site, built with [Astro](https://astro.build/), [Primer](https://primer.style/) and [Pagefind](https://pagefind.app/). For CLI installation, see the [fork checkout instructions](src/content/docs/get-started/installation.md).
 
 ## Prerequisites
 
-- Node.js 20+ (LTS)
-- Run `npm install` from the `docs/` directory
+- Node.js 22.12 or later
+- Run `npm ci` from the `docs/` directory
 
 ## Commands
 
@@ -23,7 +23,7 @@ All commands are run from the `docs/` directory, or from the repo root using the
 npm run dev
 ```
 
-Starts a local dev server at `http://localhost:4321/squad/` with hot module reloading. Changes to markdown content, layouts, and components are reflected immediately.
+Starts a local dev server at `http://localhost:4321/lemmings/` with hot module reloading. Changes to markdown content, layouts, and components are reflected immediately.
 
 > **Note:** Search does not work in dev mode. Pagefind indexes are only generated during `build`, so the search modal will not return results. Use `build` + `preview` to test search.
 
@@ -38,7 +38,7 @@ Runs two steps:
 1. **`astro build`** — Compiles all pages to static HTML in `dist/`
 2. **`npx pagefind --site dist`** — Indexes the HTML output to generate the search index at `dist/pagefind/`
 
-The output in `dist/` is what gets deployed to GitHub Pages.
+The output in `dist/` targets the fork's default GitHub Pages project path, `/lemmings/`. Building locally does not deploy the site.
 
 ## Preview
 

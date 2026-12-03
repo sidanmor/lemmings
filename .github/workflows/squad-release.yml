@@ -172,8 +172,8 @@ jobs:
           homebrew_login="$(GH_TOKEN="$HOMEBREW_TAP_TOKEN" gh api user --jq '.login')" || {
             echo "::error::HOMEBREW_TAP_TOKEN failed authentication"; exit 1;
           }
-          homebrew_push="$(GH_TOKEN="$HOMEBREW_TAP_TOKEN" gh api repos/bradygaster/homebrew-squad --jq '.permissions.push // false')"
-          [ "$homebrew_push" = true ] || { echo "::error::HOMEBREW_TAP_TOKEN ($homebrew_login) lacks push access to bradygaster/homebrew-squad"; exit 1; }
+          homebrew_push="$(GH_TOKEN="$HOMEBREW_TAP_TOKEN" gh api repos/sidanmor/homebrew-lemmings --jq '.permissions.push // false')"
+          [ "$homebrew_push" = true ] || { echo "::error::HOMEBREW_TAP_TOKEN ($homebrew_login) lacks push access to sidanmor/homebrew-lemmings"; exit 1; }
 
           winget_login="$(GH_TOKEN="$WINGET_CREATE_GITHUB_TOKEN" gh api user --jq '.login')" || {
             echo "::error::WINGET_CREATE_GITHUB_TOKEN failed authentication"; exit 1;
@@ -369,12 +369,12 @@ jobs:
         run: |
           set -euo pipefail
           required_assets=(
-            squad-linux-x64.tar.gz
-            squad-linux-arm64.tar.gz
-            squad-darwin-x64.tar.gz
-            squad-darwin-arm64.tar.gz
-            squad-win32-x64.zip
-            squad-win32-arm64.zip
+            lemmings-linux-x64.tar.gz
+            lemmings-linux-arm64.tar.gz
+            lemmings-darwin-x64.tar.gz
+            lemmings-darwin-arm64.tar.gz
+            lemmings-win32-x64.zip
+            lemmings-win32-arm64.zip
             SHA256SUMS.txt
           )
           mapfile -t published_assets < <(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name')

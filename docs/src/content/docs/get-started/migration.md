@@ -1,6 +1,6 @@
 # Migration Guide
 
-> Upgrading from an older version of Squad? Find your scenario below.
+> This guide documents **upstream Squad** releases and npm packages. To install or update **Lemmings**, follow the [fork checkout instructions](installation.md) instead.
 
 ## Table of Contents
 

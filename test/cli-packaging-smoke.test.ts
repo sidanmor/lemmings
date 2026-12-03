@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { mkdtempSync, rmSync, existsSync, readFileSync, renameSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execSync, execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -108,8 +108,8 @@ describe('CLI packaging smoke test', { timeout: 120_000 }, () => {
       const cliEntryPath = join(
         tempDir,
         'node_modules',
-        '@bradygaster',
-        'squad-cli',
+        '@sidanmor',
+        'lemmings-cli',
         'dist',
         'cli-entry.js',
       );
@@ -215,7 +215,7 @@ describe('CLI packaging smoke test', { timeout: 120_000 }, () => {
 
     return [
       join(cli.tempDir, 'node_modules', dependency),
-      join(cli.tempDir, 'node_modules', '@bradygaster', 'squad-cli', 'node_modules', dependency),
+      join(cli.tempDir, 'node_modules', '@sidanmor', 'lemmings-cli', 'node_modules', dependency),
     ].find(path => existsSync(path));
   }
 
@@ -226,7 +226,7 @@ describe('CLI packaging smoke test', { timeout: 120_000 }, () => {
 
   it('squad-cli has no file: dependencies (breaks global installs)', () => {
     expect(installedCli).toBeDefined();
-    const pkgPath = join(installedCli!.tempDir, 'node_modules', '@bradygaster', 'squad-cli', 'package.json');
+    const pkgPath = join(installedCli!.tempDir, 'node_modules', '@sidanmor', 'lemmings-cli', 'package.json');
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
     const deps = pkg.dependencies || {};
     for (const [name, version] of Object.entries(deps)) {
@@ -241,6 +241,10 @@ describe('CLI packaging smoke test', { timeout: 120_000 }, () => {
     expect(existsSync(sdkPkg), 'squad-sdk not installed as dependency of squad-cli').toBe(true);
     const pkg = JSON.parse(readFileSync(sdkPkg, 'utf8'));
     expect(pkg.name).toBe('@bradygaster/squad-sdk');
+    const probe = 'import { isSwarmRoster } from "@bradygaster/squad-sdk"; console.log(typeof isSwarmRoster)';
+    expect(execFileSync(process.execPath, ['--input-type=module', '-e', probe], {
+      cwd: installedCli!.tempDir, env: NO_COLOR_ENV, encoding: 'utf8',
+    }).trim()).toBe('function');
   });
 
   // ============================================================================
@@ -258,17 +262,15 @@ describe('CLI packaging smoke test', { timeout: 120_000 }, () => {
     expectCommandRouted(result);
   });
 
-  it('squad --version exits 0 and outputs semver', () => {
-    const result = runCommand(['--version'], installedCli, EXIT_COMMAND_TIMEOUT_MS);
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toMatch(/^\d+\.\d+\.\d+/);
-  }, EXIT_COMMAND_TIMEOUT_MS + 2_000);
-
-  it('squad --help exits 0 and contains usage info', () => {
-    const result = runCommand(['--help'], installedCli, EXIT_COMMAND_TIMEOUT_MS);
-    expect(result.exitCode).toBe(0);
-    const output = result.stdout.toLowerCase();
-    expect(output).toMatch(/usage|commands/);
+  it.each([
+    ['--version', /^\d+\.\d+\.\d+/],
+    ['--help', /Usage: lemmings \[command\]/],
+  ] as const)('packed lemmings %s exits 0 via the installed npm shim', (flag, expected) => {
+    const shim = process.platform === 'win32' ? '.\\node_modules\\.bin\\lemmings.cmd' : './node_modules/.bin/lemmings';
+    const stdout = execSync(`${shim} ${flag}`, {
+      cwd: installedCli!.tempDir, env: NO_COLOR_ENV, encoding: 'utf8', timeout: EXIT_COMMAND_TIMEOUT_MS,
+    });
+    expect(stdout).toMatch(expected);
   }, EXIT_COMMAND_TIMEOUT_MS + 2_000);
 
   // All commands that should be routable
@@ -360,3 +362,38 @@ describe('CLI packaging smoke test', { timeout: 120_000 }, () => {
     expect(result.exitCode).not.toBe(0);
   });
 });
+
+it('links only lemmings and leaves upstream shims pointing at their original package', () => {
+  const fork = join(process.cwd(), 'packages', 'squad-cli');
+  const root = mkdtempSync(join(tmpdir(), 'lemmings-npm-bins-'));
+  const env = { ...NO_COLOR_ENV, npm_config_cache: join(root, 'cache'), npm_config_offline: 'true' };
+  const consumer = join(root, 'consumer');
+  const upstream = join(root, 'upstream');
+  const npm = (cmd: string) => execSync(`npm ${cmd}`, { cwd: consumer, env, encoding: 'utf8' });
+  try {
+    mkdirSync(consumer);
+    mkdirSync(upstream);
+    writeFileSync(join(upstream, 'package.json'), JSON.stringify({
+      name: '@bradygaster/squad-cli', version: '0.0.0-test',
+      bin: { squad: 'upstream.cjs', 'squad-cli': 'upstream.cjs', 'squad-test': 'upstream.cjs' },
+    }));
+    writeFileSync(join(upstream, 'upstream.cjs'), '#!/usr/bin/env node\nconsole.log("upstream fixture");\n', { mode: 0o755 });
+    writeFileSync(join(consumer, 'package.json'), JSON.stringify({
+      private: true, scripts: { old: 'squad', fork: 'lemmings', alias: 'squad-cli', testAlias: 'squad-test' },
+    }));
+    npm('install --ignore-scripts --no-audit --no-fund --install-links=false "../upstream"');
+    expect(npm('run --silent old').trim()).toBe('upstream fixture');
+    npm(`install --ignore-scripts --no-audit --no-fund --install-links=false "${fork}"`);
+    // npm scripts resolve the real generated .bin shims (.cmd on Windows), not `node cli-entry.js`.
+    expect(existsSync(join(consumer, 'node_modules', '.bin', process.platform === 'win32' ? 'lemmings.cmd' : 'lemmings'))).toBe(true);
+    expect(npm('run --silent fork -- init --help')).toContain('Usage: lemmings init');
+    expect(existsSync(join(consumer, '.squad'))).toBe(false);
+    for (const script of ['old', 'alias', 'testAlias']) {
+      expect(npm(`run --silent ${script}`).trim()).toBe('upstream fixture');
+    }
+    const pkg = JSON.parse(readFileSync(join(consumer, 'node_modules', '@sidanmor', 'lemmings-cli', 'package.json'), 'utf8'));
+    expect(Object.keys(pkg.bin)).toEqual(['lemmings']);
+  } finally {
+    rmSync(root, { recursive: true, force: true, maxRetries: 3 });
+  }
+}, 90_000);

@@ -45,7 +45,7 @@ export function buildAdditionalMcpConfigArgs(cmd: string, teamRoot: string | und
     if (!existsSync(configPath)) {
       console.warn(
         `[squad] ⚠  .mcp.json not found at ${configPath}. ` +
-          `Run \`squad init\` or \`squad upgrade\` to create it. ` +
+          `Run \`lemmings init\` or \`lemmings upgrade\` to create it. ` +
           `squad_state_* tools will NOT be available in this session.`,
       );
       return [];

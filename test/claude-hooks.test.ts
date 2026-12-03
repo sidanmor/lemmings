@@ -220,10 +220,10 @@ describe('Claude permission allowlist in .claude/settings.json', () => {
     const rules = claudePermissionRules('.squad', false);
     expect(rules).toEqual([
       ...SQUAD_STATE_PERMISSION_TOOLS.map((t) => `mcp__squad_state__${t}`),
-      'Bash(squad cast:*)',
-      'Bash(squad client sync:*)',
-      'Bash(squad lockout reject:*)',
-      'Bash(squad lockout status:*)',
+      'Bash(lemmings cast:*)',
+      'Bash(lemmings client sync:*)',
+      'Bash(lemmings lockout reject:*)',
+      'Bash(lemmings lockout status:*)',
       'Bash(node .squad/squad.mjs cast:*)',
       'Bash(node .squad/squad.mjs client sync:*)',
       'Bash(node .squad/squad.mjs lockout reject:*)',
@@ -231,7 +231,7 @@ describe('Claude permission allowlist in .claude/settings.json', () => {
     ]);
     // Never the whole server (backend approval tools), never a step that releases a lockout.
     expect(rules).not.toContain('mcp__squad_state');
-    expect(rules.some((r) => /backend|override|assign|submit|approve/.test(r) || r === 'Bash(squad lockout:*)')).toBe(false);
+    expect(rules.some((r) => /backend|override|assign|submit|approve/.test(r) || r === 'Bash(lemmings lockout:*)')).toBe(false);
     expect(claudePermissionRules('.squad', true)[0]).toBe('mcp__plugin_squad_squad_state__squad_decide');
     expect(claudePermissionRules('.ai-team', false)).toContain('Bash(node .ai-team/squad.mjs cast:*)');
     expect(claudePermissionRules('team\\.squad', false)).toContain('Bash(node team/.squad/squad.mjs cast:*)');
@@ -255,14 +255,14 @@ describe('Claude permission allowlist in .claude/settings.json', () => {
   });
 
   it("never removes a user's rule, even one that matches Squad's", () => {
-    const user = `${JSON.stringify({ permissions: { allow: ['Bash(squad cast:*)', 'mcp__squad_state__squad_state_read', 'Bash(node tools/squad.mjs cast:*)'] } }, null, 2)}\n`;
+    const user = `${JSON.stringify({ permissions: { allow: ['Bash(lemmings cast:*)', 'mcp__squad_state__squad_state_read', 'Bash(node tools/squad.mjs cast:*)'] } }, null, 2)}\n`;
     fs.mkdirSync(path.dirname(settingsAbs()), { recursive: true });
     fs.writeFileSync(settingsAbs(), user);
     installClients(['claude'], { root, mcp: LAUNCHER_MCP });
     const rules = claudePermissionRules('.squad', false);
     expect(allow()).toEqual([
-      'Bash(squad cast:*)', 'mcp__squad_state__squad_state_read', 'Bash(node tools/squad.mjs cast:*)',
-      ...rules.filter((r) => r !== 'Bash(squad cast:*)' && r !== 'mcp__squad_state__squad_state_read'),
+      'Bash(lemmings cast:*)', 'mcp__squad_state__squad_state_read', 'Bash(node tools/squad.mjs cast:*)',
+      ...rules.filter((r) => r !== 'Bash(lemmings cast:*)' && r !== 'mcp__squad_state__squad_state_read'),
     ]);
     uninstallClients(['claude'], { root, mcp: LAUNCHER_MCP });
     expect(fs.readFileSync(settingsAbs(), 'utf8')).toBe(user);
@@ -270,7 +270,7 @@ describe('Claude permission allowlist in .claude/settings.json', () => {
     config({ claudePermissions: 'off' });
     installClients(['claude'], { root, mcp: LAUNCHER_MCP });
     expect(fs.readFileSync(settingsAbs(), 'utf8')).toBe(user);
-    const unowned = { permissions: { allow: ['Bash(squad cast:*)'] } };
+    const unowned = { permissions: { allow: ['Bash(lemmings cast:*)'] } };
     expect(stripClaudePermissions(unowned, [])).toBe(unowned);
   });
 

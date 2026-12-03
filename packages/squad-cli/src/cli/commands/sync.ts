@@ -208,7 +208,7 @@ function syncPush(cwd: string, remote: string, backend: string | null, quiet: bo
   } catch (err: unknown) {
     const msg = err instanceof Error ? (err as any).stderr || err.message : String(err);
     if (msg.includes('non-fast-forward')) {
-      if (!quiet) console.log(`  ⚠ push rejected (non-fast-forward). Run 'squad sync --pull' first.`);
+      if (!quiet) console.log(`  ⚠ push rejected (non-fast-forward). Run 'lemmings sync --pull' first.`);
     } else {
       if (!quiet) console.log(`  ⚠ push failed: ${msg}`);
     }
@@ -246,11 +246,11 @@ export async function runSync(options: SyncOptions): Promise<void> {
 
     // Skip sync for backends that don't need it
     if (backend === 'local' || backend === 'external' || backend === 'external-stub' || backend === null) {
-      if (!quiet) console.log(`squad sync: backend is '${backend || 'local'}' — no remote sync needed.`);
+      if (!quiet) console.log(`lemmings sync: backend is '${backend || 'local'}' — no remote sync needed.`);
       return;
     }
 
-    if (!quiet) console.log(`squad sync: ${options.direction} (remote: ${remote}, backend: ${backend || 'orphan'})`);
+    if (!quiet) console.log(`lemmings sync: ${options.direction} (remote: ${remote}, backend: ${backend || 'orphan'})`);
 
     if (options.direction === 'pull' || options.direction === 'both') {
       syncPull(repoRoot, remote, backend, quiet);

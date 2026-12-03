@@ -239,7 +239,7 @@ async function publish(dest: string, skillName?: string): Promise<void> {
  */
 async function install(dest: string, source: string): Promise<void> {
   if (!source) {
-    fatal('Usage: squad skill install <owner/repo>[/<skill-name>] | <url>');
+    fatal('Usage: lemmings skill install <owner/repo>[/<skill-name>] | <url>');
   }
 
   const { dir: skillsDir, relPrefix } = resolveSkillsDir(dest);
@@ -403,7 +403,7 @@ async function installFromGitHub(
   }
 
   if (installed > 0) {
-    info(`\n${DIM}Run 'squad skill publish' to refresh apm.yml with newly installed skills${RESET}`);
+    info(`\n${DIM}Run 'lemmings skill publish' to refresh apm.yml with newly installed skills${RESET}`);
   }
 }
 
@@ -477,7 +477,7 @@ async function installSkillsFromSquadDir(
   }
 
   if (installed > 0) {
-    info(`\n${DIM}Run 'squad skill publish' to refresh apm.yml${RESET}`);
+    info(`\n${DIM}Run 'lemmings skill publish' to refresh apm.yml${RESET}`);
   }
 }
 
@@ -490,7 +490,7 @@ async function listSkills(dest: string): Promise<void> {
   const { dir: skillsDir, relPrefix } = resolveSkillsDir(dest);
 
   if (!existsSync(skillsDir)) {
-    info('No skills directory found. Run "squad init" first or create .copilot/skills/');
+    info('No skills directory found. Run "lemmings init" first or create .copilot/skills/');
     return;
   }
 
@@ -498,7 +498,7 @@ async function listSkills(dest: string): Promise<void> {
 
   if (skills.length === 0) {
     info(`${DIM}No skills installed yet.${RESET}`);
-    info(`Install a skill: squad skill install <owner/repo>`);
+    info(`Install a skill: lemmings skill install <owner/repo>`);
     return;
   }
 
@@ -534,11 +534,11 @@ export async function runSkill(dest: string, args: string[]): Promise<void> {
   const subCmd = args[0];
 
   if (!subCmd || subCmd === 'help' || subCmd === '--help') {
-    console.log(`\n${BOLD}squad skill${RESET} — APM (Agent Package Manager) integration\n`);
+    console.log(`\n${BOLD}lemmings skill${RESET} — APM (Agent Package Manager) integration\n`);
     console.log(`Usage:`);
-    console.log(`  squad skill publish [<skill-name>]   Export skill(s) to APM format (apm.yml)`);
-    console.log(`  squad skill install <source>         Install from APM registry`);
-    console.log(`  squad skill list                     List installed skills`);
+    console.log(`  lemmings skill publish [<skill-name>]   Export skill(s) to APM format (apm.yml)`);
+    console.log(`  lemmings skill install <source>         Install from APM registry`);
+    console.log(`  lemmings skill list                     List installed skills`);
     console.log(`\nInstall sources:`);
     console.log(`  owner/repo                           All skills from a GitHub repo`);
     console.log(`  owner/repo/skill-name                A specific skill from a GitHub repo`);
@@ -556,7 +556,7 @@ export async function runSkill(dest: string, args: string[]): Promise<void> {
     case 'install': {
       const source = args[1];
       if (!source) {
-        fatal('Usage: squad skill install <owner/repo>[/<skill-name>] | <url>');
+        fatal('Usage: lemmings skill install <owner/repo>[/<skill-name>] | <url>');
       }
       await install(dest, source);
       break;
@@ -565,6 +565,6 @@ export async function runSkill(dest: string, args: string[]): Promise<void> {
       await listSkills(dest);
       break;
     default:
-      fatal(`Unknown skill subcommand: ${subCmd}\nRun 'squad skill help' for usage.`);
+      fatal(`Unknown skill subcommand: ${subCmd}\nRun 'lemmings skill help' for usage.`);
   }
 }

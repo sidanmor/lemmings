@@ -283,7 +283,7 @@ export const MessageStream: React.FC<MessageStreamProps> = ({
                   </>
                 ) : (
                   <>
-                    <Text color={noColor ? undefined : 'green'} bold dimColor={isFading}>{emoji ? `${emoji} ` : ''}{(msg.agentName === 'coordinator' ? 'Squad' : msg.agentName) ?? 'agent'}:</Text>
+                    <Text color={noColor ? undefined : 'green'} bold dimColor={isFading}>{emoji ? `${emoji} ` : ''}{(msg.agentName === 'coordinator' ? 'Lemmings' : msg.agentName) ?? 'agent'}:</Text>
                     <Text wrap="wrap" dimColor={isFading}>{renderMarkdownInline(wrapTableContent(msg.content, contentWidth, tier))}</Text>
                     {duration && <Text color="gray">({duration})</Text>}
                   </>
@@ -304,7 +304,7 @@ export const MessageStream: React.FC<MessageStreamProps> = ({
                   {roleMap.has(agentName)
                     ? `${getRoleEmoji(roleMap.get(agentName)!)} `
                     : `${getRoleEmoji(agentName)} `}
-                  {agentName === 'coordinator' ? 'Squad' : agentName}:
+                  {agentName === 'coordinator' ? 'Lemmings' : agentName}:
                 </Text>
                 <Text wrap="wrap">{renderMarkdownInline(wrapTableContent(content, contentWidth, tier))}</Text>
                 <Text color={noColor ? undefined : 'cyan'}>▌</Text>

@@ -6,7 +6,7 @@ order: 10
 
 # Container Image — Environment Variable Contract
 
-This page is the canonical reference for running `@bradygaster/squad-cli` in a container. Every environment variable, volume mount, and behavioral expectation is defined here. [Azure Container Apps](../scenarios/azure-container-apps) and [AKS deployment](../scenarios/aks-deployment) pages cross-link to this reference.
+This page describes running the fork's `lemmings` CLI in a container. The environment variables and volume mounts remain compatible with upstream Squad.
 
 ---
 
@@ -48,7 +48,7 @@ This page is the canonical reference for running `@bradygaster/squad-cli` in a c
 
 | Path | Purpose |
 |---|---|
-| `/app` | Application root; `squad watch --execute` runs here |
+| `/app` | Application root; `lemmings watch --execute` runs here |
 | `/app/.squad/` | Default Squad config and state directory |
 | `/app/.squad/team.md` | Agent roster and roles |
 | `/app/.squad/routing.md` | Issue routing rules |
@@ -81,47 +81,14 @@ The config is injected at runtime from a ConfigMap or Azure Files share. Support
 
 ## Production Dockerfile Reference
 
-The following Dockerfile is the canonical starting point for Squad container images. It uses a multi-stage build, pins Node.js, and runs as a non-root user.
+Build the repository's Dockerfile from the fork checkout. It packages the matching CLI and SDK together, runs as a non-root user, and defaults to `lemmings watch --execute`.
 
-```dockerfile
-# syntax=docker/dockerfile:1.7
-# Stage 1 — install production dependencies
-FROM node:22-alpine AS deps
-WORKDIR /build
-
-# Copy manifests first for layer caching
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts
-
-# Stage 2 — production image
-FROM node:22-alpine AS runtime
-
-# Non-root user (UID 1001 avoids common conflicts with bind mounts)
-RUN addgroup --system squad && adduser --system --ingroup squad --uid 1001 squad
-
-WORKDIR /app
-
-# Copy node_modules from deps stage
-COPY --from=deps --chown=squad:squad /build/node_modules ./node_modules
-
-# Copy Squad config (baked-in strategy; use a volume mount for Strategy B)
-COPY --chown=squad:squad .squad/ ./.squad/
-
-# Install squad-cli globally so 'squad' is on PATH
-RUN npm install -g @bradygaster/squad-cli --ignore-scripts
-
-# Drop privileges
-USER squad
-
-# Squad handles SIGTERM: drains in-flight work, then exits cleanly.
-STOPSIGNAL SIGTERM
-
-# GITHUB_TOKEN must be provided at runtime — never bake it into the image.
-# Inject via Kubernetes Secret, ACA Key Vault reference, or CSI driver.
-CMD ["squad", "watch", "--execute"]
+```bash
+docker build -t lemmings:local .
+docker run --rm lemmings:local lemmings --version
 ```
 
-> **Base image pinning:** `node:22-alpine` is used above. Pin to a specific digest in production (e.g., `node:22.x.y-alpine@sha256:...`) to prevent supply-chain drift. Rebuild on security advisories.
+> **Base image pinning:** The Dockerfile uses `node:22-alpine`. Pin to a specific digest in production and rebuild on security advisories.
 
 ---
 
@@ -130,8 +97,8 @@ CMD ["squad", "watch", "--execute"]
 Squad does not expose an HTTP health server or liveness/readiness endpoints. There is no `SQUAD_HEALTH_PORT`, `/healthz`, or `/readyz` — these are planned features tracked in [#1577](https://github.com/github/squad/issues/1577).
 
 **Current container health behavior:**
-- The container is healthy as long as the `squad watch --execute` process is running.
-- If `squad` exits for any reason, the container exits. Kubernetes and ACA restart exited containers automatically via the container restart policy — this is sufficient for the current release.
+- The container is healthy as long as the `lemmings watch --execute` process is running.
+- If `lemmings` exits for any reason, the container exits. Kubernetes and ACA restart exited containers automatically via the container restart policy.
 - Do **not** configure HTTP liveness or readiness probes — there is no listener and probes will always fail, crash-looping your pod.
 
 If your cluster policy requires an exec probe, use Node.js (already present in the image) to check that PID 1 is still running. This is a **shallow** check — it only confirms the process table entry for PID 1 exists; it does not verify GitHub API connectivity or queue health. An HTTP readiness endpoint is the tracked solution in [#1577](https://github.com/github/squad/issues/1577).
@@ -175,7 +142,7 @@ For Kubernetes, set `terminationGracePeriodSeconds` to at least `60` to give Squ
 
 ```bash
 # Only for local testing. Never use in production.
-docker run -e GITHUB_TOKEN=$GITHUB_TOKEN ghcr.io/bradygaster/squad-cli:latest
+docker run -e GITHUB_TOKEN lemmings:local
 ```
 
 ### Pattern 2 — mounted secret (Kubernetes)

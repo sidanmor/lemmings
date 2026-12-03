@@ -8,13 +8,12 @@ CLI, Copilot agent, or SDK? Pick the right mode for your workflow.
 
 ### CLI mode
 
-Install Squad globally or per-project, then use terminal commands to initialize, route work, and manage your team.
+Follow the [Lemmings installation guide](installation.md) to link the fork's CLI, then run these commands in your project:
 
 ```bash
-npm install -g @bradygaster/squad-cli
-squad init
-squad status
-squad watch
+lemmings init
+lemmings status
+lemmings
 ```
 
 **Use for:** Terminal workflows, automation scripts, CI/CD integration.
@@ -23,13 +22,10 @@ squad watch
 
 ### Copilot agent mode
 
-Talk to Squad in GitHub Copilot CLI or VS Code. Squad is built-in as an agent. Your `.squad/` directory works identically to CLI mode.
+After `lemmings init`, select the **Squad** agent in VS Code or launch it in Copilot CLI. It reads the same `.squad/` directory.
 
 ```bash
-copilot
-> /agent Squad
-
-Squad: Hey Brady, what are you building?
+copilot --agent squad
 ```
 
 **Use for:** Conversational workflows, exploratory work, VS Code users.
@@ -59,7 +55,7 @@ const result = await coordinator.route('Build a login page');
 
 | **Your goal** | **Use** |
 |---------------|---------|
-| Try Squad quickly | **Copilot agent** — no install |
+| Try an initialized team | **Copilot agent** in the project directory |
 | Work in the terminal | **CLI** |
 | Work in VS Code | **Copilot agent** |
 | Automate repetitive tasks | **CLI** or **SDK** |
@@ -74,7 +70,7 @@ Yes. Your `.squad/` directory is the source of truth. CLI, Copilot agent, and SD
 
 Example workflow:
 1. Use **Copilot agent** to form your team and do exploratory work
-2. Use **CLI** (`squad watch`) to monitor issues in the background
+2. Use **CLI** (`lemmings watch`) to monitor issues in the background
 3. Use **SDK** to build a custom deployment script that spawns agents
 
 All three modes share the same memory and decisions.

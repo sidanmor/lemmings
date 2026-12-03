@@ -1,10 +1,8 @@
-# Squad — Product Guide
+# Lemmings — Product Guide
 
-## What is Squad?
+## What is Lemmings?
 
-Squad gives you an AI development team through GitHub Copilot. You describe what you're building. Squad proposes a team of specialists — lead, frontend, backend, tester — that live in your repo as files. Each agent runs in its own context window, reads its own knowledge, and writes back what it learned. They persist across sessions, share decisions, and get better the more you use them.
-
-It is not a chatbot wearing hats. Each team member is spawned as a real sub-agent with its own tools, its own memory, and its own area of expertise.
+Lemmings is a fork of Squad. Give its default swarm one objective: peers divide the work, compare alternatives, and check one another's conclusions. Existing teams with named specialists continue to work. Examples about casting and specialist roles below describe that team model.
 
 ---
 
@@ -12,25 +10,24 @@ It is not a chatbot wearing hats. Each team member is spawned as a real sub-agen
 
 **Use GitHub Copilot CLI for day-to-day work.** It's the recommended interface for interacting with your Squad — full agent spawning, model selection, and conversational access to all features.
 
-**Use Squad CLI for setup and operations:**
-- Initial setup: `squad init`
-- Build from config: `squad build`
-- Diagnostics: `squad doctor`
-- Interactive shell: `squad shell` — **Deprecated** (use `copilot --agent squad`)
-- Continuous triage: `squad triage --interval 10`
-- Watch mode: `squad watch`
-- Aspire dashboard: `squad aspire`
-- Export/import: `squad export` and `squad import`
-- Plugin management: `squad plugin install <name>`
+**Use the fork's CLI for setup and operations:**
+- Initial setup: `lemmings init`
+- Build from config: `lemmings build`
+- Diagnostics: `lemmings doctor`
+- Lemmings interactive shell: `lemmings`
+- Continuous triage: `lemmings triage --interval 10`
+- Watch mode: `lemmings watch`
+- Aspire dashboard: `lemmings aspire`
+- Export/import: `lemmings export` and `lemmings import`
+- Plugin management: `lemmings plugin install <name>`
 
 **Common workflow:**
 ```bash
 # Terminal 1: Run continuous triage (Squad CLI)
-squad triage --interval 10
+lemmings triage --interval 10
 
 # Terminal 2: Work with your team (GitHub Copilot CLI)
-gh copilot
-> @squad what issues are ready to work?
+copilot --agent squad
 ```
 
 Both CLIs read and write the same `.squad/` directory, so state stays synchronized. For more details, see [FAQ: Which CLI should I use?](guide/faq.md#which-cli-should-i-use) and [Client Compatibility Matrix](scenarios/client-compatibility.md).
@@ -43,7 +40,7 @@ Squad works across multiple interfaces — GitHub Copilot CLI, VS Code, Squad CL
 
 - **GitHub Copilot CLI** — Day-to-day conversational work with your squad (recommended)
 - **VS Code** — Same experience, editor-integrated
-- **Squad CLI** — Setup, diagnostics, monitoring (`squad init`, `squad doctor`, `squad watch`)
+- **Lemmings CLI** — Interactive shell, setup, diagnostics, monitoring (`lemmings`, `lemmings init`, `lemmings doctor`, `lemmings watch`)
 - **SDK** — Build tools on top of Squad with `squad.config.ts`
 - **Copilot Coding Agent** — Autonomous issue processing via `@copilot`
 
@@ -56,12 +53,15 @@ Not sure which to use? See [Choose your interface](get-started/choose-your-inter
 ## Installation
 
 ```bash
-npm install -g @bradygaster/squad-cli
+git clone https://github.com/sidanmor/lemmings.git
+cd lemmings
+npm ci
+npm run dev:link
 ```
 
-Prefer a package manager or cannot reach npm? Install with Homebrew, WinGet, the
-verified macOS/Linux install script, or a direct release archive. See the
-[installation guide](get-started/installation.md) for every supported method.
+Keep the checkout in place and switch to your project before initializing it.
+See the [installation guide](get-started/installation.md) for prerequisites
+and standalone options that depend on published fork artifacts.
 
 **Requirements:**
 - Git
@@ -72,7 +72,7 @@ verified macOS/Linux install script, or a direct release archive. See the
 Node.js 22.5+ is required only for npm and SDK installs. Standalone CLI
 methods vendor Node.js.
 
-Running `squad init` creates the `.squad/` directory structure, copies `squad.agent.md` into `.github/agents/`, and installs GitHub Actions workflows into `.github/workflows/`. Your team is created at runtime when you first talk to Squad.
+Running `lemmings init` prepares the `.squad/` team state and the Copilot coordinator at `.github/agents/squad.agent.md`.
 
 **Note:** When you select Squad from the agent picker, you'll see the version number in the name (e.g., "Squad (v1.1.0)"). This helps you confirm which version is installed.
 
@@ -220,7 +220,7 @@ Squad automatically picks the right response speed based on your request complex
 
 ## SDK-first mode
 
-Define your team in TypeScript instead of maintaining markdown files manually. Write a `squad.config.ts` with type-safe builder functions, and `squad build` generates the `.squad/` governance markdown.
+Define your team in TypeScript instead of maintaining markdown files manually. Write a `squad.config.ts` with type-safe builder functions, and `lemmings build` generates the `.squad/` governance markdown.
 
 ```typescript
 import { defineSquad, defineTeam, defineAgent, defineRouting } from '@bradygaster/squad-sdk';
@@ -249,10 +249,10 @@ export default defineSquad({
 **Get started:**
 
 ```bash
-squad init --sdk          # New project with SDK config
-squad migrate --to sdk    # Convert existing .squad/ to TypeScript
-squad build               # Generate .squad/ from config
-squad build --check       # Validate in CI without writing
+lemmings init --sdk          # New project with SDK config
+lemmings migrate --to sdk    # Convert existing .squad/ to TypeScript
+lemmings build               # Generate .squad/ from config
+lemmings build --check       # Validate in CI without writing
 ```
 
 Builder functions: `defineTeam()`, `defineAgent()`, `defineRouting()`, `defineCeremony()`, `defineHooks()`, `defineCasting()`, `defineTelemetry()`, `defineSkill()`, `defineSquad()`.
@@ -339,13 +339,13 @@ Ralph triages your issue backlog, assigns work to agents, and keeps the board mo
 ```
 
 **CLI commands:**
-- `squad triage` — run a single triage pass
-- `squad triage --interval 10` — continuous triage every 10 minutes
-- `squad watch` — Ralph watchdog mode (monitors and auto-restarts)
+- `lemmings triage` — run a single triage pass
+- `lemmings triage --interval 10` — continuous triage every 10 minutes
+- `lemmings watch` — Ralph watchdog mode (monitors and auto-restarts)
 
 The `squad-heartbeat` workflow runs Ralph on a schedule — your squad triages issues between sessions.
 
-**Note:** `squad ralph` is a legacy alias. New projects should use `squad triage`.
+**Note:** `lemmings ralph` is a legacy alias. New projects should use `lemmings triage`.
 
 → [Full guide: Ralph — Work Monitor](features/ralph.md#ralph--work-monitor)
 
@@ -364,9 +364,9 @@ Squad's memory is layered — personal agent histories, shared team decisions, a
 Extend your squad with community plugins — reusable collections of skills, ceremonies, and directives.
 
 ```bash
-squad plugin install github/my-org/my-extension
-squad plugin list
-squad plugin remove my-extension
+lemmings plugin install github/my-org/my-extension
+lemmings plugin list
+lemmings plugin remove my-extension
 ```
 
 Plugins let you add domain expertise (Azure infrastructure patterns), workflow templates (client-delivery processes), or testing ceremonies without modifying Squad core. Build your own and share them.
@@ -380,7 +380,7 @@ Plugins let you add domain expertise (Azure infrastructure patterns), workflow t
 Break large teams into focused SubSquads — smaller groups that work independently on different features or domains. SubSquads maintain their own routing and task queues while sharing the parent squad's decisions and memory.
 
 ```bash
-squad subsquads
+lemmings subsquads
 ```
 
 → [Full guide: Streams](features/streams.md)
@@ -392,9 +392,9 @@ squad subsquads
 Export creates a portable snapshot of your entire team — agents, knowledge, skills. Import brings that snapshot into another repo. Squad handles collision detection and splits imported knowledge into portable learnings and project-specific context automatically.
 
 ```bash
-squad export --out my-team.json
-squad import my-team.json
-squad import my-team.json --force   # Archive existing agents first
+lemmings export --out my-team.json
+lemmings import my-team.json
+lemmings import my-team.json --force   # Archive existing agents first
 ```
 
 → [Full guide: Export and Import](features/export-import.md#export--import)
@@ -452,15 +452,14 @@ Configure cross-project ADO support in `.squad/config.json` — work items can l
 
 ## Upgrading
 
-Already have Squad installed? Use the update command for the method you chose,
-then run `squad upgrade` to refresh Squad-owned project files. See
-[Update Squad](get-started/installation.md#update-squad) for the npm, Homebrew,
-WinGet, install-script, and direct-download commands.
+To update a linked CLI, update your fork checkout and repeat `npm ci` and
+`npm run dev:link`. Then run `lemmings upgrade` inside each project. See
+[Update Lemmings](get-started/installation.md#update-lemmings) for details.
 
-Run `squad doctor` to validate your setup after upgrading:
+Run `lemmings doctor` to validate your setup after upgrading:
 
 ```bash
-squad doctor
+lemmings doctor
 ```
 
 Doctor runs 9 checks — Node.js version, `gh` CLI auth, `.squad/` directory structure, team state, and more. It reports issues with clear fix instructions.
@@ -468,7 +467,7 @@ Doctor runs 9 checks — Node.js version, `gh` CLI auth, `.squad/` directory str
 **Migrating from `.ai-team/` to `.squad/`:**
 
 ```bash
-squad migrate --from ai-team
+lemmings migrate --from ai-team
 ```
 
 This renames `.ai-team/` to `.squad/` and updates all internal references.
@@ -547,23 +546,23 @@ Squad maintains a clear ownership model:
 
 | Command | What it does |
 |---------|-------------|
-| `squad init` | Initialize Squad in the current repo |
-| `squad init --sdk` | Initialize with SDK-first TypeScript config |
-| `squad build` | Generate `.squad/` from `squad.config.ts` |
-| `squad build --check` | Validate generated files match disk (for CI) |
-| `squad doctor` | Run 9 setup validation checks |
-| `squad shell` | **Deprecated** — Enter the interactive shell (use `copilot --agent squad`) |
-| `squad triage` | Run a single triage pass |
-| `squad triage --interval 10` | Continuous triage every 10 minutes |
-| `squad watch` | Ralph watchdog mode |
-| `squad export` | Export team to `squad-export.json` |
-| `squad import <file>` | Import team from export file |
-| `squad import <file> --force` | Import, archiving existing agents |
-| `squad plugin install <name>` | Install a plugin from the marketplace |
-| `squad plugin list` | List installed plugins |
-| `squad migrate --to sdk` | Convert existing squad to SDK-first config |
-| `squad migrate --from ai-team` | Migrate from `.ai-team/` to `.squad/` |
-| `squad subsquads` | Manage SubSquads |
-| `squad status` | Show team status and global config |
-| `squad --version` | Show installed version |
-| `squad --help` | Show help |
+| `lemmings init` | Initialize Lemmings in the current repo |
+| `lemmings init --sdk` | Initialize with SDK-first TypeScript config |
+| `lemmings build` | Generate `.squad/` from `squad.config.ts` |
+| `lemmings build --check` | Validate generated files match disk (for CI) |
+| `lemmings doctor` | Run setup validation checks |
+| `lemmings` | Enter the interactive shell (or run `copilot --agent squad` for native Copilot) |
+| `lemmings triage` | Run a single triage pass |
+| `lemmings triage --interval 10` | Continuous triage every 10 minutes |
+| `lemmings watch` | Ralph watchdog mode |
+| `lemmings export` | Export team to `squad-export.json` |
+| `lemmings import <file>` | Import team from export file |
+| `lemmings import <file> --force` | Import, archiving existing agents |
+| `lemmings plugin install <name>` | Install a plugin from the marketplace |
+| `lemmings plugin list` | List installed plugins |
+| `lemmings migrate --to sdk` | Convert existing squad to SDK-first config |
+| `lemmings migrate --from ai-team` | Migrate from `.ai-team/` to `.squad/` |
+| `lemmings subsquads` | Manage SubSquads |
+| `lemmings status` | Show team status and global config |
+| `lemmings --version` | Show installed version |
+| `lemmings --help` | Show help |

@@ -128,17 +128,17 @@ describe('REPL UX E2E — What Users Actually See', { timeout: 30_000 }, () => {
       const result = await runCli([], { cwd: tempDir, env: noGlobalSquadEnv() });
       const output = stripAnsi(result.combined);
 
-      // Non-TTY: CLI shows either "Welcome to Squad" (no squad found)
+      // Non-TTY: CLI shows either "Welcome to Lemmings" (no squad found)
       // or "requires an interactive terminal"
-      expect(output).toMatch(/Welcome to Squad|requires an interactive terminal/);
+      expect(output).toMatch(/Welcome to Lemmings|requires an interactive terminal/);
     });
 
     it('banner appears exactly once (not duplicated)', async () => {
       const result = await runCli([], { cwd: tempDir, env: noGlobalSquadEnv() });
       const output = stripAnsi(result.combined);
 
-      // Non-TTY: expect either "Welcome to Squad" or TTY error, appearing once
-      const bannerMatches = output.match(/Welcome to Squad/g);
+      // Non-TTY: expect either "Welcome to Lemmings" or TTY error, appearing once
+      const bannerMatches = output.match(/Welcome to Lemmings/g);
       const ttyMatches = output.match(/requires an interactive terminal/g);
       const totalMatches = (bannerMatches?.length ?? 0) + (ttyMatches?.length ?? 0);
       expect(totalMatches, 'Banner or TTY message should appear exactly once').toBe(1);
@@ -156,12 +156,8 @@ describe('REPL UX E2E — What Users Actually See', { timeout: 30_000 }, () => {
       const result = await runCli([], { cwd: tempDir, env: noGlobalSquadEnv() });
       const output = stripAnsi(result.combined);
 
-      // In non-TTY without squad: shows "squad init" and "Get started"
-      // In non-TTY with squad detected: shows TTY requirement or "Loading Squad shell"
-      // When process hangs (enters interactive mode), output may only have loading message
-      if (output.length > 0) {
-        expect(output).toMatch(/squad init|squad --preview|Loading Squad shell|Welcome/);
-      }
+      expect(result.exitCode).toBe(0);
+      expect(output).toContain('lemmings init "describe what you want to build"');
     });
 
     it('no SQLite ExperimentalWarning in output', async () => {
@@ -239,7 +235,7 @@ describe('REPL UX E2E — What Users Actually See', { timeout: 30_000 }, () => {
       const output = stripAnsi(result.stdout);
 
       // Help screen shows "squad v{VERSION}" — should appear once
-      const versionMatches = output.match(/squad\s+v\d+\.\d+\.\d+/gi);
+      const versionMatches = output.match(/lemmings\s+v\d+\.\d+\.\d+/gi);
       expect(versionMatches, 'Version banner must appear exactly once').toHaveLength(1);
     });
 
@@ -250,10 +246,10 @@ describe('REPL UX E2E — What Users Actually See', { timeout: 30_000 }, () => {
       const output = stripAnsi(result.combined);
 
       // Non-TTY: welcome appears once, TTY error appears once, or
-      // process may enter interactive mode and output "Loading Squad shell..."
-      const welcomeMatches = output.match(/Welcome to Squad/g);
+      // process may enter interactive mode and output "Loading Lemmings shell..."
+      const welcomeMatches = output.match(/Welcome to Lemmings/g);
       const ttyMatches = output.match(/requires an interactive terminal/g);
-      const loadingMatches = output.match(/Loading Squad shell/g);
+      const loadingMatches = output.match(/Loading Lemmings shell/g);
       const total = (welcomeMatches?.length ?? 0) + (ttyMatches?.length ?? 0) + (loadingMatches?.length ?? 0);
       expect(total, 'Welcome, TTY, or Loading message must appear at least once').toBeGreaterThanOrEqual(1);
     });
@@ -277,29 +273,27 @@ describe('REPL UX E2E — What Users Actually See', { timeout: 30_000 }, () => {
   // Test 4: Message Labels
   // ────────────────────────────────────────────────────────────────────────
   describe('Message Labels', () => {
-    it('--help output uses "Squad" not "coordinator" in user-facing text', async () => {
+    it('--help names the fork executable in the usage line', async () => {
       const result = await runCli(['--help']);
       const output = stripAnsi(result.stdout);
 
-      // Help text should reference "squad" the product, not "coordinator"
-      expect(output.toLowerCase()).toContain('squad');
-      expect(output).not.toMatch(/\bcoordinator\b/i);
+      expect(output).toContain('Usage: lemmings [command] [options]');
     });
 
-    it('first-run message uses "Squad" branding', async () => {
+    it('first-run message uses Lemmings branding', async () => {
       const result = await runCli([], { cwd: tempDir });
       const output = stripAnsi(result.combined);
 
-      expect(output).toContain('Squad');
+      expect(output).toContain('Welcome to Lemmings');
       expect(output).not.toMatch(/\bcoordinator\b/i);
     });
 
-    it('error messages use "squad" not "coordinator"', async () => {
+    it('unknown-command errors point back to the Lemmings CLI', async () => {
       const result = await runCli(['nonexistent-command-xyz']);
       const output = stripAnsi(result.combined);
 
-      // Error output should reference "squad help", not "coordinator"
-      expect(output).toMatch(/squad/i);
+      // Error output should reference "lemmings help", not "coordinator"
+      expect(output).toMatch(/lemmings/i);
       expect(output).not.toMatch(/\bcoordinator\b/i);
     });
   });
@@ -339,7 +333,7 @@ describe('REPL UX E2E — What Users Actually See', { timeout: 30_000 }, () => {
       const result = await runCli(['status'], { cwd: tempDir });
       const output = stripAnsi(result.combined);
 
-      // Status should indicate no squad found, or show active squad status
+      // Status should indicate no squad found, or show active lemmings status
       expect(output).toMatch(/not found|no squad|no .squad|Active squad/i);
     });
 

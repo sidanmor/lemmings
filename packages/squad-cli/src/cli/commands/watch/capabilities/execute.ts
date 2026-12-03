@@ -301,7 +301,7 @@ async function estimateContextUtilization(
 /** The Claude preset needs the `claude` CLI and the projected coordinator subagent. */
 export async function claudePreflight(teamRoot: string): Promise<PreflightResult> {
   if (!readClaudePluginMode(path.join(teamRoot, '.squad')) && !existsSync(path.join(teamRoot, '.claude', 'agents', 'squad.md'))) {
-    return { ok: false, reason: 'Claude preset: .claude/agents/squad.md not found. Run `squad upgrade --client claude` first.' };
+    return { ok: false, reason: 'Claude preset: .claude/agents/squad.md not found. Run `lemmings upgrade --client claude` first.' };
   }
   return checkClaudeCli();
 }

@@ -17,6 +17,7 @@ export interface CommandContext {
   messageHistory: ShellMessage[];
   teamRoot: string;
   version?: string;
+  swarm?: boolean;
   /** Callback to restore a previous session's messages into the shell. */
   onRestoreSession?: (session: SessionData) => void;
 }
@@ -27,11 +28,11 @@ export interface CommandResult {
   output?: string;
   /** When true, the shell should clear its message history. */
   clear?: boolean;
-  /** When true, the shell should trigger init casting with the provided prompt. */
+  /** Initialize if needed, then dispatch the supplied objective. */
   triggerInitCast?: { prompt: string };
   /**
    * When true, the shell should enter "awaiting init prompt" mode:
-   * the next user message will be treated as a team-cast request.
+   * the next user message will be treated as an initialization objective.
    * Set when `/init` is run with no inline prompt.
    */
   awaitInitPrompt?: boolean;
@@ -53,7 +54,7 @@ export function executeCommand(
     case 'clear':
       return handleClear();
     case 'help':
-      return handleHelp(args);
+      return handleHelp(context.swarm);
     case 'quit':
     case 'exit':
       return { handled: true, exit: true };
@@ -82,7 +83,7 @@ function handleStatus(context: CommandContext): CommandResult {
   const agents = context.registry.getAll();
   const active = context.registry.getActive();
   const lines = [
-    `${BOLD}Squad Status${RESET}`,
+    `${BOLD}Lemmings Status${RESET}`,
     '-----------',
     `Team:     ${agents.length} agent${agents.length !== 1 ? 's' : ''} (${active.length} active)`,
     `Root:     ${DIM}${context.teamRoot}${RESET}`,
@@ -125,8 +126,16 @@ function handleClear(): CommandResult {
   return { handled: true, clear: true };
 }
 
-function handleHelp(args: string[]): CommandResult {
+function handleHelp(swarm = false): CommandResult {
   const width = getTerminalWidth();
+  const usage = swarm
+    ? ['  Give Lemmings an objective. Its agents work together and return one answer.']
+    : [
+      '  Just type what you need — Lemmings routes your message to the right agent.',
+      '  @AgentName message — send directly to one agent (case-insensitive).',
+      '  @Agent1 @Agent2 message — send to multiple agents in parallel.',
+      '  AgentName, message — comma syntax also works for direct dispatch.',
+    ];
 
   if (width < 80) {
     // Single-column compact help for narrow terminals
@@ -134,10 +143,7 @@ function handleHelp(args: string[]): CommandResult {
       handled: true,
       output: [
         'How it works:',
-        '  Just type what you need — Squad routes your message to the right agent.',
-        '  @AgentName message — send directly to one agent (case-insensitive).',
-        '  @Agent1 @Agent2 message — send to multiple agents in parallel.',
-        '  AgentName, message — comma syntax also works for direct dispatch.',
+        ...usage,
         '',
         'Commands:',
         '/status — Check your team',
@@ -158,10 +164,7 @@ function handleHelp(args: string[]): CommandResult {
     handled: true,
     output: [
       'How it works:',
-      '  Just type what you need — Squad routes your message to the right agent.',
-      '  @AgentName message — send directly to one agent (case-insensitive).',
-      '  @Agent1 @Agent2 message — send to multiple agents in parallel.',
-      '  AgentName, message — comma syntax also works for direct dispatch.',
+      ...usage,
       '',
       'Commands:',
       "  /status             — Check your team & what's happening",
@@ -232,7 +235,7 @@ function handleNap(args: string[], context: CommandContext): CommandResult {
     return { handled: true, output: formatNapReport(result, !!process.env['NO_COLOR']) };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
-    return { handled: true, output: `Nap failed: ${detail}\nRun \`squad nap\` from the CLI for details.` };
+    return { handled: true, output: `Nap failed: ${detail}\nRun \`lemmings nap\` from the CLI for details.` };
   }
 }
 
@@ -242,11 +245,14 @@ function handleInit(args: string[], context: CommandContext): CommandResult {
   const filteredArgs = args.filter(a => a !== '--roles');
   const prompt = filteredArgs.join(' ').trim();
 
-  if (useBaseRoles) {
+  if (useBaseRoles && !context.swarm && context.registry.getAll().length === 0) {
     // Write .init-roles marker for the casting flow to pick up
     const rolesMarker = path.join(context.teamRoot, '.squad', '.init-roles');
-    try { storage.mkdirSync(path.dirname(rolesMarker), { recursive: true }); } catch { /* ignore */ }
-    try { storage.writeSync(rolesMarker, '1'); } catch { /* ignore */ }
+    try {
+      storage.writeSync(rolesMarker, '1');
+    } catch (err) {
+      return { handled: true, output: `Could not select --roles: ${err instanceof Error ? err.message : String(err)}` };
+    }
   }
   
   if (prompt) {
@@ -261,13 +267,10 @@ function handleInit(args: string[], context: CommandContext): CommandResult {
     handled: true,
     awaitInitPrompt: true,
     output: [
-      'To cast your Squad team, just type what you want to build.',
-      '',
-      'The coordinator will analyze your message, propose a team,',
-      'create agent files, and route your work — all automatically.',
+      'To give Lemmings an objective, just type what you want to build.',
       '',
       'Example: "Build a React app with a Node.js backend"',
-      useBaseRoles ? 'Mode: Using built-in base roles (--roles)' : 'Mode: Fictional universe casting (default)',
+      useBaseRoles && !context.swarm ? 'Mode: Using built-in base roles (--roles)' : 'New teams use an autonomous swarm; existing teams keep their roster.',
       '',
       `Team file: ${context.teamRoot}/.squad/team.md`,
     ].join('\n'),

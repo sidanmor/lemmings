@@ -5,7 +5,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const BASE = '/squad/docs/reference/api/';
+const BASE = 'docs/reference/api/';
 // Screenshots are gitignored — used for local verification and PR descriptions only
 const SCREENSHOT_DIR = 'tests/screenshots';
 
@@ -105,7 +105,7 @@ test.describe('API reference navigation', () => {
 test.describe('API reference search', () => {
 
   test('search finds an API entry if Pagefind is active', async ({ page }) => {
-    await page.goto('/squad/');
+    await page.goto('./');
     const searchBtn = page.locator('#search-btn');
     // Only run if search button exists (Pagefind may not be built)
     if (await searchBtn.isVisible({ timeout: 3000 }).catch(() => false)) {

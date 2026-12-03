@@ -288,12 +288,12 @@ describe('standalone release handoff', () => {
       "needs.guard.outputs.stable_release == 'true' && inputs.publish_standalone",
     );
     for (const asset of [
-      'squad-linux-x64.tar.gz',
-      'squad-linux-arm64.tar.gz',
-      'squad-darwin-x64.tar.gz',
-      'squad-darwin-arm64.tar.gz',
-      'squad-win32-x64.zip',
-      'squad-win32-arm64.zip',
+      'lemmings-linux-x64.tar.gz',
+      'lemmings-linux-arm64.tar.gz',
+      'lemmings-darwin-x64.tar.gz',
+      'lemmings-darwin-arm64.tar.gz',
+      'lemmings-win32-x64.zip',
+      'lemmings-win32-arm64.zip',
       'SHA256SUMS.txt',
     ]) {
       expect(promote).toContain(asset);
@@ -356,7 +356,7 @@ describe('standalone release handoff', () => {
 
     const build = standaloneWorkflow.jobs.build;
     const upload = build.steps?.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
-    expect(upload?.with?.name).toBe('squad-${{ matrix.target }}-${{ inputs.source_sha }}');
+    expect(upload?.with?.name).toBe('lemmings-${{ matrix.target }}-${{ inputs.source_sha }}');
     const executeBundle = stepNamed(build, 'Execute bundle and bounded bridge lifecycle smoke').run
       ?? '';
     expect(executeBundle).toContain('verified_head="$(git rev-parse HEAD)"');
@@ -366,7 +366,7 @@ describe('standalone release handoff', () => {
     const publishDownload = standaloneWorkflow.jobs.publish.steps?.find(
       (step) => step.uses?.startsWith('actions/download-artifact@'),
     );
-    expect(publishDownload?.with?.pattern).toBe('squad-*-${{ inputs.source_sha }}');
+    expect(publishDownload?.with?.pattern).toBe('lemmings-*-${{ inputs.source_sha }}');
 
     const checksumsUpload = standaloneWorkflow.jobs.publish.steps?.find(
       (step) => step.uses?.startsWith('actions/upload-artifact@'),
@@ -460,7 +460,7 @@ describe('standalone release handoff', () => {
     expect(standalone).toContain('Execute bundle and bounded bridge lifecycle smoke');
     expect(standalone).toContain('validate-standalone-bundle.mjs');
     expect(standalone).toContain('state-backend-root-guard.test.ts');
-    expect(standalone).toContain('squad-${{ matrix.target }}-validation.json');
+    expect(standalone).toContain('lemmings-${{ matrix.target }}-validation.json');
     expect(standalone).not.toContain('cross-built, not executable here');
   });
 
@@ -792,10 +792,10 @@ describe('public installation guidance', () => {
   it('documents all package-manager channels without presenting npx as a CLI option', () => {
     const combined = publicCliDocs.map(([, content]) => content).join('\n');
 
-    expect(combined).toContain('squad-preview');
-    expect(combined).toContain('squad-insider');
-    expect(combined).toContain('bradygaster.Squad.Preview');
-    expect(combined).toContain('bradygaster.Squad.Insider');
+    expect(combined).toContain('lemmings-preview');
+    expect(combined).toContain('lemmings-insider');
+    expect(combined).toContain('sidanmor.Lemmings.Preview');
+    expect(combined).toContain('sidanmor.Lemmings.Insider');
     for (const [file, content] of publicCliDocs) {
       expect(content, file).not.toMatch(
         /\bnpx\s+(?:--yes\s+|-y\s+)?(?:@bradygaster\/squad-cli|squad\b)/,
@@ -910,8 +910,8 @@ describe('automated package publication', () => {
     expect(generate).toContain('channel=stable');
     expect(generate).toContain('channel=preview');
     expect(generate).toContain('channel=insider');
-    expect(generate).toContain('homebrew_cask=squad-preview');
-    expect(generate).toContain('winget_identifier=bradygaster.Squad.Insider');
+    expect(generate).toContain('homebrew_cask=lemmings-preview');
+    expect(generate).toContain('winget_identifier=sidanmor.Lemmings.Insider');
     expect(homebrew.if).toBe('inputs.publish_package_managers');
     expect(winget.if).toBe('inputs.publish_package_managers');
   });
@@ -987,10 +987,10 @@ describe('automated package publication', () => {
   it('clones the tap anonymously and scopes the push credential locally', () => {
     const clone = stepNamed(
       homebrew,
-      'Clone Homebrew tap (anonymous read; bradygaster/homebrew-squad is public)',
+      'Clone fork Homebrew tap (anonymous read)',
     );
     expect(clone.run).toContain(
-      'git clone --depth 1 --branch main https://github.com/bradygaster/homebrew-squad.git homebrew-tap',
+      'git clone --depth 1 --branch main https://github.com/sidanmor/homebrew-lemmings.git homebrew-tap',
     );
     // The read-only clone must never receive the publish token: if it did, the
     // same auth-setup path that failed in production (actions/checkout
@@ -998,7 +998,7 @@ describe('automated package publication', () => {
     // would be reintroduced.
     expect(clone.run).not.toContain('secrets.HOMEBREW_TAP_TOKEN');
     expect(clone.env ?? {}).not.toHaveProperty('HOMEBREW_TAP_TOKEN');
-    expect(homebrew.steps?.some((step) => step.with?.repository === 'bradygaster/homebrew-squad')).toBe(false);
+    expect(homebrew.steps?.some((step) => step.with?.repository === 'sidanmor/homebrew-lemmings')).toBe(false);
 
     const credential = stepNamed(
       homebrew,
@@ -1037,8 +1037,8 @@ describe('automated package publication', () => {
   it('validates and idempotently publishes only the three WinGet manifests', () => {
     const metadata = stepNamed(winget, 'Resolve WinGet release metadata').run ?? '';
     expect(metadata).toContain('-(preview|insider)');
-    expect(metadata).toContain('branch="bradygaster-squad-${CHANNEL}-${version}"');
-    expect(metadata).toContain('package_root="manifests/b/${PACKAGE_IDENTIFIER//./\\/}"');
+    expect(metadata).toContain('branch="sidanmor-lemmings-${CHANNEL}-${version}"');
+    expect(metadata).toContain('package_root="manifests/s/${PACKAGE_IDENTIFIER//./\\/}"');
     expect(metadata).toContain('${PACKAGE_IDENTIFIER}.yaml');
     expect(metadata).toContain('${PACKAGE_IDENTIFIER}.installer.yaml');
     expect(metadata).toContain('${PACKAGE_IDENTIFIER}.locale.en-US.yaml');

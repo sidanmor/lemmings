@@ -94,7 +94,7 @@ async function loadSquadConfig(cwd: string, cacheBust = false): Promise<LoadedCo
 
   fatal(
     'No squad config found. Create squad.config.ts or squad/index.ts\n' +
-    '       Run "squad init" to bootstrap a new project.',
+    '       Run "lemmings init" to bootstrap a new project.',
   );
 }
 
@@ -550,7 +550,7 @@ export async function runBuild(cwd: string, options: BuildOptions = {}): Promise
     for (const f of drifted) {
       console.log(`  ${RED}•${RESET} ${f}`);
     }
-    console.log(`\n  Run ${BOLD}squad build${RESET} to regenerate.\n`);
+    console.log(`\n  Run ${BOLD}lemmings build${RESET} to regenerate.\n`);
     process.exit(1);
   }
 
@@ -570,7 +570,7 @@ export async function runBuild(cwd: string, options: BuildOptions = {}): Promise
   // Default: write files (initial build)
   const result = writeFiles(cwd, files, stateDir);
 
-  success(`squad build complete — generated ${result.written} file(s)`);
+  success(`lemmings build complete — generated ${result.written} file(s)`);
   if (result.skipped > 0) {
     dim(`  (${result.skipped} protected file(s) skipped)`);
   }
@@ -644,7 +644,7 @@ async function watchSquadConfig(
         const { config: updatedConfig, source: updatedSource } = await loadSquadConfig(cwd, true);
         const updatedFiles = buildFilePlan(updatedConfig);
         const rebuildResult = writeFiles(cwd, updatedFiles, stateDir);
-        success(`squad build complete — generated ${rebuildResult.written} file(s)`);
+        success(`lemmings build complete — generated ${rebuildResult.written} file(s)`);
         options.onRebuild?.({
           written: rebuildResult.written,
           skipped: rebuildResult.skipped,

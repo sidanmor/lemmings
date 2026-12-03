@@ -19,7 +19,7 @@ import {
   type LockoutStore,
 } from '@bradygaster/squad-sdk/client';
 
-const USAGE = `Usage: squad lockout <command> <subject> [options]
+const USAGE = `Usage: lemmings lockout <command> <subject> [options]
 
   reject <subject> --author <id> --reviewer <id> --reason "<text>" [--paths <glob,...>]
   assign <subject> --successor <id>
@@ -49,7 +49,7 @@ export async function runLockoutCommand(startDir: string, args: string[]): Promi
   }
   const state = resolveSquadState(startDir);
   if (!state) {
-    console.error('No squad found. Run `squad init` first.');
+    console.error('No squad found. Run `lemmings init` first.');
     return 1;
   }
   const team = state.paths.teamSquadDir;
@@ -86,7 +86,7 @@ export async function runLockoutCommand(startDir: string, args: string[]): Promi
     const next = updateLockouts(team, transition);
     const r = next.subjects.find((s) => s.subject === subject)!;
     console.log(`${r.subject}: ${r.state}`);
-    if (r.state === 'deadlocked') console.log('  No eligible successor remains: escalate to an authority (squad lockout override ...) or the user.');
+    if (r.state === 'deadlocked') console.log('  No eligible successor remains: escalate to an authority (lemmings lockout override ...) or the user.');
     return 0;
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));

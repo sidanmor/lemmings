@@ -82,7 +82,7 @@ describe('self-sufficient coordinators (ADR-003 option C, #2487)', () => {
     const claude = project()['.claude/agents/squad.md'];
     expect(claude).toBeDefined();
     expect(claude).toContain('This file is your complete coordinator protocol.');
-    expect(claude).toContain('squad cast --name <Name> --role "<Role>"');
-    expect(claude).toContain('squad client sync');
+    expect(claude).toContain('lemmings cast --name <Name> --role "<Role>"');
+    expect(claude).toContain('lemmings client sync');
   });
 });

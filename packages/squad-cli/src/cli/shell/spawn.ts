@@ -58,7 +58,7 @@ export async function loadAgentCharter(agentName: string, teamRoot?: string): Pr
     const squadDir = resolveSquad();
     if (!squadDir) {
       debugLog('loadAgentCharter: no .squad/ directory found');
-      throw new Error('No team found. Run `squad init` to set up your project.');
+      throw new Error('No team found. Run `lemmings init` to set up your project.');
     }
     rootDir = dirname(squadDir);
   }
@@ -69,7 +69,7 @@ export async function loadAgentCharter(agentName: string, teamRoot?: string): Pr
     state = await SquadState.create(storage, rootDir);
   } catch {
     debugLog('loadAgentCharter: no .squad/ directory at', rootDir);
-    throw new Error('No team found. Run `squad init` to set up your project.');
+    throw new Error('No team found. Run `lemmings init` to set up your project.');
   }
 
   try {
@@ -161,7 +161,7 @@ export async function spawnAgent(
     return {
       agentName: name,
       status: 'error',
-      error: `Failed to spawn ${name}: ${msg.replace(/^Error:\s*/i, '')}. Try again or run \`squad doctor\`.`,
+      error: `Failed to spawn ${name}: ${msg.replace(/^Error:\s*/i, '')}. Try again or run \`lemmings doctor\`.`,
     };
   }
 }

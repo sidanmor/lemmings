@@ -1,11 +1,25 @@
 # Your First Session
-A step-by-step walkthrough from install to parallel fan-out. Follow along in your terminal.
+## Start a Super Agent Swarm
+
+From your project directory, run `lemmings init`. Open `lemmings` for the interactive shell, or `copilot --agent squad` for the native Copilot coordinator. Describe an outcome you can check, for example:
+
+```text
+Add ingredient search to the recipe list without changing the existing API.
+Check both an exact match and a query that returns no recipes.
+```
+
+You don't need to choose a lead, tester, or team size. Peers start with the same charter and can take different assignments for this objective. The interactive shell starts with two peers, adds help on demand, and passes one proposed answer to a different peer for verification. A rejected answer goes back for revision, at most twice. If verification still fails, you get a blocker rather than a success report. Native clients use the delegation and messaging available in that host.
+
+Review the changes and evidence in the swarm's answer. Give your follow-up to Lemmings, not to an individual agent. The shell's shared work board lasts for one objective; it is not a permanent record of peer conversations.
+
+<details>
+<summary>Walkthrough for existing specialist teams and explicit <code>lemmings init --roles</code> projects</summary>
 
 ---
 ## Try this:
 ```bash
 mkdir my-app && cd my-app && git init
-squad init
+lemmings init --roles
 ```
 Then tell your team what you're building.
 
@@ -15,7 +29,7 @@ Start with a git repo — new or existing:
 ```bash
 mkdir my-app && cd my-app
 git init
-squad init
+lemmings init --roles
 ```
 You'll see:
 ```
@@ -194,7 +208,7 @@ This gets written to `decisions.md`. Every agent will see it in their next spawn
 ## 9. Export Your Squad
 After a productive session, export your team for portability:
 ```bash
-squad export
+lemmings export
 ```
 ```
 ✅ Exported to squad-export.json
@@ -203,8 +217,8 @@ squad export
 This snapshot contains charters, histories, casting state, skills, and decisions. Import into another repo anytime:
 ```bash
 cd ../other-project
-squad init
-squad import ../my-app/squad-export.json
+lemmings init
+lemmings import ../my-app/squad-export.json
 ```
 
 ---
@@ -216,6 +230,8 @@ squad import ../my-app/squad-export.json
 - **Directives are sticky.** Once captured, they persist across all future sessions.
 
 ---
+</details>
+
 ## What to Try Next
 - [**Your Team**](../concepts/your-team.md) — How agents form, specialize, and collaborate
 - [**Memory & Knowledge**](../concepts/memory-and-knowledge.md) — Decisions, skills, and persistent context

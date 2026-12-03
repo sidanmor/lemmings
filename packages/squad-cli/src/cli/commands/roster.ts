@@ -175,7 +175,7 @@ function addRows(squadDir: string, rows: BuiltinRosterRow[], dryRun: boolean): n
   }
   for (const row of missing) {
     if (!existsSync(path.join(squadDir, 'agents', row.dirName, 'charter.md'))) {
-      console.error(`❌ ${row.name} is not available; run \`squad upgrade\` to install its charter first.`);
+      console.error(`❌ ${row.name} is not available; run \`lemmings upgrade\` to install its charter first.`);
       return 1;
     }
   }
@@ -303,7 +303,7 @@ export async function runRosterCommand(dest: string, args: string[]): Promise<nu
   const target = args[1];
   const dryRun = args.includes('--dry-run');
   if (!['add', 'remove', 'disable', 'uninstall'].includes(action ?? '')) {
-    console.error('❌ Usage: squad roster add|remove <rai|fact-checker|all> [--dry-run]');
+    console.error('❌ Usage: lemmings roster add|remove <rai|fact-checker|all> [--dry-run]');
     return 1;
   }
   const rows = requestedRows(target);

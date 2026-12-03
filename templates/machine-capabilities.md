@@ -41,7 +41,7 @@ Custom capabilities are supported — any `needs:X` label works if `X` is in the
 ### 3. Run Ralph
 
 ```bash
-squad watch --interval 5
+lemmings watch --interval 5
 ```
 
 Ralph will log skipped issues:

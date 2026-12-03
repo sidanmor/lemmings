@@ -1,6 +1,8 @@
 # Contributors
 
-Squad is built by contributors from across the open source community. Thank you.
+Lemmings builds on the work of the upstream Squad community. The credits and
+insider program below refer to upstream Squad, not to a Lemmings release.
+For Lemmings, see the [contributor guide](CONTRIBUTING.md).
 
 ---
 

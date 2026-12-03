@@ -127,7 +127,7 @@ describe('standalone validation — doctor exit status', () => {
     expect(validate).toContain("exit $LASTEXITCODE");
     expect(validate).toMatch(/verifyDoctorFailure\(doctorTarget, smokeRoot\)/);
     expect(validate).toMatch(/verifyDoctorFailure\(launcher, smokeRoot\)/);
-    expect(validate).toMatch(/verifyDoctorFailure\(path\.join\(bundleDir, 'squad\.ps1'\), smokeRoot\)/);
+    expect(validate).toMatch(/verifyDoctorFailure\(path\.join\(bundleDir, 'lemmings\.ps1'\), smokeRoot\)/);
     expect(validate).toContain('new Set(Object.values(doctorExitCodes))');
     expect(validate).toMatch(/Summary:\.\*\[1-9\]\\d\* failed/);
   });
@@ -184,14 +184,17 @@ describe('install.sh', () => {
 
   it('supports VERSION, PREFIX and REPO overrides', () => {
     // REPO is what lets an air-gapped org point at an internal mirror.
-    expect(install).toMatch(/REPO="\$\{REPO:-github\/squad\}"/);
+    expect(install).toMatch(/REPO="\$\{REPO:-sidanmor\/lemmings\}"/);
     expect(install).toMatch(/VERSION="\$\{VERSION:-latest\}"/);
     expect(install).toMatch(/PREFIX="\/usr\/local"/);
   });
 
-  it('documents and defaults to the canonical github/squad repository', () => {
+  it('installs only the fork and leaves the upstream command and bundle untouched', () => {
     // Includes the header's curl one-liner, which users copy verbatim.
-    expect(install).toContain('raw.githubusercontent.com/github/squad/dev/scripts/install.sh');
+    expect(install).toContain('raw.githubusercontent.com/sidanmor/lemmings/dev/scripts/install.sh');
+    expect(install).toContain('libdir="${PREFIX}/lib/lemmings"');
+    expect(install).toContain('ln -sf "$libdir/lemmings" "$bindir/lemmings"');
+    expect(install).not.toContain('"$bindir/squad"');
     const stale = install.split('\n').filter((line) => line.includes('bradygaster/squad'));
     expect(stale, 'install.sh lines still naming the pre-move bradygaster/squad repo').toEqual([]);
   });
@@ -200,7 +203,7 @@ describe('install.sh', () => {
     for (const target of ['linux', 'darwin', 'x64', 'arm64']) {
       expect(install).toContain(target);
     }
-    expect(install).toContain('squad-${target}.tar.gz');
+    expect(install).toContain('lemmings-${target}.tar.gz');
   });
 
   it('never fetches from the npm registry', () => {

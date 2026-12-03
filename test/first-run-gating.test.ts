@@ -62,17 +62,17 @@ function writeFirstRunMarker(root: string): void {
 // ============================================================================
 
 describe('#607.1 — Banner renders exactly once', () => {
-  it('"◆ SQUAD" title appears exactly once in a rendered frame', () => {
+  it('"◆ LEMMINGS" title appears exactly once in a rendered frame', () => {
     const { lastFrame } = render(
       h('ink-box', { flexDirection: 'column' },
         h('ink-box', { gap: 1 },
-          h(Text, { bold: true, color: 'cyan' }, '◆ SQUAD'),
+          h(Text, { bold: true, color: 'cyan' }, '◆ LEMMINGS'),
           h(Text, { dimColor: true }, 'v0.9.0'),
         ),
       ) as any,
     );
     const frame = lastFrame() ?? '';
-    const matches = frame.match(/◆ SQUAD/g);
+    const matches = frame.match(/◆ LEMMINGS/g);
     expect(matches).toHaveLength(1);
   });
 
@@ -81,7 +81,7 @@ describe('#607.1 — Banner renders exactly once', () => {
     const { lastFrame } = render(
       h('ink-box', { flexDirection: 'column' },
         h('ink-box', { gap: 1 },
-          h(Text, { bold: true, color: 'cyan' }, '◆ SQUAD'),
+          h(Text, { bold: true, color: 'cyan' }, '◆ LEMMINGS'),
           h(Text, { dimColor: true }, `v${testVersion}`),
         ),
       ) as any,
@@ -334,8 +334,8 @@ describe('#607.4 — "Your squad is assembled" requires non-empty roster', () =>
     const showInitGuidance = bannerReady && rosterAgents.length === 0;
     expect(showInitGuidance).toBe(true);
 
-    const guidanceText = "  Exit and run 'squad init', or type /init to set up your team";
-    expect(guidanceText).toContain('squad init');
+    const guidanceText = "  Exit and run 'lemmings init', or type /init to set up your team";
+    expect(guidanceText).toContain('lemmings init');
     expect(guidanceText).toContain('/init');
   });
 });
@@ -577,7 +577,7 @@ describe('#625 — Redundant init messaging eliminated', () => {
     expect(firstRunContent).toBe('assembled');
   });
 
-  it('banner text does not reference squad cast', async () => {
+  it('banner text does not reference lemmings cast', async () => {
     // App.tsx banner was simplified — no longer has roster length branches
     const fs = await import('node:fs');
     const source = fs.readFileSync(
@@ -585,10 +585,10 @@ describe('#625 — Redundant init messaging eliminated', () => {
       'utf-8',
     );
 
-    // Banner should NOT reference 'squad cast' (doesn't exist as a command)
+    // Banner should NOT reference 'lemmings cast' (doesn't exist as a command)
     const headerBlock = source.match(/const headerElement[\s\S]*?useMemo/);
     expect(headerBlock).not.toBeNull();
-    expect(headerBlock![0]).not.toContain('squad cast');
+    expect(headerBlock![0]).not.toContain('lemmings cast');
   });
 });
 
@@ -604,15 +604,15 @@ describe('Banner simplification (#626, #627)', () => {
     return fs.readFileSync(appPath, 'utf-8');
   }
 
-  it('Banner init message uses simple CTA — no squad cast reference', async () => {
+  it('Banner init message uses simple CTA — no lemmings cast reference', async () => {
     const source = await readAppSource();
 
-    // Banner was simplified — verify no squad cast reference anywhere in header/first-run sections
+    // Banner was simplified — verify no lemmings cast reference anywhere in header/first-run sections
     const headerAndFirstRun = source.match(/const headerElement[\s\S]*?const firstRunElement[\s\S]*?useMemo/);
     expect(headerAndFirstRun).not.toBeNull();
 
-    // Should NOT reference non-existent 'squad cast' command
-    expect(headerAndFirstRun![0]).not.toContain('squad cast');
+    // Should NOT reference non-existent 'lemmings cast' command
+    expect(headerAndFirstRun![0]).not.toContain('lemmings cast');
   });
 
   it('Usage line uses middle-dot separators (U+00B7)', async () => {

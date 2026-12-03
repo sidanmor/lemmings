@@ -1,5 +1,5 @@
 # Choose your interface
-Squad works across multiple interfaces. Pick the one that fits your workflow.
+Use the `lemmings` CLI for the fork's shell, setup, and diagnostics. In a native Copilot client, the coordinator is still named `squad`.
 
 ---
 ## Try this:
@@ -7,8 +7,8 @@ Squad works across multiple interfaces. Pick the one that fits your workflow.
 # Day-to-day work with your squad
 copilot --agent squad
 # Setup and diagnostics
-squad init
-squad doctor
+lemmings init
+lemmings doctor
 ```
 
 ---
@@ -22,17 +22,17 @@ copilot --agent squad
 Reads `.squad/` and uses `squad.agent.md` to coordinate your team. Full feature set — sub-agent spawning, per-spawn model selection, background execution, SQL tools, parallel fan-out.
 ### VS Code (GitHub Copilot in the editor)
 Squad works identically in VS Code through GitHub Copilot. Same `.squad/` directory, same agents, same decisions. Full file access, parallel execution, MCP tool inheritance. See [Squad in VS Code](../features/vscode.md) for details.
-### Squad CLI (`squad` command)
-The Squad CLI provides setup, diagnostics, and automation commands. Not conversational — use this for installation, validation, and operational tasks.
+### Lemmings CLI (`lemmings` command)
+Run `lemmings` by itself for the conversational shell, or use a subcommand for setup, diagnostics, and automation.
 ```bash
 # Setup
-squad init
+lemmings init
 # Validation
-squad doctor
+lemmings doctor
 # Monitoring
-squad watch
+lemmings watch
 # Observability
-squad aspire
+lemmings aspire
 ```
 See [CLI Reference](../reference/cli.md) for all commands.
 ### SDK (`@bradygaster/squad-sdk`)
@@ -54,10 +54,10 @@ See [Copilot Coding Agent](../features/copilot-coding-agent.md) for setup.
 | You want to... | Use | Why |
 |----------------|-----|-----|
 | **Work with your squad day-to-day** | **GitHub Copilot CLI** or **VS Code** | Conversational interface, full agent spawning, parallel execution. Most natural way to collaborate with your team. |
-| **Set up Squad in a new repo** | **Squad CLI** (`squad init`) | One command initializes `.squad/` directory and all configuration. |
-| **Check if Squad is working** | **Squad CLI** (`squad doctor`) | Validates directory structure, agents, configuration integrity. |
-| **Monitor work 24/7** | **Squad CLI** (`squad watch`) | Persistent polling for new issues, auto-triage, agent assignment. |
-| **View OpenTelemetry traces** | **Squad CLI** (`squad aspire`) | Launches Aspire dashboard for observability. |
+| **Set up Lemmings in a new repo** | **CLI** (`lemmings init`) | Initializes `.squad/` and client configuration. |
+| **Check the setup** | **CLI** (`lemmings doctor`) | Validates directory structure, agents, configuration integrity. |
+| **Monitor work 24/7** | **CLI** (`lemmings watch`) | Persistent polling for new issues, auto-triage, agent assignment. |
+| **View OpenTelemetry traces** | **CLI** (`lemmings aspire`) | Launches Aspire dashboard for observability. |
 | **Process approved issues in the background** | **Copilot Coding Agent** | GitHub Actions workflow watches for labeled issues and dispatches `@copilot`. |
 | **Build tools on top of Squad** | **SDK** | Typed APIs, configuration loading, agent lifecycle hooks. |
 
@@ -65,15 +65,15 @@ See [Copilot Coding Agent](../features/copilot-coding-agent.md) for setup.
 ## Feature availability matrix
 Not every feature works everywhere. Here's what's available where:
 
-| Feature | GitHub Copilot CLI | VS Code | Squad CLI | SDK |
+| Feature | GitHub Copilot CLI | VS Code | Lemmings CLI | SDK |
 |---------|:------------------:|:-------:|:---------:|:---:|
 | Agent spawning | ✅ | ✅ | ✅ | ✅ |
-| Ralph / work monitoring | ✅ | ✅ | ✅ (`squad watch`) | ✅ |
+| Ralph / work monitoring | ✅ | ✅ | ✅ (`lemmings watch`) | ✅ |
 | Per-spawn model selection | ✅ | ⚠️ (session model only) | ✅ | ✅ |
 | Background execution | ✅ | ⚠️ (parallel sync) | ✅ | ✅ |
 | SQL tool | ✅ | ❌ | ✅ | ✅ |
 | Aspire dashboard | ❌ | ❌ | ✅ | ❌ |
-| `squad doctor` diagnostics | ❌ | ❌ | ✅ | ✅ |
+| `lemmings doctor` diagnostics | ❌ | ❌ | ✅ | ✅ |
 | Issue assignment to `@copilot` | ❌ | ❌ | ✅ (setup) | ❌ |
 
 **Legend:**
@@ -89,22 +89,22 @@ For a detailed breakdown of VS Code constraints and CLI parity, see [Client Comp
 ```bash
 # Terminal 1: Work with Squad
 copilot --agent squad
-# Let Squad call `squad` commands when needed (doctor, watch, aspire)
+# The coordinator can use the fork CLI (lemmings doctor, lemmings watch).
 ```
-This is the recommended workflow. The CLI automatically invokes Squad CLI commands when needed.
-### "I run squad watch in one terminal and use GitHub Copilot CLI in another"
+The Copilot coordinator and the Lemmings CLI use the same project state.
+### Monitor issues in one terminal and use Copilot in another
 ```bash
 # Terminal 1: Monitoring (persistent)
-squad watch --interval 10
+lemmings watch --interval 10
 # Terminal 2: Work with Squad
 copilot --agent squad
 ```
 Keep Ralph monitoring issues in the background while you work conversationally.
-### "I use VS Code with Copilot for coding and Squad CLI for setup"
+### Use VS Code for coding and Lemmings for setup
 ```bash
 # One-time setup
-squad init
-squad doctor
+lemmings init
+lemmings doctor
 # Open VS Code, select Squad from agent picker
 # Same .squad/ directory, same team
 ```
@@ -112,9 +112,9 @@ Initialize with CLI, work in VS Code.
 
 ---
 ## See also
-- [Installation](installation.md) — Install Squad CLI, SDK, or use in VS Code
+- [Installation](installation.md) — Link Lemmings and initialize a project for VS Code
 - [First Session](first-session.md) — Get started with your first Squad conversation
 - [Client Compatibility Matrix](../scenarios/client-compatibility.md) — Full feature comparison across platforms
-- [CLI Reference](../reference/cli.md) — All Squad CLI commands
+- [CLI Reference](../reference/cli.md) — Lemmings CLI commands
 - [Squad in VS Code](../features/vscode.md) — VS Code-specific guidance
 - [SDK Reference](../reference/sdk.md) — Programmatic API

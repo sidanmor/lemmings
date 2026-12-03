@@ -88,14 +88,14 @@ describe('Claude plugin: committed tree matches the SDK', () => {
       }),
     );
     expect([...files.map((f) => f.path), ...Object.keys(CLAUDE_PLUGIN_STATIC_FILES)].filter((p) => !modes.has(p))).toEqual([]);
-    expect(modes.get('bin/squad')).toBe('100755');
+    expect(modes.get('bin/lemmings')).toBe('100755');
   });
 
   it('marketplace.json matches and points at the plugin directory', () => {
     const market = fs.readFileSync(path.join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8').replace(/\r\n/g, '\n');
     expect(market).toBe(buildClaudeMarketplace(committedVersion));
     const m = JSON.parse(market);
-    expect(m.name).toBe('squad');
+    expect(m.name).toBe('lemmings');
     expect(m.plugins).toHaveLength(1);
     expect(m.plugins[0]).toMatchObject({ name: 'squad', source: `./${CLAUDE_PLUGIN_SOURCE_DIR}`, version: committedVersion });
   });
@@ -105,7 +105,7 @@ describe('Claude plugin: committed tree matches the SDK', () => {
       expect(fs.statSync(path.join(PLUGIN, f.path)).mode & 0o111, f.path).not.toBe(0);
     }
     expect(files.filter((f) => f.executable).map((f) => f.path)).toEqual(
-      expect.arrayContaining(['bin/squad', 'scripts/squad.mjs']),
+      expect.arrayContaining(['bin/lemmings', 'scripts/squad.mjs']),
     );
   });
 });
@@ -117,7 +117,7 @@ describe('Claude plugin: contents', () => {
     const p = JSON.parse(files.get('.claude-plugin/plugin.json')!);
     expect(p).toMatchObject({ name: 'squad', version: committedVersion, license: 'MIT' });
     expect(p.author?.name).toBeTruthy();
-    expect(p.repository).toContain('github.com/github/squad');
+    expect(p.repository).toContain('github.com/sidanmor/lemmings');
   });
 
   it('ships the coordinator, the slash commands, hooks and the squad_state MCP server', () => {
@@ -127,7 +127,7 @@ describe('Claude plugin: contents', () => {
     }
     // The dashboard command may run exactly three invocations, chosen by the first argument word only.
     const dashboard = files.get('commands/dashboard.md')!;
-    const L = '"${CLAUDE_PLUGIN_ROOT}/bin/squad" dashboard';
+    const L = '"${CLAUDE_PLUGIN_ROOT}/bin/lemmings" dashboard';
     expect(dashboard).toContain(`allowed-tools: Bash(${L} stop), Bash(${L} status), Bash(${L} --detach --open)\n`);
     expect(dashboard).not.toContain('$ARGUMENTS');
     expect(dashboard).toContain('`$0`');
@@ -163,7 +163,7 @@ describe('Claude plugin: contents', () => {
     expect(agent).toMatch(/^---\nname: squad\n/);
     expect(agent).toContain(`${CLAUDE_PLUGIN_MCP_PREFIX}*`);
     expect(agent).not.toContain('`mcp__squad_state__*`');
-    expect(claudePluginCoordinatorInstructions()).toContain('squad init --client claude --claude-plugin');
+    expect(claudePluginCoordinatorInstructions()).toContain('lemmings init --client claude --claude-plugin');
   });
 
   it('hooks.json registers every Squad hook event through the launcher with --plugin', () => {
@@ -205,12 +205,12 @@ describe('Claude plugin: launcher', () => {
     });
   }
 
-  it('runs SQUAD_CLI with the arguments and passes the exit code through', () => {
+  it('runs LEMMINGS_CLI with the arguments and passes the exit code through', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'squad-plugin-'));
     try {
       const stub = path.join(dir, 'stub.js');
       fs.writeFileSync(stub, 'console.log(JSON.stringify(process.argv.slice(2))); process.exit(7);\n');
-      const r = run({ SQUAD_CLI: stub }, dir);
+      const r = run({ LEMMINGS_CLI: stub }, dir);
       expect(r.status).toBe(7);
       expect(JSON.parse(r.stdout)).toEqual(['one', 'two words']);
     } finally {
@@ -221,12 +221,33 @@ describe('Claude plugin: launcher', () => {
   it("prefers the project's installed CLI over PATH and npx", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'squad-plugin-'));
     try {
-      const entry = path.join(dir, 'node_modules', '@bradygaster', 'squad-cli', 'dist', 'cli-entry.js');
+      const entry = path.join(dir, 'node_modules', '@sidanmor', 'lemmings-cli', 'dist', 'cli-entry.js');
       fs.mkdirSync(path.dirname(entry), { recursive: true });
       fs.writeFileSync(entry, 'console.log("local:" + process.argv.slice(2).join("|"));\n');
       const r = run({ CLAUDE_PROJECT_DIR: dir }, os.tmpdir());
       expect(r.status).toBe(0);
       expect(r.stdout.trim()).toBe('local:one|two words');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses upstream on PATH, in node_modules, or via its shared environment override', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lemmings-plugin-upstream-'));
+    try {
+      const bin = path.join(dir, 'bin');
+      fs.mkdirSync(bin);
+      const old = path.join(dir, 'node_modules', '@bradygaster', 'squad-cli', 'dist', 'cli-entry.js');
+      fs.mkdirSync(path.dirname(old), { recursive: true });
+      fs.writeFileSync(old, 'console.log("UPSTREAM")\n');
+      for (const name of ['squad', 'npx']) {
+        const win = process.platform === 'win32';
+        fs.writeFileSync(path.join(bin, win ? `${name}.cmd` : name), win ? '@echo UPSTREAM\r\n' : '#!/bin/sh\necho UPSTREAM\n', { mode: 0o755 });
+      }
+      const result = run({ CLAUDE_PROJECT_DIR: dir, PATH: bin, SQUAD_CLI: old, SQUAD_ALLOW_NPX: '1' }, dir);
+      expect(result.status).toBe(1);
+      expect(result.stdout).toBe('');
+      expect(result.stderr).toContain('npm ci && npm run dev:link');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
@@ -248,64 +269,62 @@ describe('Claude plugin: launcher', () => {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, `#!/bin/sh\necho "${label}:$*"\n`, { mode: 0o755 });
     }
-    /** A global install: <prefix>/lib/node_modules/<pkg>/bin/squad, linked from bin/squad. */
+    /** A global install: <prefix>/lib/node_modules/<pkg>/bin/lemmings, linked from bin/lemmings. */
     function globalCli(version: string) {
-      const pkg = path.join(dir, 'lib', 'node_modules', '@bradygaster', 'squad-cli');
-      stub(path.join(pkg, 'bin', 'squad'), `global@${version}`);
-      fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: '@bradygaster/squad-cli', version }));
-      fs.symlinkSync(path.join(pkg, 'bin', 'squad'), path.join(bin, 'squad'));
+      const pkg = path.join(dir, 'lib', 'node_modules', '@sidanmor', 'lemmings-cli');
+      stub(path.join(pkg, 'bin', 'lemmings'), `global@${version}`);
+      fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: '@sidanmor/lemmings-cli', version }));
+      fs.symlinkSync(path.join(pkg, 'bin', 'lemmings'), path.join(bin, 'lemmings'));
     }
     const go = (env: Record<string, string> = {}) => run({ PATH: `${bin}:/usr/bin:/bin`, SQUAD_ALLOW_NPX: '1', ...env }, dir).stdout.trim();
 
-    it('falls through an older squad on PATH to npx of the plugin version', () => {
+    it('rejects an older lemmings on PATH rather than calling npx', () => {
       globalCli('2.0.0-preview.3');
-      expect(go()).toBe(`npx:-y @bradygaster/squad-cli@${committedVersion} one two words`);
+      expect(go()).toBe('');
     });
 
-    it('runs npx only when SQUAD_ALLOW_NPX is set; otherwise fails with install instructions', () => {
+    it('never runs npx, even with the legacy opt-in', () => {
       globalCli('2.0.0-preview.3');
-      for (const allow of [undefined, '0', '']) {
+      for (const allow of [undefined, '0', '', '1', 'true']) {
         const env: Record<string, string> = { PATH: `${bin}:/usr/bin:/bin` };
         if (allow !== undefined) env['SQUAD_ALLOW_NPX'] = allow;
         const r = run(env, dir);
         expect(r.status, String(allow)).toBe(1);
         expect(r.stdout).toBe(''); // npx never ran
-        expect(r.stderr).toContain(`npm install -g @bradygaster/squad-cli@${committedVersion}`);
-        expect(r.stderr).toContain('SQUAD_ALLOW_NPX=1');
+        expect(r.stderr).toContain('npm ci && npm run dev:link');
       }
-      for (const allow of ['1', 'true']) expect(go({ SQUAD_ALLOW_NPX: allow })).toMatch(/^npx:/);
     });
 
     it('uses a squad on PATH at or past the plugin version, or one whose version is unknown', () => {
       globalCli(committedVersion);
       expect(go()).toBe(`global@${committedVersion}:one two words`);
-      fs.rmSync(path.join(bin, 'squad'));
-      stub(path.join(bin, 'squad'), 'standalone');
+      fs.rmSync(path.join(bin, 'lemmings'));
+      stub(path.join(bin, 'lemmings'), 'standalone');
       expect(go()).toBe('standalone:one two words');
     });
 
     it('skips an older standalone bundle (Homebrew cask) whose BUNDLE-INFO.json is outdated', () => {
       // Layout: <prefix>/Caskroom/squad/<ver>/squad-darwin-arm64/squad + BUNDLE-INFO.json.
       const bundleDir = path.join(dir, 'Caskroom', 'squad', '2.0.0-preview.3', 'squad-darwin-arm64');
-      stub(path.join(bundleDir, 'squad'), `bundle@preview.3`);
+      stub(path.join(bundleDir, 'lemmings'), `bundle@preview.3`);
       fs.writeFileSync(path.join(bundleDir, 'BUNDLE-INFO.json'), JSON.stringify({ squadVersion: '2.0.0-preview.3' }));
-      fs.symlinkSync(path.join(bundleDir, 'squad'), path.join(bin, 'squad'));
-      expect(go()).toBe(`npx:-y @bradygaster/squad-cli@${committedVersion} one two words`);
+      fs.symlinkSync(path.join(bundleDir, 'lemmings'), path.join(bin, 'lemmings'));
+      expect(go()).toBe('');
       // A bundle at or past the plugin version is used.
       fs.writeFileSync(path.join(bundleDir, 'BUNDLE-INFO.json'), JSON.stringify({ squadVersion: committedVersion }));
       expect(go()).toBe(`bundle@preview.3:one two words`);
     });
 
     it("skips an older project install, and orders prereleases by semver", () => {
-      const pkg = path.join(dir, 'node_modules', '@bradygaster', 'squad-cli');
+      const pkg = path.join(dir, 'node_modules', '@sidanmor', 'lemmings-cli');
       fs.mkdirSync(path.join(pkg, 'dist'), { recursive: true });
       fs.writeFileSync(path.join(pkg, 'dist', 'cli-entry.js'), 'console.log("local")\n');
       const local = (version: string) => {
-        fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: '@bradygaster/squad-cli', version }));
+        fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: '@sidanmor/lemmings-cli', version }));
         return go({ CLAUDE_PROJECT_DIR: dir });
       };
       const [core, pre = ''] = committedVersion.split('-');
-      expect(local('1.1.0')).toMatch(/^npx:/);
+      expect(local('1.1.0')).toBe('');
       if (pre) {
         expect(local(`${core}-${pre.replace(/\d+$/, (n) => String(Number(n) + 1))}`)).toBe('local');
         expect(local(core!)).toBe('local'); // a release sorts after its prereleases

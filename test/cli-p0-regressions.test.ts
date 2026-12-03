@@ -49,7 +49,7 @@ describe('P0 Bug Regressions', { timeout: 30_000 }, () => {
       const exitCode = harness.getExitCode();
 
       expect(exitCode).toBe(0);
-      expect(output).toContain('squad');
+      expect(output).toContain('Usage: lemmings');
       expect(output).toMatch(/Usage|help/i);
     });
 
@@ -61,7 +61,7 @@ describe('P0 Bug Regressions', { timeout: 30_000 }, () => {
       const exitCode = harness.getExitCode();
 
       expect(exitCode).toBe(0);
-      expect(output).toContain('squad');
+      expect(output).toContain('Usage: lemmings');
       expect(output).toMatch(/Usage|help/i);
     });
 
@@ -84,7 +84,7 @@ describe('P0 Bug Regressions', { timeout: 30_000 }, () => {
       await harness.waitForExit(15000);
 
       const output = harness.captureFrame();
-      expect(output).toMatch(/squad help/i);
+      expect(output).toMatch(/lemmings help/i);
     });
 
     it('unknown command includes "squad doctor" hint', async () => {
@@ -92,7 +92,7 @@ describe('P0 Bug Regressions', { timeout: 30_000 }, () => {
       await harness.waitForExit(15000);
 
       const output = harness.captureFrame();
-      expect(output).toMatch(/squad doctor/i);
+      expect(output).toMatch(/lemmings doctor/i);
     });
   });
 });

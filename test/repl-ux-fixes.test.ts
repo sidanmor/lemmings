@@ -152,24 +152,24 @@ describe('#597 — Coordinator prompt guards against missing team', () => {
   beforeEach(() => { tmpRoot = makeTmpRoot(); });
   afterEach(() => { rmSync(tmpRoot, { recursive: true, force: true }); });
 
-  it('prompt includes "squad init" guidance when team.md is missing', async () => {
+  it('prompt includes "lemmings init" guidance when team.md is missing', async () => {
     const config: CoordinatorConfig = {
       teamRoot: tmpRoot,
       teamPath: join(tmpRoot, '.squad', 'team.md'),
     };
     const prompt = await buildCoordinatorPrompt(config);
-    expect(prompt).toContain('squad init');
+    expect(prompt).toContain('lemmings init');
   });
 
-  it('prompt includes "squad init" when routing.md is also missing', async () => {
+  it('prompt includes "lemmings init" when routing.md is also missing', async () => {
     const config: CoordinatorConfig = {
       teamRoot: tmpRoot,
       routingPath: join(tmpRoot, '.squad', 'routing.md'),
       teamPath: join(tmpRoot, '.squad', 'team.md'),
     };
     const prompt = await buildCoordinatorPrompt(config);
-    // Both missing — prompt should mention squad init for both
-    expect(prompt).toContain('squad init');
+    // Both missing — prompt should mention lemmings init for both
+    expect(prompt).toContain('lemmings init');
     // Team fallback text varies — may be "NO TEAM CONFIGURED" or "No team.md found"
     expect(prompt.includes('NO TEAM CONFIGURED') || prompt.includes('No team.md found')).toBe(true);
     expect(prompt).toContain('No routing.md found');
@@ -217,7 +217,7 @@ describe('#598 — Banner renders exactly once', () => {
     const { lastFrame } = render(
       h('ink-box', { flexDirection: 'column' },
         h('ink-box', { gap: 1 },
-          h(Text, { bold: true, color: 'cyan' }, '◆ SQUAD'),
+          h(Text, { bold: true, color: 'cyan' }, '◆ LEMMINGS'),
           h(Text, { dimColor: true }, `v${testVersion}`),
         ),
       ) as any,
@@ -228,17 +228,17 @@ describe('#598 — Banner renders exactly once', () => {
     expect(matches).toHaveLength(1);
   });
 
-  it('"◆ SQUAD" header appears exactly once', () => {
+  it('"◆ LEMMINGS" header appears exactly once', () => {
     const { lastFrame } = render(
       h('ink-box', { flexDirection: 'column' },
         h('ink-box', { gap: 1 },
-          h(Text, { bold: true, color: 'cyan' }, '◆ SQUAD'),
+          h(Text, { bold: true, color: 'cyan' }, '◆ LEMMINGS'),
           h(Text, { dimColor: true }, 'v0.1.0'),
         ),
       ) as any,
     );
     const frame = lastFrame() ?? '';
-    const matches = frame.match(/◆ SQUAD/g);
+    const matches = frame.match(/◆ LEMMINGS/g);
     expect(matches).toHaveLength(1);
   });
 });
@@ -265,7 +265,7 @@ describe('#599 — Coordinator label is "Squad" not "coordinator"', () => {
     );
     const frame = lastFrame() ?? '';
     // The message should display "Squad:" not "coordinator:"
-    expect(frame).toContain('Squad:');
+    expect(frame).toContain('Lemmings:');
     expect(frame).not.toContain('coordinator:');
   });
 
@@ -643,7 +643,7 @@ describe('#603 — Init prompt gates when no team', () => {
       registry: new SessionRegistry(),
     });
 
-    await expect(lifecycle.initialize()).rejects.toThrow(/squad init/i);
+    await expect(lifecycle.initialize()).rejects.toThrow(/lemmings init/i);
   });
 });
 
@@ -803,7 +803,7 @@ describe('Round 2 REPL UX fixes', () => {
 
     it('spacing elements always render regardless of terminal width', () => {
       // In both compact and non-compact, bannerReady always renders help text (line 299).
-      // The "◆ SQUAD" title and version always render (lines 273-274).
+      // The "◆ LEMMINGS" title and version always render (lines 273-274).
       const widths = [30, 40, 60, 80, 120, 200];
       for (const w of widths) {
         const compact = w <= 60;
@@ -851,7 +851,7 @@ describe('Round 2 REPL UX fixes', () => {
         }),
       );
       const frame = lastFrame() ?? '';
-      expect(frame).toContain('Squad:');
+      expect(frame).toContain('Lemmings:');
       expect(frame).not.toMatch(/\bcoordinator:/i);
     });
 
@@ -868,7 +868,7 @@ describe('Round 2 REPL UX fixes', () => {
         }),
       );
       const frame = lastFrame() ?? '';
-      expect(frame).toContain('Squad:');
+      expect(frame).toContain('Lemmings:');
       expect(frame).not.toMatch(/\bcoordinator:/i);
     });
 
@@ -885,7 +885,7 @@ describe('Round 2 REPL UX fixes', () => {
       );
       const frame = lastFrame() ?? '';
       expect(frame).toContain('Fenster:');
-      expect(frame).not.toContain('Squad:');
+      expect(frame).not.toContain('Lemmings:');
     });
   });
 
@@ -898,7 +898,7 @@ describe('Round 2 REPL UX fixes', () => {
     beforeEach(() => { tmpRoot = makeTmpRoot(); });
     afterEach(() => { rmSync(tmpRoot, { recursive: true, force: true }); });
 
-    it('empty roster shows actionable init guidance mentioning squad init', () => {
+    it('empty roster shows actionable init guidance mentioning lemmings init', () => {
       // App.tsx lines 294-296: when rosterAgents.length === 0, banner shows init guidance
       const rosterAgents: Array<{ name: string; role: string; emoji: string }> = [];
       const bannerReady = true;
@@ -906,19 +906,19 @@ describe('Round 2 REPL UX fixes', () => {
       const showInitGuidance = bannerReady && rosterAgents.length === 0;
       expect(showInitGuidance).toBe(true);
 
-      // The actual text mentions both 'squad init' and '/init'
-      const guidanceText = "  Exit and run 'squad init', or type /init to set up your team";
-      expect(guidanceText).toContain('squad init');
+      // The actual text mentions both 'lemmings init' and '/init'
+      const guidanceText = "  Exit and run 'lemmings init', or type /init to set up your team";
+      expect(guidanceText).toContain('lemmings init');
       expect(guidanceText).toContain('/init');
     });
 
-    it('coordinator prompt shows squad init guidance when team.md missing', async () => {
+    it('coordinator prompt shows lemmings init guidance when team.md missing', async () => {
       const config: CoordinatorConfig = {
         teamRoot: tmpRoot,
         teamPath: join(tmpRoot, '.squad', 'team.md'),
       };
       const prompt = await buildCoordinatorPrompt(config);
-      expect(prompt).toContain('squad init');
+      expect(prompt).toContain('lemmings init');
       expect(prompt).toContain('/init');
     });
 

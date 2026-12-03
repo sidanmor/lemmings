@@ -288,7 +288,7 @@ describe('getInstallInstructions', () => {
   it('returns cli-specific steps', () => {
     const steps = getInstallInstructions('cli');
     expect(steps.length).toBeGreaterThanOrEqual(2);
-    expect(steps.some((s) => s.command?.includes('npm install -g'))).toBe(true);
+    expect(steps.map((s) => s.command)).toEqual(['npm ci && npm run dev:link', 'lemmings init', 'lemmings']);
   });
 
   it('returns vscode-specific steps', () => {

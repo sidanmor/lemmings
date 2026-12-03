@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Blog hub', () => {
   test('search narrows the list, replaces the Latest row, and syncs to the URL', async ({ page }) => {
-    await page.goto('/squad/blog/');
+    await page.goto('blog/');
     await expect(page.locator('#latest-band')).toBeVisible();
 
     await page.locator('#post-search').fill('swe-bench');
@@ -17,7 +17,7 @@ test.describe('Blog hub', () => {
   });
 
   test('shows a helpful empty state with working recovery actions', async ({ page }) => {
-    await page.goto('/squad/blog/');
+    await page.goto('blog/');
     await page.locator('#post-search').fill('zzzzqx');
     await expect(page.locator('#empty-title')).toContainText('zzzzqx');
     await expect(page.locator('#post-grid .post-card:visible')).toHaveCount(0);
@@ -31,7 +31,7 @@ test.describe('Blog hub', () => {
   });
 
   test('category filters narrow results and unchecking restores them', async ({ page }) => {
-    await page.goto('/squad/blog/');
+    await page.goto('blog/');
     const total = await page.locator('#post-grid .post-card').count();
     await page.getByLabel('Release').check();
     const count = await page.locator('#post-grid .post-card:visible').count();
@@ -42,7 +42,7 @@ test.describe('Blog hub', () => {
   });
 
   test('pagination shows 12 per page, moves between pages, and respects page size', async ({ page }) => {
-    await page.goto('/squad/blog/');
+    await page.goto('blog/');
     const visible = page.locator('#post-grid .post-card:visible');
     await expect(visible).toHaveCount(12);
     const firstTitle = await visible.first().locator('.card-title').innerText();
@@ -61,7 +61,7 @@ test.describe('Blog hub', () => {
   });
 
   test('sort toggles order and "/" focuses search', async ({ page }) => {
-    await page.goto('/squad/blog/');
+    await page.goto('blog/');
     const firstTitle = () => page.locator('#post-grid .post-card:visible .card-title').first().innerText();
     const newest = await firstTitle();
     await page.locator('#post-sort').click();
@@ -74,9 +74,9 @@ test.describe('Blog hub', () => {
   });
 
   test('post page shows a single h1, breadcrumb back to the blog, and an active TOC entry', async ({ page }) => {
-    await page.goto('/squad/blog/004-v020-release/');
+    await page.goto('blog/004-v020-release/');
     await expect(page.locator('h1:visible')).toHaveCount(1);
-    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Squad Blog' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Lemmings Blog' })).toBeVisible();
     await expect(page.locator('.article-aside .toc [aria-current="true"]')).toHaveCount(1);
   });
 });

@@ -9,18 +9,18 @@
 # and the RFC in #1593).
 #
 # Usage:
-#   - uses: github/squad/.github/actions/squad-init@<sha>
+#   - uses: sidanmor/lemmings/.github/actions/squad-init@<sha>
 #     with:
 #       version: 'v0.11.0'          # default: latest release
 #       preset: 'default'           # default: default
 #       state-backend: 'local'      # default: local
-#       repository: 'github/squad'  # older pins default to the bradygaster/squad fork
+#       repository: 'sidanmor/lemmings'
 #
 # Every input is optional; the defaults match what the gh-aw shared component
 # runs today.
 
 name: 'Squad Init (npm-free)'
-description: 'Install Squad from a standalone release bundle and run squad init — no npm registry access required'
+description: 'Install the fork from a standalone release bundle and run lemmings init — no npm registry access required'
 
 inputs:
   version:
@@ -28,11 +28,11 @@ inputs:
     required: false
     default: 'latest'
   preset:
-    description: 'Preset passed to squad init'
+    description: 'Preset passed to lemmings init'
     required: false
     default: 'default'
   state-backend:
-    description: 'State backend passed to squad init: local, or a backend supported by your Squad version'
+    description: 'State backend passed to lemmings init: local, or a backend supported by your Squad version'
     required: false
     default: 'local'
   install-prefix:
@@ -42,19 +42,19 @@ inputs:
   repository:
     description: 'Repository to download release assets from. Point this at an internal mirror when github.com is unreachable.'
     required: false
-    default: 'github/squad'
+    default: 'sidanmor/lemmings'
   skip-init:
-    description: 'Install the CLI but do not run squad init'
+    description: 'Install the CLI but do not run lemmings init'
     required: false
     default: 'false'
   working-directory:
-    description: 'Directory to run squad init in'
+    description: 'Directory to run lemmings init in'
     required: false
     default: '.'
 
 outputs:
   squad-path:
-    description: 'Absolute path to the installed squad launcher'
+    description: 'Absolute path to the installed lemmings launcher'
     value: ${{ steps.install.outputs.squad-path }}
   version:
     description: 'Squad version that was installed'
@@ -125,9 +125,9 @@ runs:
         VERSION="${INPUT_VERSION}" PREFIX="${prefix}" REPO="${INPUT_REPO}" \
           sh "${installer}"
 
-        squad_bin="${prefix}/bin/squad"
+        squad_bin="${prefix}/bin/lemmings"
         if [ ! -x "${squad_bin}" ]; then
-          echo "::error::squad was not installed at ${squad_bin}"
+          echo "::error::lemmings was not installed at ${squad_bin}"
           exit 1
         fi
 
@@ -147,7 +147,7 @@ runs:
         "${SQUAD_BIN}" --version > /dev/null
         echo "Squad $("${SQUAD_BIN}" --version) installed and runnable without npm"
 
-    - name: Run squad init
+    - name: Run lemmings init
       if: inputs.skip-init != 'true'
       shell: bash
       working-directory: ${{ inputs.working-directory }}
@@ -168,7 +168,7 @@ runs:
       run: |
         set -euo pipefail
         if [ ! -f .squad/team.md ]; then
-          echo "::error::squad init completed but .squad/team.md is missing"
+          echo "::error::lemmings init completed but .squad/team.md is missing"
           exit 1
         fi
 

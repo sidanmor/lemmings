@@ -405,8 +405,8 @@ describe('squad upgrade --self: dry-run installs nothing, follows the installed 
     expect(exec).not.toHaveBeenCalled();
     expect(result.performed).toBe(false);
     expect(result.tag).toBe('insider');
-    expect(result.command).toBe('npm install -g @bradygaster/squad-cli@insider');
-    expect(logs.join('\n')).toContain('npm install -g @bradygaster/squad-cli@insider');
+    expect(result.command).toBe('npm install -g @sidanmor/lemmings-cli@insider');
+    expect(logs.join('\n')).toContain('npm install -g @sidanmor/lemmings-cli@insider');
     expect(logs.join('\n')).toMatch(/Nothing was installed/);
   });
 
@@ -417,7 +417,7 @@ describe('squad upgrade --self: dry-run installs nothing, follows the installed 
       resolveTagVersion: async (tag) => (tag === 'insider' ? '2.0.0-preview.2' : '1.1.0'),
     });
     expect(result.tag).toBe('insider');
-    expect(exec).toHaveBeenCalledWith('npm install -g @bradygaster/squad-cli@insider', { stdio: 'inherit' });
+    expect(exec).toHaveBeenCalledWith('npm install -g @sidanmor/lemmings-cli@insider', { stdio: 'inherit' });
     expect(exec).not.toHaveBeenCalledWith(expect.stringContaining('@latest'), expect.anything());
   });
 
@@ -426,7 +426,7 @@ describe('squad upgrade --self: dry-run installs nothing, follows the installed 
     const result = await selfUpgradeCli({ packageManager: 'pnpm', exec, currentVersion: '1.0.1', resolveTagVersion: async () => '1.1.0' });
     expect(result.tag).toBe('latest');
     expect(result.targetVersion).toBe('1.1.0');
-    expect(exec).toHaveBeenCalledWith('pnpm add -g @bradygaster/squad-cli@latest', { stdio: 'inherit' });
+    expect(exec).toHaveBeenCalledWith('pnpm add -g @sidanmor/lemmings-cli@latest', { stdio: 'inherit' });
   });
 
   it('refuses a downgrade (resolved target older than installed) and runs nothing', async () => {
@@ -458,13 +458,12 @@ describe('squad upgrade --self: dry-run installs nothing, follows the installed 
     expect(logs.join('\n')).toMatch(/Downgrading on --force/);
   });
 
-  it('an unreachable registry does not block the upgrade but is reported', async () => {
+  it('a missing fork channel produces local update instructions without running an installer', async () => {
     const exec = vi.fn();
-    const logs: string[] = [];
-    vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => { logs.push(a.map(String).join(' ')); });
-    const result = await selfUpgradeCli({ packageManager: 'yarn', exec, currentVersion: '1.1.0', resolveTagVersion: async () => null });
+    const result = await selfUpgradeCli({ dryRun: true, packageManager: 'yarn', exec, currentVersion: '1.1.0', resolveTagVersion: async () => null });
     expect(result.targetVersion).toBeNull();
-    expect(exec).toHaveBeenCalledTimes(1);
-    expect(logs.join('\n')).toMatch(/registry not reachable/);
+    expect(result.performed).toBe(false);
+    expect(result.command).toBe('npm ci && npm run dev:link');
+    expect(exec).not.toHaveBeenCalled();
   });
 });

@@ -1,8 +1,8 @@
 {
-  "name": "squad",
+  "name": "lemmings",
   "owner": {
-    "name": "Brady Gaster",
-    "url": "https://github.com/bradygaster"
+    "name": "sidanmor",
+    "url": "https://github.com/sidanmor"
   },
   "metadata": {
     "description": "The Squad plugin for Claude Code."
@@ -13,7 +13,7 @@
       "source": "./plugins/squad",
       "description": "Squad for Claude Code: a coordinator that routes work to a team of specialist subagents, with shared team state in the squad_state MCP server.",
       "version": "2.0.0",
-      "homepage": "https://github.com/github/squad",
+      "homepage": "https://github.com/sidanmor/lemmings",
       "license": "MIT"
     }
   ]

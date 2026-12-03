@@ -1,10 +1,10 @@
-# Contributing to Squad
+# Contributing to Lemmings
 
-Welcome to Squad development. This guide explains how to build, test, and contribute.
+This guide explains how to build, test, and contribute to [Lemmings](https://github.com/sidanmor/lemmings), a fork of Squad.
 
 ## Prerequisites
 
-- **Node.js** ≥20.0.0
+- **Node.js** ≥22.5.0 (≥22.12.0 for the docs site)
 - **npm** ≥10.0.0 (for workspace support)
 - **Git** with SSH agent (for package resolution)
 - **gh CLI** (for GitHub integration testing)
@@ -36,11 +36,11 @@ If your legitimate issue/comment is caught by spam detection, please contact a m
 
 ## Monorepo Structure
 
-Squad is an npm workspace monorepo with two packages:
+The CLI and SDK live in npm workspaces:
 
 ```
-squad/
-├── packages/squad-cli/       # CLI tool (@bradygaster/squad-cli)
+lemmings/
+├── packages/squad-cli/       # Fork CLI (@sidanmor/lemmings-cli)
 ├── packages/squad-sdk/       # Runtime SDK (@bradygaster/squad-sdk)
 ├── src/                      # Legacy CLI code (migrating to packages/)
 ├── dist/                     # Compiled output
@@ -62,19 +62,19 @@ Each package has independent versioning via changesets. A change to squad-sdk ma
 
 **Step 1: Fork the repo on GitHub**
 
-Go to https://github.com/github/squad and click "Fork" to create your own copy.
+Fork [sidanmor/lemmings](https://github.com/sidanmor/lemmings) into your GitHub account.
 
 **Step 2: Clone your fork**
 
 ```bash
-git clone git@github.com:{yourusername}/squad.git
-cd squad
+git clone git@github.com:YOUR-USERNAME/lemmings.git
+cd lemmings
 ```
 
 **Step 3: Add upstream remote**
 
 ```bash
-git remote add upstream git@github.com:github/squad.git
+git remote add upstream git@github.com:sidanmor/lemmings.git
 ```
 
 **Step 4: Fetch the dev branch**
@@ -86,10 +86,10 @@ git fetch upstream dev
 **Step 5: Install dependencies**
 
 ```bash
-npm install
+npm ci
 ```
 
-npm workspaces automatically links local packages. `@bradygaster/squad-cli` can import from `@bradygaster/squad-sdk` without publishing.
+npm links the local workspaces. `@sidanmor/lemmings-cli` uses the matching `@bradygaster/squad-sdk` without publishing either package.
 
 ### 2. Build
 
@@ -187,7 +187,7 @@ The Co-authored-by trailer is **required** for all commits (added by Copilot CLI
 
 1. Add a changeset: `npx changeset add` (required before PR — see Changesets section)
 2. Push your branch: `git push origin {yourusername}/217-readme-help-update`
-3. Create a PR **as a draft**: `gh pr create --draft --base dev --repo github/squad --head {yourusername}:your-branch`
+3. Create a PR **as a draft**: `gh pr create --draft --base dev --repo sidanmor/lemmings --head YOUR-USERNAME:your-branch`
 4. Link the issue: Add `Closes #217` to PR description
 5. Work on your changes until CI passes and you're satisfied
 6. **Mark as "Ready for review"** — this is the handoff signal to the core team (see below)
@@ -258,16 +258,16 @@ Keep every change as small and focused as the task requires. Incidental formatti
 
 This does not present as an error. A CRLF shebang survives Vite's shebang stripping as a bare `#`, the module fails to parse, and every vitest suite importing it reports **`no tests`** — a zero that reads as green (#1788).
 
-If `squad doctor` reports `working tree line endings — N ... still have CRLF on disk`, run:
+If `lemmings doctor` reports `working tree line endings — N ... still have CRLF on disk`, run:
 
 ```bash
 npm run fix:crlf
 ```
 
-Then confirm — `squad doctor` re-runs the same check the repair is scoped to:
+Then confirm — `lemmings doctor` re-runs the same check the repair is scoped to:
 
 ```bash
-squad doctor
+lemmings doctor
 ```
 
 To inspect the raw state, list every tracked path and its line endings:
@@ -289,29 +289,28 @@ Do **not** fix this with `git add --renormalize .`. That rewrites the index — 
 - **docs/proposals/** — Design docs for significant changes (required before code)
 - **.squad/agents/[name]/history.md** — Agent learnings and project context
 
-All docs in v1 are **internal only**. No public docs site until v2.
+For local docs development, see [the site build and preview instructions](docs/README.md).
 
 ## Local Development Versioning
 
 When developing Squad locally, set the package version to `{next-version}-preview` (e.g. `0.8.6-preview`) or a numbered iteration like `0.8.6-preview.N`. The `insider` dist-tag uses `X.Y.Z-insider.N` versions. All three patterns are accepted by the CI Prerelease Version Guard.
 
-This convention makes `squad version` show the preview tag locally, clearly indicating you're running unreleased source code, not the published npm package. The release agent will bump this to the final version at publish time, then immediately back to the next preview version for continued development.
+`lemmings --version` reports the version in the checkout. The version alone does not mean that a Lemmings npm package or standalone release is available.
 
-### Making the `squad` Command Use Your Local Build
+### Link the local CLI
 
-To make the `squad` CLI command globally available and pointing to your local development build:
+From the Lemmings checkout:
 
 ```bash
-npm run build -w packages/squad-sdk && npm run build -w packages/squad-cli
-npm link -w packages/squad-cli
+npm run dev:link
 ```
 
-After this, `squad version` will show `0.8.6-preview` (or the current preview version). When you make code changes and rebuild, the `squad` command automatically picks up the changes—no need to reinstall. To verify your local build is active, the version output should include the `-preview` tag.
+Keep the checkout in place. After rebuilding, `lemmings` automatically uses the updated code. A separate upstream `squad` command remains untouched.
 
-To revert back to the globally installed npm package version, run:
+To remove the link, run:
 
 ```bash
-npm unlink -w packages/squad-cli
+npm run dev:unlink
 ```
 
 ## Changesets: Independent Versioning
@@ -341,7 +340,7 @@ Create a file at `.changeset/your-change-name.md` with frontmatter specifying th
 
 ```markdown
 ---
-'@bradygaster/squad-cli': patch
+'@sidanmor/lemmings-cli': patch
 ---
 
 Fix help text rendering for the status command
@@ -354,7 +353,7 @@ The frontmatter lists each affected package and its semver bump type. The body i
 ```markdown
 ---
 "@bradygaster/squad-sdk": minor
-"@bradygaster/squad-cli": patch
+"@sidanmor/lemmings-cli": patch
 ---
 
 Add streaming support to agent orchestration. Update CLI to display stream progress.
@@ -370,19 +369,9 @@ If neither is present, the check fails. You can bypass it with the `skip-changel
 
 ### Release Workflow
 
-The team runs changesets on the `dev` branch (via GitHub Actions):
-
-```bash
-npx changeset publish
-```
-
-This:
-1. Bumps versions in `package.json`
-2. Generates `CHANGELOG.md` entries
-3. Publishes to npm
-4. Creates GitHub releases
-
-You don't need to manually version — changesets handle it.
+Contributors record release notes in changesets; no publication is needed to
+develop or use Lemmings. The fork CLI workspace is private. Upstream Squad's
+published packages and release channels are not fork installations.
 
 CI watches for drift: `scripts/check-changeset-drift.mjs` warns on PRs and fails on `dev` pushes when more than 25 fragments are pending or the oldest is over 30 days old — a signal that `changeset version` needs to run.
 
@@ -390,10 +379,10 @@ CI watches for drift: `scripts/check-changeset-drift.mjs` warns on PRs and fails
 
 - **main** — Stable, published releases. All merges include changesets.
 - **preview** — Staging branch for release candidates (promote: dev → preview → main).
-- **dev** — Integration branch on `github/squad`. **All PRs from forks must target this branch**, not `main`.
+- **dev** — Integration branch on `sidanmor/lemmings`. **Target this branch for Lemmings PRs**, not upstream `github/squad`.
 - **user/issue-slug** — Feature branches from users or agents.
 
-> **Note:** The `insider` npm tag (`@bradygaster/squad-cli@insider`) publishes from `dev` via manual workflow dispatch. There is no separate insider branch.
+> `@bradygaster/squad-cli@insider` is an upstream Squad package, not the Lemmings CLI.
 
 ## Continuous Integration
 
@@ -415,14 +404,14 @@ Changes to coordinator and agent templates (`.squad-templates/squad.agent.md`, `
 
 ```bash
 # 1. Build and link your branch
-npm run build && cd packages/squad-cli && npm link && cd ../..
+npm run dev:link
 
 # 2. Create a disposable test repo
 mkdir /tmp/sq-test && cd /tmp/sq-test
 git init && echo "# Test" > README.md && git add -A && git commit -m "init"
 
 # 3. Init a squad with your modified templates
-squad init
+lemmings init
 
 # 4. Run a session and verify behavior
 copilot -p "Picard, decide on a testing framework." 2>&1 | tee session.log

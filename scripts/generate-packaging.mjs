@@ -31,10 +31,10 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const DEFAULT_REPO = 'github/squad';
-const PACKAGE_IDENTIFIER = 'bradygaster.Squad';
-const HOMEPAGE = 'https://github.com/github/squad';
-const DOCS_URL = 'https://github.github.com/squad/';
+const DEFAULT_REPO = 'sidanmor/lemmings';
+const PACKAGE_IDENTIFIER = 'sidanmor.Lemmings';
+const HOMEPAGE = `https://github.com/${DEFAULT_REPO}`;
+const DOCS_URL = `${HOMEPAGE}/blob/HEAD/docs/src/content/docs/features/standalone-install.md`;
 
 /** Manifest schema version. Matches what winget-pkgs currently accepts. */
 const WINGET_SCHEMA = '1.12.0';
@@ -44,7 +44,7 @@ const WINGET_SCHEMA = '1.12.0';
  * and `.bat` are explicitly unsupported — so the Windows bundle must ship a
  * real executable and the manifest must point at it.
  */
-const WINDOWS_ENTRY = 'squad.exe';
+const WINDOWS_ENTRY = 'lemmings.exe';
 
 function parseArgs(argv) {
   const args = {
@@ -110,7 +110,7 @@ export function releaseChannel(tag) {
 
 export function homebrewToken(version) {
   const channel = releaseChannel(version);
-  return channel === 'stable' ? 'squad' : `squad-${channel}`;
+  return channel === 'stable' ? 'lemmings' : `lemmings-${channel}`;
 }
 
 export function wingetPackageIdentifier(version) {
@@ -172,8 +172,8 @@ export function renderHomebrewCask({ version, repo, checksums }) {
   const v = bareVersion(version);
   const channel = releaseChannel(version);
   const token = homebrewToken(version);
-  const armAsset = 'squad-darwin-arm64.tar.gz';
-  const intelAsset = 'squad-darwin-x64.tar.gz';
+  const armAsset = 'lemmings-darwin-arm64.tar.gz';
+  const intelAsset = 'lemmings-darwin-x64.tar.gz';
   const armSha = requireAsset(checksums, armAsset);
   const intelSha = requireAsset(checksums, intelAsset);
   const livecheck = channel === 'stable'
@@ -185,7 +185,7 @@ export function renderHomebrewCask({ version, repo, checksums }) {
 `
     : '';
   const channelLabel = channel === 'stable' ? '' : ` (${channel} channel)`;
-  const conflicts = ['squad', 'squad-preview', 'squad-insider']
+  const conflicts = ['lemmings', 'lemmings-preview', 'lemmings-insider']
     .filter((candidate) => candidate !== token)
     .map((candidate) => `    "${candidate}"`)
     .join(',\n');
@@ -197,8 +197,8 @@ export function renderHomebrewCask({ version, repo, checksums }) {
   sha256 arm:   "${armSha}",
          intel: "${intelSha}"
 
-  url "https://github.com/${repo}/releases/download/v#{version}/squad-darwin-#{arch}.tar.gz"
-  name "Squad"
+  url "https://github.com/${repo}/releases/download/v#{version}/lemmings-darwin-#{arch}.tar.gz"
+  name "Lemmings"
   desc "Programmable multi-agent runtime for GitHub Copilot${channelLabel}"
   homepage "${HOMEPAGE}"
 ${livecheck}
@@ -208,7 +208,7 @@ ${conflicts},
 
   depends_on macos: :big_sur
 
-  binary "squad-darwin-#{arch}/squad"
+  binary "lemmings-darwin-#{arch}/lemmings"
 
   caveats do
     <<~EOS
@@ -217,10 +217,6 @@ ${conflicts},
     EOS
   end
 
-  zap trash: [
-    "~/.squad",
-    "~/Library/Caches/squad",
-  ]
 end
 `;
 }
@@ -242,15 +238,15 @@ ManifestVersion: ${WINGET_SCHEMA}
  *
  * Modeled on GitHub.Copilot, which ships the same shape: a zip containing a
  * portable executable. `NestedInstallerFiles.RelativeFilePath` is relative to
- * the archive root, and our archives keep the bundle in a `squad-<target>/`
+ * the archive root, and our archives keep the bundle in a `lemmings-<target>/`
  * directory, so the path includes that prefix.
  */
 export function renderWingetInstaller({ version, repo, checksums, releaseDate }) {
   const v = bareVersion(version);
   const identifier = wingetPackageIdentifier(version);
   const targets = [
-    { arch: 'x64', asset: 'squad-win32-x64.zip', dir: 'squad-win32-x64' },
-    { arch: 'arm64', asset: 'squad-win32-arm64.zip', dir: 'squad-win32-arm64' },
+    { arch: 'x64', asset: 'lemmings-win32-x64.zip', dir: 'lemmings-win32-x64' },
+    { arch: 'arm64', asset: 'lemmings-win32-arm64.zip', dir: 'lemmings-win32-arm64' },
   ];
 
   const installers = targets.map(({ arch, asset, dir }) => {
@@ -261,7 +257,7 @@ export function renderWingetInstaller({ version, repo, checksums, releaseDate })
       `  InstallerSha256: ${sha}`,
       '  NestedInstallerFiles:',
       `  - RelativeFilePath: ${dir}\\${WINDOWS_ENTRY}`,
-      '    PortableCommandAlias: squad',
+      '    PortableCommandAlias: lemmings',
     ].join('\n');
   }).join('\n');
 
@@ -273,7 +269,7 @@ MinimumOSVersion: 10.0.17763.0
 InstallerType: zip
 NestedInstallerType: portable
 Commands:
-- squad
+- lemmings
 ${releaseDate ? `ReleaseDate: ${releaseDate}\n` : ''}Installers:
 ${installers}
 ManifestType: installer
@@ -290,16 +286,16 @@ export function renderWingetLocale({ version, repo }) {
 PackageIdentifier: ${identifier}
 PackageVersion: ${bareVersion(version)}
 PackageLocale: en-US
-Publisher: Brady Gaster
-PublisherUrl: https://github.com/bradygaster
+Publisher: sidanmor
+PublisherUrl: https://github.com/sidanmor
 PublisherSupportUrl: https://github.com/${repo}/issues
-PackageName: Squad${channelLabel}
+PackageName: Lemmings${channelLabel}
 PackageUrl: ${HOMEPAGE}
 License: MIT
 LicenseUrl: https://github.com/${repo}/blob/HEAD/LICENSE
 ShortDescription: Programmable multi-agent runtime for GitHub Copilot
-Description: Squad turns GitHub Copilot into a coordinated team of specialist agents. It routes work to the right agent, enforces reviewer gates, and keeps durable team state in your repository.
-Moniker: squad
+Description: Lemmings coordinates interchangeable AI agents around one objective. Agents share findings, compare approaches, and independently verify the result.
+Moniker: lemmings
 Tags:
 - agents
 - ai
@@ -350,7 +346,7 @@ function main() {
 Next steps:
   Homebrew — copy ${brewToken}.rb into the tap repo (Casks/${brewToken}.rb).
   winget   — copy the winget/ directory into
-             winget-pkgs/manifests/b/${wingetIdentifier.replaceAll('.', '/')}/${bareVersion(args.version)}/
+             winget-pkgs/manifests/s/${wingetIdentifier.replaceAll('.', '/')}/${bareVersion(args.version)}/
              then validate with: winget validate --manifest <dir>
 `);
 }

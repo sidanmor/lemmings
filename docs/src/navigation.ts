@@ -142,7 +142,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { title: 'Remote Q&A', slug: 'scenarios/remote-qa' },
       { title: 'Disaster Recovery', slug: 'scenarios/disaster-recovery' },
       { title: 'Client Compatibility', slug: 'scenarios/client-compatibility' },
-      { title: 'Using Squad Across Clients', slug: 'scenarios/using-squad-across-clients' },
+      { title: 'Using Lemmings Across Clients', slug: 'scenarios/using-squad-across-clients' },
       { title: 'Aspire Dashboard', slug: 'scenarios/aspire-dashboard' },
       { title: 'Keep My Squad', slug: 'scenarios/keep-my-squad' },
       { title: 'Troubleshooting', slug: 'scenarios/troubleshooting' },

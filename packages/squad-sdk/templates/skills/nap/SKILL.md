@@ -24,7 +24,7 @@ archiving stale decisions, and cleaning orphaned inbox files.
 
 ## Invocation
 
-- CLI: `squad nap` / `squad nap --deep` / `squad nap --dry-run`
+- CLI: `lemmings nap` / `lemmings nap --deep` / `lemmings nap --dry-run`
 - REPL: `/nap` / `/nap --dry-run` / `/nap --deep`
 
 ## Confidence

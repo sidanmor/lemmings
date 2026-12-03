@@ -1,7 +1,7 @@
 #!/bin/sh
-# Squad standalone installer.
+# Lemmings standalone installer.
 #
-#   curl -fsSL https://raw.githubusercontent.com/github/squad/dev/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/sidanmor/lemmings/dev/scripts/install.sh | sh
 #
 # Downloads a self-contained Squad bundle from GitHub Releases. The bundle
 # vendors its own Node.js runtime, so neither Node nor npm needs to be present.
@@ -10,13 +10,13 @@
 # Environment:
 #   VERSION   Squad version to install (default: latest release)
 #   PREFIX    Install prefix (default: /usr/local as root, else $HOME/.local)
-#   REPO      Source repository (default: github/squad)
+#   REPO      Source repository (default: sidanmor/lemmings)
 #
 # Mirrors the shape of GitHub Copilot CLI's installer so the two feel the same.
 
 set -eu
 
-REPO="${REPO:-github/squad}"
+REPO="${REPO:-sidanmor/lemmings}"
 VERSION="${VERSION:-latest}"
 
 if [ -z "${PREFIX:-}" ]; then
@@ -65,7 +65,7 @@ if [ "$VERSION" = "latest" ]; then
   [ -n "$VERSION" ] || err "Could not resolve the latest release tag for ${REPO}."
 fi
 
-asset="squad-${target}.tar.gz"
+asset="lemmings-${target}.tar.gz"
 url="https://github.com/${REPO}/releases/download/${VERSION}/${asset}"
 
 # -------------------------------------------------------------------- download
@@ -106,21 +106,22 @@ fi
 info "Checksum verified"
 
 # --------------------------------------------------------------------- install
-libdir="${PREFIX}/lib/squad"
+libdir="${PREFIX}/lib/lemmings"
 bindir="${PREFIX}/bin"
 
 info "Installing to ${libdir}"
+tar -xzf "$tmp/$asset" -C "$tmp"
+# The archive contains a single lemmings-<target>/ directory.
+[ -f "$tmp/lemmings-${target}/lemmings" ] || err "Archive does not contain the lemmings launcher."
 mkdir -p "$libdir" "$bindir"
 rm -rf "${libdir:?}/"*
-tar -xzf "$tmp/$asset" -C "$tmp"
-# The archive contains a single squad-<target>/ directory.
-cp -R "$tmp/squad-${target}/." "$libdir/"
-chmod +x "$libdir/squad"
+cp -R "$tmp/lemmings-${target}/." "$libdir/"
+chmod +x "$libdir/lemmings"
 [ -f "$libdir/runtime/bin/node" ] && chmod +x "$libdir/runtime/bin/node"
 
-ln -sf "$libdir/squad" "$bindir/squad"
+ln -sf "$libdir/lemmings" "$bindir/lemmings"
 
-printf '\033[32m✓\033[0m Squad %s installed to %s\n' "$VERSION" "$bindir/squad"
+printf '\033[32m✓\033[0m Lemmings %s installed to %s\n' "$VERSION" "$bindir/lemmings"
 
 case ":${PATH}:" in
   *":${bindir}:"*) ;;

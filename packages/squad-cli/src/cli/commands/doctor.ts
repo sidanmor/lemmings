@@ -1,5 +1,5 @@
 /**
- * squad doctor — setup validation diagnostic command.
+ * lemmings doctor — setup validation diagnostic command.
  *
  * Inspects the .squad/ directory (or hub layout) and reports
  * the health of every expected file / convention. Always exits 0
@@ -218,7 +218,7 @@ function formatKeyList(keys: string[]): string {
 }
 
 /**
- * Before #2107, a `squad link` project (teamRoot = the team repo) made the
+ * Before #2107, a `lemmings link` project (teamRoot = the team repo) made the
  * state MCP server write team state to `<teamRoot>/<key>` instead of
  * `<teamRoot>/.squad/<key>`. Squad no longer reads those files. Report every
  * state-tool path (MUTABLE_STATE_PATHS) found there, split into files to move
@@ -316,7 +316,7 @@ function checkCastingRegistry(squadDir: string): DoctorCheck {
         status: 'fail',
         message:
           `detected legacy casting schema ${legacySchema} from a Squad 0.9.x coordinator. `
-          + 'Run `squad upgrade --force` to map persistent names through the existing agent folders, '
+          + 'Run `lemmings upgrade --force` to map persistent names through the existing agent folders, '
           + 'preserve byte-exact originals, and create the managed durable pair.',
       };
     }
@@ -426,8 +426,8 @@ function checkRateLimitStatus(squadDir: string): DoctorCheck | undefined {
     name: 'rate limit status',
     status: stale ? 'pass' : 'warn',
     message: stale
-      ? `Last rate limit${ageStr}${modelStr} — appears resolved. Run \`squad economy on\` to reduce future risk.`
-      : `Rate limit detected${ageStr}${modelStr}${retryStr}. Run \`squad economy on\` to switch to cheaper models.`,
+      ? `Last rate limit${ageStr}${modelStr} — appears resolved. Run \`lemmings economy on\` to reduce future risk.`
+      : `Rate limit detected${ageStr}${modelStr}${retryStr}. Run \`lemmings economy on\` to switch to cheaper models.`,
   };
 }
 
@@ -587,7 +587,7 @@ function checkSquadAgentMd(cwd: string): DoctorCheck {
     return {
       name: '.github/agents/squad.agent.md',
       status: 'fail',
-      message: "file not found — run 'squad upgrade' to restore it",
+      message: "file not found — run 'lemmings upgrade' to restore it",
     };
   }
   try {
@@ -596,14 +596,14 @@ function checkSquadAgentMd(cwd: string): DoctorCheck {
       return {
         name: '.github/agents/squad.agent.md',
         status: 'warn',
-        message: "file is empty — run 'squad upgrade' to restore it",
+        message: "file is empty — run 'lemmings upgrade' to restore it",
       };
     }
   } catch {
     return {
       name: '.github/agents/squad.agent.md',
       status: 'warn',
-      message: "file is empty — run 'squad upgrade' to restore it",
+      message: "file is empty — run 'lemmings upgrade' to restore it",
     };
   }
   return {
@@ -647,7 +647,7 @@ export async function checkSquadStateBridge(cwd: string): Promise<DoctorCheck> {
         const name = 'squad_state bridge';
         const expectedVersion = getPackageVersion();
         const configured = resolveConfiguredSquadStateMcp(cwd);
-        const fix = "Run 'squad upgrade --force' to rewrite the bridge declaration.";
+        const fix = "Run 'lemmings upgrade --force' to rewrite the bridge declaration.";
         if (!configured) {
           return {
             name,
@@ -709,7 +709,7 @@ export async function checkSquadStateBridge(cwd: string): Promise<DoctorCheck> {
             return {
               name,
               status: 'fail',
-              message: `registry mirror cannot resolve the configured dist-tag. Pin @bradygaster/squad-cli@${expectedVersion} exactly, or ${fix.toLowerCase()}`,
+              message: `registry mirror cannot resolve the configured dist-tag. Rebuild the fork checkout with its SDK and ${fix.toLowerCase()}`,
             };
           }
           return {
@@ -761,7 +761,7 @@ export function checkPortableSquadLaunch(cwd: string): DoctorCheck | undefined {
   const name = 'portable squad_state launch';
   const launches = committedSquadLaunches(cwd);
   if (launches.length === 0) return undefined;
-  const fix = "Run 'squad upgrade' to switch to the repository launcher (.squad/squad.mjs), then commit the result.";
+  const fix = "Run 'lemmings upgrade' to switch to the repository launcher (.squad/squad.mjs), then commit the result.";
   // A committed file may come from any OS: recognise Windows and POSIX absolute paths everywhere.
   const isAbs = (p: string) => path.posix.isAbsolute(p) || path.win32.isAbsolute(p);
   const absolute = launches.filter(l => isAbs(l.command) || l.args.some(a => /cli-entry\.js$/.test(a) && isAbs(a)));
@@ -862,15 +862,15 @@ export function checkGitSyncHooks(cwd: string, squadDir: string): DoctorCheck | 
       name: 'git sync hooks installed',
       status: 'fail',
       message:
-        `Missing squad sync hooks for '${stateBackend}' backend: ${missingHooks.join(', ')}. ` +
-        `Run 'squad install-hooks' to install them.`,
+        `Missing lemmings sync hooks for '${stateBackend}' backend: ${missingHooks.join(', ')}. ` +
+        `Run 'lemmings install-hooks' to install them.`,
     };
   }
 
   return {
     name: 'git sync hooks installed',
     status: 'pass',
-    message: `squad sync hooks present for '${stateBackend}' backend`,
+    message: `lemmings sync hooks present for '${stateBackend}' backend`,
   };
 }
 
@@ -955,7 +955,7 @@ export function checkWorktreeEol(cwd: string): DoctorCheck | undefined {
         `${stale.length} of ${pinned} LF-pinned file(s) still have CRLF on disk (${sample}${more}). ` +
         `A .gitattributes eol=lf rule does not rewrite files that were already checked out, so pulling the ` +
         `fix does not repair an existing checkout. A CRLF shebang makes a vitest suite silently load zero ` +
-        `tests. Run '${CRLF_FIX_COMMAND}' to repair, then re-run 'squad doctor' to confirm. To inspect ` +
+        `tests. Run '${CRLF_FIX_COMMAND}' to repair, then re-run 'lemmings doctor' to confirm. To inspect ` +
         `the raw state: 'git ls-files --eol' — every entry whose attr includes eol=lf should read w/lf ` +
         `(the pin is not limited to *.mjs, and neither is this check).`,
     };
@@ -1023,7 +1023,7 @@ function findHistoryArchivePointers(squadDir: string): { pointers: HistoryArchiv
 /**
  * Verify that every referenced archive exists and is tracked by Git. A worktree
  * blob that differs from the staged blob is reported as a warning because
- * `squad nap` may append to a valid archive before the user stages it.
+ * `lemmings nap` may append to a valid archive before the user stages it.
  */
 export function checkHistoryArchiveIntegrity(
   stateDir: string,
@@ -1179,7 +1179,7 @@ export function checkUpstreams(squadDir: string): DoctorCheck | undefined {
   if (resolution.diagnostics.length === 0) {
     return { name: 'upstream inheritance', status: 'pass', message: summary };
   }
-  // `unavailable` is the normal state of a fresh clone before `squad upstream sync`; `stale` is read
+  // `unavailable` is the normal state of a fresh clone before `lemmings upstream sync`; `stale` is read
   // anyway. Only declarations that can never resolve as written (missing/invalid/cycle/depth) fail.
   const hard = resolution.upstreams.some(u => u.status === 'missing' || u.status === 'invalid' || u.status === 'cycle' || u.status === 'depth-exceeded');
   return {
@@ -1219,7 +1219,7 @@ export async function runDoctor(cwd?: string): Promise<DoctorCheck[]> {
   // 5–9 standard files (only if .squad/ exists)
   if (isDirectory(squadDir)) {
     // Resolve effective state dir for externalized files and remote team
-    // roots — mirrors the dual-root resolver used by `squad cast`/`squad status`
+    // roots — mirrors the dual-root resolver used by `lemmings cast`/`lemmings status`
     // so linked (remote-mode) projects are validated against the team root's
     // .squad/ instead of the local stub that only holds config.json (#2056).
     const { stateDir, backendConfigDir } = effectiveSquadDir(resolvedCwd);
@@ -1232,7 +1232,7 @@ export async function runDoctor(cwd?: string): Promise<DoctorCheck[]> {
     const rateLimitCheck = checkRateLimitStatus(squadDir);
     if (rateLimitCheck) checks.push(rateLimitCheck);
 
-    // Upstream inheritance: declarations are project-local (`squad upstream add` writes them
+    // Upstream inheritance: declarations are project-local (`lemmings upstream add` writes them
     // beside config.json and `squad externalize` keeps them in the working tree), so read
     // the local .squad/, not the externalized/remote state dir. Never fetches.
     const upstreamCheck = checkUpstreams(squadDir);

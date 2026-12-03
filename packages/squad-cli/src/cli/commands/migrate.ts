@@ -296,7 +296,7 @@ function generateSquadConfig(
   lines.push(" * Squad Configuration");
   lines.push(" *");
   lines.push(" * Migrated from .squad/ markdown to SDK-first builder syntax.");
-  lines.push(" * Run `squad build` to regenerate .squad/*.md from this file.");
+  lines.push(" * Run `lemmings build` to regenerate .squad/*.md from this file.");
   lines.push(" */");
   lines.push("export default defineSquad({");
   lines.push("  version: '1.0.0',");
@@ -399,7 +399,7 @@ export async function runMigrate(cwd: string, options: MigrateOptions): Promise<
     console.log(`\n${BOLD}Squad Migrate${RESET} — .ai-team/ → .squad/\n`);
     await migrateDirectory(cwd);
     
-    console.log(`\n${dim('Next:')} Run ${BOLD}squad migrate --to sdk${RESET} to convert to SDK-First mode.`);
+    console.log(`\n${dim('Next:')} Run ${BOLD}lemmings migrate --to sdk${RESET} to convert to SDK-First mode.`);
     return;
   }
   
@@ -448,7 +448,7 @@ export async function runMigrate(cwd: string, options: MigrateOptions): Promise<
       fatalNoSquad();
     }
     if (mode === 'legacy') {
-      fatal('Found .ai-team/ directory. Run `squad migrate --from ai-team` first.');
+      fatal('Found .ai-team/ directory. Run `lemmings migrate --from ai-team` first.');
     }
     if (mode === 'sdk') {
       fatal('Already in SDK-First mode (squad.config.ts exists)');
@@ -494,7 +494,7 @@ export async function runMigrate(cwd: string, options: MigrateOptions): Promise<
     console.log();
     console.log(`Next steps:`);
     console.log(`  1. Review ${dim('squad.config.ts')}`);
-    console.log(`  2. Run ${BOLD}squad build${RESET} to verify it regenerates .squad/ correctly`);
+    console.log(`  2. Run ${BOLD}lemmings build${RESET} to verify it regenerates .squad/ correctly`);
     console.log(`  3. Commit both the config and updated .squad/ files`);
     console.log();
     
@@ -509,21 +509,21 @@ export async function runMigrate(cwd: string, options: MigrateOptions): Promise<
   } else if (mode === 'legacy') {
     console.log(`Current mode: ${BOLD}.ai-team/${RESET} (legacy)`);
     console.log();
-    console.log('Suggested: Run `squad migrate --from ai-team` to upgrade to .squad/');
+    console.log('Suggested: Run `lemmings migrate --from ai-team` to upgrade to .squad/');
   } else if (mode === 'markdown') {
     console.log(`Current mode: ${BOLD}markdown-only${RESET}`);
     console.log();
     console.log('Your .squad/ directory is the source of truth.');
     console.log();
     console.log('To convert to SDK-First mode, run:');
-    console.log(`  ${BOLD}squad migrate --to sdk${RESET}`);
+    console.log(`  ${BOLD}lemmings migrate --to sdk${RESET}`);
   } else if (mode === 'sdk') {
     console.log(`Current mode: ${BOLD}SDK-First${RESET}`);
     console.log();
     console.log('Your squad.config.ts is the source of truth.');
     console.log();
     console.log('To convert back to markdown-only, run:');
-    console.log(`  ${BOLD}squad migrate --to markdown${RESET}`);
+    console.log(`  ${BOLD}lemmings migrate --to markdown${RESET}`);
   }
   
   console.log();

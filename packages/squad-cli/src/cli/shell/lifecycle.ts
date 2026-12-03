@@ -70,7 +70,7 @@ export class ShellLifecycle {
     if (!await storage.exists(localSquadDir) || !await storage.isDirectory(localSquadDir)) {
       this.state.status = 'error';
       const err = new Error(
-        `No team found. Run \`squad init\` to create one.`
+        `No team found. Run \`lemmings init\` to create one.`
       );
       debugLog('initialize: .squad/ directory not found at', localSquadDir);
       throw err;
@@ -85,7 +85,7 @@ export class ShellLifecycle {
     if (teamContent === undefined) {
       this.state.status = 'error';
       const err = new Error(
-        `No team manifest found. The .squad/ directory exists but has no team.md. Run \`squad init\` to fix.`
+        `No team manifest found. The .squad/ directory exists but has no team.md. Run \`lemmings init\` to fix.`
       );
       debugLog('initialize: team.md not found at', teamPath);
       throw err;
@@ -96,7 +96,7 @@ export class ShellLifecycle {
     if (this.discoveredAgents.length === 0) {
       const initPromptPath = path.join(localSquadDir, '.init-prompt');
       if (!await storage.exists(initPromptPath)) {
-        console.warn('⚠ No agents found in team.md. Run `squad init "describe your project"` to cast a team.');
+        console.warn('⚠ No agents found in team.md. Run `lemmings init "describe your project"` to cast a team.');
       }
       // Auto-cast message is shown inside the Ink UI (index.ts handleInitCast)
     }

@@ -135,8 +135,8 @@ ${SQUAD_HOOK_MARKER}
 if [ -z "$SQUAD_SYNC_ACTIVE" ]; then
   export SQUAD_SYNC_ACTIVE=1
   # If the squad CLI is on PATH, ask it to flush any pending state.
-  if command -v squad >/dev/null 2>&1; then
-    squad sync --quiet 2>/dev/null || true
+  if command -v lemmings >/dev/null 2>&1; then
+    lemmings sync --quiet 2>/dev/null || true
   fi
   unset SQUAD_SYNC_ACTIVE
 fi
@@ -233,7 +233,7 @@ export function installGitHooks(cwd: string, options: InstallHooksOptions = {}):
   } catch { /* proceed anyway */ }
 
   if (backend === 'local' || backend === 'external' || backend === 'external-stub' || backend === null) {
-    console.log(`${DIM}squad install-hooks: backend is '${backend || 'local'}' — hooks not needed (state syncs with normal git operations).${RESET}`);
+    console.log(`${DIM}lemmings install-hooks: backend is '${backend || 'local'}' — hooks not needed (state syncs with normal git operations).${RESET}`);
     return;
   }
 

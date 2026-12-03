@@ -310,9 +310,9 @@ export async function runStateMcp(startDir = process.cwd(), options: StateMcpOpt
 
 export function printStateMcpHelp(): void {
   stderr.write([
-    'squad state-mcp — MCP bridge for Squad runtime state tools',
+    'lemmings state-mcp — MCP bridge for Squad runtime state tools',
     '',
-    'Usage: squad state-mcp [--experimental-backend]',
+    'Usage: lemmings state-mcp [--experimental-backend]',
     '',
     'This command is intended to be launched by your MCP host from the',
     'squad_state entry Squad writes to the repo-root .mcp.json (--client',

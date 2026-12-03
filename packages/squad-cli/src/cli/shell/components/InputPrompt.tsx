@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { Box, Text, useInput } from 'ink';
 import { isNoColor, useTerminalWidth } from '../terminal.js';
 import { createCompleter } from '../autocomplete.js';
@@ -41,31 +41,19 @@ export const InputPrompt: React.FC<InputPromptProps> = ({
   const [bufferDisplay, setBufferDisplay] = useState('');
   const bufferRef = useRef('');
   const wasDisabledRef = useRef(disabled);
-  const pendingInputRef = useRef<string[]>([]);
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pasteBufferRef = useRef('');
   const valueRef = useRef('');
 
-  // When transitioning from disabled → enabled, restore buffered input
-  useEffect(() => {
+  // Restore buffered input before the ready prompt is displayed. A passive effect
+  // can otherwise erase the first new keystrokes or cancel their pending submit.
+  useLayoutEffect(() => {
     if (wasDisabledRef.current && !disabled) {
-      // Clear any pending paste timer from before disable
-      if (pasteTimerRef.current) {
-        clearTimeout(pasteTimerRef.current);
-        pasteTimerRef.current = null;
-      }
-      // Drain pending input queue first (fast typing during transition)
-      const pending = pendingInputRef.current.join('');
-      pendingInputRef.current = [];
-      
-      const combined = bufferRef.current + pending;
-      if (combined) {
-        valueRef.current = combined;
-        setValue(combined);
+      if (bufferRef.current) {
+        valueRef.current = bufferRef.current;
+        setValue(bufferRef.current);
         bufferRef.current = '';
         setBufferDisplay('');
-      } else {
-        valueRef.current = '';
       }
     }
     wasDisabledRef.current = disabled;
@@ -101,7 +89,6 @@ export const InputPrompt: React.FC<InputPromptProps> = ({
         const cmd = bufferRef.current.trim();
         bufferRef.current = '';
         setBufferDisplay('');
-        pendingInputRef.current = [];
         onSubmit(cmd);
         return;
       }
@@ -118,17 +105,9 @@ export const InputPrompt: React.FC<InputPromptProps> = ({
         return;
       }
       if (input) {
-        // Queue input to catch race during disabled→enabled transition
-        pendingInputRef.current.push(input);
         bufferRef.current += input;
         setBufferDisplay(bufferRef.current);
       }
-      return;
-    }
-    
-    // Race guard: if we just re-enabled but haven't drained queue yet, queue this too
-    if (wasDisabledRef.current && pendingInputRef.current.length > 0) {
-      pendingInputRef.current.push(input || '');
       return;
     }
     
@@ -223,13 +202,13 @@ export const InputPrompt: React.FC<InputPromptProps> = ({
         <Box>
           {noColor ? (
             <>
-              <Text bold>{narrow ? 'sq ' : '◆ squad '}</Text>
+              <Text bold>{narrow ? 'lm ' : '◆ lemmings '}</Text>
               <Text>[working...]</Text>
               {bufferDisplay ? <Text> {bufferDisplay}</Text> : null}
             </>
           ) : (
             <>
-              <Text color="cyan" bold>{narrow ? 'sq ' : '◆ squad '}</Text>
+              <Text color="cyan" bold>{narrow ? 'lm ' : '◆ lemmings '}</Text>
               <Text color="cyan">{SPINNER_FRAMES[spinFrame]}</Text>
               <Text color="cyan" bold>{'> '}</Text>
               {bufferDisplay ? <Text dimColor>{bufferDisplay}</Text> : null}
@@ -244,7 +223,7 @@ export const InputPrompt: React.FC<InputPromptProps> = ({
   return (
     <Box flexDirection="column">
       <Box>
-        <Text color={noColor ? undefined : 'cyan'} bold>{narrow ? 'sq> ' : '◆ squad> '}</Text>
+        <Text color={noColor ? undefined : 'cyan'} bold>{narrow ? 'lm> ' : '◆ lemmings> '}</Text>
         <Text>{value}</Text>
         <Text color={noColor ? undefined : 'cyan'} bold>▌</Text>
       </Box>

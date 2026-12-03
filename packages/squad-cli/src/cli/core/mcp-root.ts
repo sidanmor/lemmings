@@ -357,10 +357,12 @@ function isSquadManagedHashedEntry(entry: McpServerEntry): boolean {
   if (entry.command === 'npx') {
     return args.some(arg => /^@bradygaster\/squad-cli(?:@.+)?$/.test(arg));
   }
-  if (entry.command === process.execPath || path.basename(entry.command ?? '').toLowerCase() === 'node') {
-    return args.some(arg => /(?:^|[\\/])@bradygaster[\\/]squad-cli[\\/]dist[\\/]cli-entry\.js$/i.test(arg));
+  if (entry.command === process.execPath || /^node(?:\.exe)?$/i.test(path.win32.basename(entry.command ?? ''))) {
+    return args.some(arg => /(?:^|[\\/])@bradygaster[\\/]squad-cli[\\/]dist[\\/]cli-entry\.js$/i.test(arg)) ||
+      (args.length === 2 && /(?:^|[\\/])@sidanmor[\\/](?:isquad|lemmings)-cli[\\/]dist[\\/]cli-entry\.js$/i.test(args[0]!));
   }
-  return /(?:^|[\\/])squad(?:\.exe|\.cmd|\.ps1)?$/i.test(entry.command ?? '');
+  return /(?:^|[\\/])squad(?:\.exe|\.cmd|\.ps1)?$/i.test(entry.command ?? '') ||
+    (args.length === 1 && /^(?:isquad|lemmings)(?:\.exe|\.cmd|\.ps1)?$/i.test(path.win32.basename(entry.command ?? '')));
 }
 
 /** Simple deterministic 8-char hex hash for path-based keys. */

@@ -11,9 +11,7 @@
  *  5. `squad upgrade --client claude` on an existing Claude install with user content in the shared
  *     files changes only Squad-managed content, and removing Claude restores the user's bytes.
  *
- * The squad_state MCP launch spec is pinned to the exact-version `npx` form for this suite: the real
- * resolver writes machine-specific paths (node binary, checkout location) once the CLI is built, which
- * would make the snapshot depend on where and whether the checkout was built.
+ * The repository launcher keeps machine-specific paths out of the committed MCP spec.
  *
  * Byte-exact rollback of pre-existing user files for every host through `installClients` is also
  * covered in test/clients.test.ts ("Reviewer gate ... byte-exact rollback across all 7 hosts").
@@ -24,22 +22,14 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { runInit } from '../packages/squad-cli/src/cli/core/init.js';
 import { runUpgrade } from '../packages/squad-cli/src/cli/core/upgrade.js';
+import { checkSquadStateBridge } from '../packages/squad-cli/src/cli/commands/doctor.js';
 import { uninstallClients } from '../packages/squad-sdk/src/client/adapters/index.js';
-
-// Deterministic launch spec: the pinned exact-version fallback, never a local binary or checkout path.
-vi.mock('../packages/squad-cli/src/cli/core/mcp-spec.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../packages/squad-cli/src/cli/core/mcp-spec.js')>();
-  return {
-    ...actual,
-    resolveSquadStateMcpSpec: (cliVersion: string) =>
-      actual.resolveSquadStateMcpSpec(cliVersion, { standaloneCheck: () => null, localEntryCheck: () => null }),
-  };
-});
 
 const CLI_VERSION: string = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '../packages/squad-cli/package.json'), 'utf8'),
@@ -114,8 +104,38 @@ afterEach(() => {
 });
 
 describe('host projection regression guards (#2438)', () => {
+  it('initializes a swarm and keeps its actual state bridge on the fork with upstream first on PATH', async () => {
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    const bin = path.join(root, 'upstream-bin');
+    const marker = path.join(root, 'upstream-was-run');
+    const original = process.env.PATH;
+    fs.mkdirSync(bin);
+    const win = process.platform === 'win32';
+    fs.writeFileSync(path.join(bin, win ? 'squad.cmd' : 'squad'), win
+      ? '@echo upstream>upstream-was-run\r\n@exit /b 99\r\n'
+      : '#!/bin/sh\necho upstream > upstream-was-run\nexit 99\n', { mode: 0o755 });
+    process.env.PATH = [bin, original].join(path.delimiter);
+    try {
+      await runInit(root, { prompt: 'Build a pantry', includeWorkflows: false, includeVscodeDefault: false });
+      await runUpgrade(root);
+      expect(fs.readFileSync(path.join(root, '.squad', 'team.md'), 'utf8')).toContain('<!-- squad:super-agent-swarm:v1 -->');
+      expect(fs.readFileSync(path.join(root, '.squad', '.init-prompt'), 'utf8')).toContain('Build a pantry');
+      const check = await checkSquadStateBridge(root);
+      expect(check.status, check.message).toBe('pass');
+      expect(fs.existsSync(marker)).toBe(false);
+    } finally {
+      if (original === undefined) delete process.env.PATH; else process.env.PATH = original;
+    }
+  }, 60_000);
   it('guard 1: the Copilot projection is byte-identical to the snapshot', async () => {
     await steadyStateCopilotRepo();
+    const agent = fs.readFileSync(path.join(root, '.github', 'agents', 'squad.agent.md'), 'utf8');
+    expect(agent).toContain('`lemmings init`');
+    expect(agent).not.toMatch(/`squad (?:init|upgrade)\b/);
+    const bridge = JSON.parse(fs.readFileSync(path.join(root, '.mcp.json'), 'utf8')).mcpServers.squad_state;
+    expect(bridge.command).toBe('node');
+    expect(bridge.args).toContain('.squad/squad.mjs');
+    expect(JSON.stringify(bridge)).not.toContain('npx');
     const projection = hashTree({ excludeSquadDir: true, normalizeVersion: true });
     expect(Object.keys(projection)).toContain('.github/agents/squad.agent.md');
     for (const p of CLAUDE_PATHS) expect(fs.existsSync(path.join(root, p)), p).toBe(false);

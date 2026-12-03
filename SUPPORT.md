@@ -2,12 +2,8 @@
 
 ## How to file issues and get help
 
-This project uses GitHub Issues to track bugs and feature requests. Please search the existing issues before filing new issues to avoid duplicates. For new issues, file your bug or feature request as a new issue.
+For Lemmings bugs, questions, or feature requests, search the [fork's issues](https://github.com/sidanmor/lemmings/issues) before opening a new one. Include your CLI version, operating system, and steps to reproduce the problem.
 
-For help or questions about using Squad, please use [GitHub Discussions](https://github.com/github/squad/discussions) on this repository.
+## Upstream Squad
 
-**Squad** is under active development and maintained by GitHub staff and the community. We will do our best to respond to support, feature requests, and community questions in a timely manner.
-
-## GitHub Support Policy
-
-Support for this project is limited to the resources listed above.
+If you are using the upstream `squad` executable rather than `lemmings`, see the [Squad support guide](https://github.com/github/squad/blob/dev/SUPPORT.md) instead.

@@ -37,15 +37,15 @@ describe('resolveSquadStateMcpSpec: deterministic exact fallback', () => {
     _resetNpmRegistryCache();
   });
 
-  it('pins the supplied version and never substitutes a dist-tag', async () => {
+  it('never downloads a CLI when the fork entry is unavailable', async () => {
     const spec = await resolveSquadStateMcpSpec('0.0.0', {
       standaloneCheck: () => null,
       localEntryCheck: () => null,
     });
     expect(spec).toEqual({
-      command: 'npx',
-      args: ['-y', '@bradygaster/squad-cli@0.0.0', 'state-mcp'],
-      source: 'pinned',
+      command: 'lemmings',
+      args: ['state-mcp'],
+      source: 'path',
     });
   });
 });

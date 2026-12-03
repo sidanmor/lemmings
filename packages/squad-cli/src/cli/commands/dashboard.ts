@@ -21,7 +21,7 @@ import {
 } from '../dashboard/sources.js';
 import { startDashboardServer, DASHBOARD_HOST, type DashboardMeta } from '../dashboard/server.js';
 
-export const DASHBOARD_USAGE = `Usage: squad dashboard [start|stop|status] [options]
+export const DASHBOARD_USAGE = `Usage: lemmings dashboard [start|stop|status] [options]
 
   start (default)     Serve the dashboard for this directory, or show the running one
   stop                Stop this directory's dashboard
@@ -360,7 +360,7 @@ async function startDetached(root: string, o: Options, argv: string[]): Promise<
     }
     if (child.exitCode !== null && !readState(root)) break;
   }
-  console.error('The dashboard did not start. Run `squad dashboard` without --detach to see why.');
+  console.error('The dashboard did not start. Run `lemmings dashboard` without --detach to see why.');
   return 1;
 }
 

@@ -1,61 +1,44 @@
-# Squad (AI 开发小队)
+# Lemmings（AI 开发小队）
 
 [English](README.md) | [中文](README.zh.md)
 
-**为任何项目打造的 AI 智能体团队。** 一行命令，拥有一个随代码同步成长的开发团队。
-
-[![平台](https://img.shields.io/badge/platform-GitHub%20Copilot-blue)](#what-is-squad)
+**由人主导的 AI 智能体团队。** Lemmings 是 [Squad](https://github.com/github/squad) 的分支。
 
 重大变更会记录在 [CHANGELOG.md](CHANGELOG.md) 中。
 
 ---
 
-## 什么是 Squad?
+## 什么是 Lemmings？
 
-Squad 通过 GitHub Copilot 为你提供一支 AI 开发团队。只需描述你正在构建的内容，即可获得一支由专家组成的小队 —— 前端、后端、测试、组长 —— 它们以文件形式存在于你的仓库中。它们能够跨会话持久存在，学习你的代码库，共享决策，并且用得越多就越聪明。
-
-Squad 是面向人类的生产力工具，而不是工程师、审阅者或决策者的替代品。人们仍需对优先级、审批和最终变更负责；Squad 帮助实现协调、重复性工作和并行执行。
-
-这不仅仅是一个"戴着不同帽子"的聊天机器人。团队中的每个成员都在独立的上下文中运行，只读取属于自己的知识库，并将学到的内容写回。
+给 Lemmings 一个目标，新团队中的 **Super Agents** 会自行分工、比较方案，并在给出答案前相互核验。你无需先挑选专家，也不用确认角色名单。优先级、审批和最终变更仍由你决定。
 
 ---
 
 ## 快速开始
 
-### 1. 创建项目
+### 1. 安装 Lemmings
+
+先安装 Git 和 Node.js 22.5 或更高版本，再克隆本分支并链接 CLI：
 
 ```bash
-mkdir my-project && cd my-project
-git init
+git clone https://github.com/sidanmor/lemmings.git
+cd lemmings
+npm ci
+npm run dev:link
+lemmings --version
 ```
 
-**✓ 验证：** 运行 `git status` — 你应该看到 "No commits yet"。
+保留源码目录，链接后的命令依赖它。`lemmings` 不会替换上游的 `squad`，也不需要安装上游的 npm 包。
 
-### 2. 安装 Squad
+### 2. 初始化你的项目
 
-根据你的平台选择一种安装方式：
-
-| 安装方式 | 命令 |
-|----------|------|
-| npm（所有平台，需要 Node.js 22.5+） | `npm install -g @bradygaster/squad-cli` |
-| Homebrew（macOS） | `brew install --cask bradygaster/squad/squad` |
-| WinGet（Windows） | `winget install --id bradygaster.Squad --exact` |
-| 安装脚本（macOS/Linux，无需 npm） | 查看[独立安装指南](https://github.github.com/squad/docs/features/standalone-install/) |
-
-预览版和 Insider 版也可通过 Homebrew 的 `squad-preview`、
-`squad-insider` cask，或 WinGet 的 `bradygaster.Squad.Preview`、
-`bradygaster.Squad.Insider` 软件包安装。
-
-你也可以从 [GitHub Releases](https://github.com/github/squad/releases/latest)
-直接下载 macOS、Linux 或 Windows 压缩包。
+切换到**你要开发的 Git 仓库**（不是刚克隆的 Lemmings 源码目录），再运行：
 
 ```bash
-squad init
+lemmings init
 ```
 
-所有方式安装的都是同一个 CLI。独立安装包自带 Node.js，无需安装
-Node.js，也无需访问 npm registry。完整要求和平台说明请参阅
-[安装指南](https://github.github.com/squad/docs/get-started/installation/)。
+默认客户端是 GitHub Copilot。其他客户端可用 `lemmings init --client <名称>`；详见[客户端指南](docs/src/content/docs/scenarios/using-squad-across-clients.md)。
 
 **✓ 验证：** 检查项目中是否创建了 `.squad/team.md`。
 
@@ -70,98 +53,78 @@ gh auth login
 ### 4. 打开 Copilot 开始工作
 
 ```
-copilot --agent squad --yolo
+copilot --agent squad
 ```
-
-> **为什么使用 `--yolo`？** Squad 在典型会话中会进行大量工具调用。不使用该选项，Copilot 会提示你逐一批准每一个调用。
 
 **在 VS Code 中**，打开 Copilot Chat 并选择 **Squad** 智能体。
 
 然后输入：
 
 ```
-I'm starting a new project. Set up the team.
-Here's what I'm building: a recipe sharing app with React and Node.
+给食谱应用添加按食材搜索的功能。保留现有 API，
+并验证没有任何食材匹配时不会返回这份食谱。
 ```
 
-**✓ 验证：** Squad 会返回团队成员建议。输入 `yes` 确认 —— 它们就准备好开工了。
-
-Squad 会提议一个团队 — 每个成员的名字都来自一个持久化的主题演员表（Casting）。你只需说 **yes**，它们就绪。
+也可以在项目目录运行 `lemmings`，把同一个目标交给交互式终端中的团队。已有专家团队会保留原来的成员；若要新建有固定角色的团队，请使用 `lemmings init --roles`。
 
 ---
 
 ## 升级
 
-升级 Squad 需要两步操作。
+升级 Lemmings 需要两步操作。
 
 **第一步：更新 CLI 二进制文件**
 
-使用与你安装时相同的渠道：
-
-| 安装方式 | 更新命令 |
-|----------|----------|
-| npm | `npm install -g @bradygaster/squad-cli@latest` |
-| Homebrew | `brew upgrade --cask squad` |
-| WinGet | `winget upgrade --id bradygaster.Squad --exact` |
-| 安装脚本 | 重新运行[安装脚本](https://github.github.com/squad/docs/features/standalone-install/#macos-and-linux) |
-| 直接下载 | 从 [GitHub Releases](https://github.com/github/squad/releases/latest) 下载新版本 |
+如果使用上面的源码安装方式，请更新本分支的源码并重新运行 `npm ci` 和 `npm run dev:link`。
 
 **第二步：更新项目中 Squad 管理的文件**
 
 ```bash
-squad upgrade
+lemmings upgrade
 ```
 
-`squad upgrade` 会将 `squad.agent.md`、模板和 GitHub 工作流更新到最新版本。它绝不会触动你的 `.squad/` 团队状态——你的智能体、决策和历史记录始终保持不变。
+`lemmings upgrade` 会更新 `squad.agent.md`、模板和 GitHub 工作流，并保留 `.squad/` 团队状态。Copilot 中的智能体仍叫 `squad`。
 
 使用 `--force` 可以强制重新应用更新，即使当前安装的版本已经是最新版本。
 
 ---
 
-## 所有命令 (15 条指令)
+## 常用命令
 
 | 命令 | 功能描述 |
 |---------|-------------|
-| `squad init` | **初始化** — 在当前目录初始化 Squad（幂等操作 — 可安全运行多次）；别名：`hire`；使用 `--mode remote <path>` 开启双根模式 |
-| `squad upgrade` | 将 Squad 管理的文件更新至最新版；绝不会触动你的团队状态；使用 `--migrate-directory` 将 `.ai-team/` 重命名为 `.squad/` |
-| `squad status` | 显示当前活跃的小队及其原因 |
-| `squad triage` | 监控 issue 并自动分发给团队（别名：`watch`、`loop`）；使用 `--interval <minutes>` 设置轮询频率（默认 10 分钟） |
-| `squad copilot` | 添加/移除 Copilot 编码智能体 (@copilot)；使用 `--off` 移除，`--auto-assign` 启用自动分配 |
-| `squad doctor` | 检查环境配置并诊断问题（别名：`heartbeat`） |
-| `squad link <team-repo-path>` | 连接到远程团队仓库 |
-| `squad shell` | **已弃用** — 显式启动交互式 shell。请改用 `copilot --agent squad`。 |
-| `squad export` | 将小队导出为可移植的 JSON 快照 |
-| `squad import <file>` | 从导出文件导入小队 |
-| `squad plugin marketplace add\|remove\|list\|browse` | 管理插件市场 |
-| `squad upstream add\|remove\|list\|sync` | 管理上游 Squad 源 |
-| `squad nap` | 上下文清理 — 压缩、剪枝、归档；使用 `--deep` 进行深度压缩，`--dry-run` 预览更改 |
-| `squad aspire` | 打开 Aspire 仪表盘进行可观测性监控 |
-| `squad scrub-emails [directory]` | 从 Squad 状态文件中移除电子邮件地址（默认目录：`.squad/`） |
+| `lemmings init` | **初始化** — 在当前目录初始化 Squad（幂等操作 — 可安全运行多次）；别名：`hire`；使用 `--mode remote <path>` 开启双根模式 |
+| `lemmings upgrade` | 将 Squad 管理的文件更新至最新版；绝不会触动你的团队状态；使用 `--migrate-directory` 将 `.ai-team/` 重命名为 `.squad/` |
+| `lemmings status` | 显示当前活跃的小队及其原因 |
+| `lemmings triage` | 监控 issue 并自动分发给团队（别名：`watch`、`loop`）；使用 `--interval <minutes>` 设置轮询频率（默认 10 分钟） |
+| `lemmings copilot` | 添加/移除 Copilot 编码智能体 (@copilot)；使用 `--off` 移除，`--auto-assign` 启用自动分配 |
+| `lemmings doctor` | 检查环境配置并诊断问题（别名：`heartbeat`） |
+| `lemmings link <team-repo-path>` | 连接到远程团队仓库 |
+| `lemmings` | 启动本分支的交互式终端；也可用 `copilot --agent squad` 进入 Copilot 原生会话。 |
+| `lemmings export` | 将小队导出为可移植的 JSON 快照 |
+| `lemmings import <file>` | 从导出文件导入小队 |
+| `lemmings plugin marketplace add\|remove\|list\|browse` | 管理插件市场 |
+| `lemmings upstream add\|remove\|list\|sync` | 管理上游 Squad 源 |
+| `lemmings nap` | 上下文清理 — 压缩、剪枝、归档；使用 `--deep` 进行深度压缩，`--dry-run` 预览更改 |
+| `lemmings aspire` | 打开 Aspire 仪表盘进行可观测性监控 |
+| `lemmings scrub-emails [directory]` | 从 Squad 状态文件中移除电子邮件地址（默认目录：`.squad/`） |
 
 ---
 
 ## 交互式 Shell
 
-> ⚠️ **已弃用：** 交互式 shell（`squad` 无参数）已弃用。为了获得最佳的 Squad 体验，请改用 [GitHub Copilot CLI](https://docs.github.com/en/copilot/github-copilot-in-the-cli)。
->
-> ```bash
-> copilot --agent squad
-> ```
->
-> 详见[选择您的界面](docs/src/content/docs/get-started/choose-your-interface.md)了解当前选项。
-
-厌倦了每次都输入 `squad` 加命令？进入交互式 shell。
+在项目目录运行 `lemmings` 即可启动交互式终端。有关 CLI 和 Copilot 原生会话的区别，详见[选择使用界面](docs/src/content/docs/get-started/choose-your-interface.md)。
 
 ### 进入 Shell
 
 ```bash
-squad
+lemmings
 ```
 
-不带参数，只需 `squad`。你会看到提示符：
+不带参数，只需 `lemmings`。你会看到提示符：
 
 ```
-squad >
+◆ lemmings>
 ```
 
 你现在已连接到团队。与它们交流。
@@ -184,12 +147,11 @@ squad >
 
 ### 与智能体交流
 
-使用 `@智能体名称` (不区分大小写) 或使用自然语言并加逗号：
+默认团队只需一个目标。对于已有的固定角色团队，也可以用 `@智能体名称` 指定成员：
 
 ```
-squad > @Keaton, 分析这个项目的架构
-squad > McManus, 为我们的新特性写一篇博客
-squad > 构建登录页
+◆ lemmings> 构建登录页，并检查无效密码的提示。
+◆ lemmings> /status
 ```
 
 协调员（Coordinator）会将消息路由给合适的智能体。多个智能体可以并行工作 —— 你会实时看到进展。
@@ -212,7 +174,7 @@ squad > 构建登录页
 
 ## 智能体并行工作 — 你可以随时查看
 
-Squad 不按人类的时间表工作。当你分配任务时，协调员会同时启动所有可以有效开始的智能体。
+默认团队按目标自行分工；下例展示已有的固定角色团队或使用 `lemmings init --roles` 创建的团队如何分配任务。
 
 ```
 你: "团队，构建登录页"
@@ -267,7 +229,7 @@ Squad 不按人类的时间表工作。当你分配任务时，协调员会同�
 
 > ⚠️ **实验性功能。** SDK 优先模式正在积极开发中，存在已知 bug。生产环境团队请使用 markdown 优先模式（默认）。
 
-更喜欢 TypeScript？你可以用代码而不是 markdown 定义团队。创建一个带有构建器函数的 `squad.config.ts`，运行 `squad build`，`.squad/` 文件就会自动生成。
+更喜欢 TypeScript？你可以用代码而不是 markdown 定义团队。创建一个带有构建器函数的 `squad.config.ts`，运行 `lemmings build`，`.squad/` 文件就会自动生成。
 
 ```typescript
 // squad.config.ts
@@ -282,15 +244,15 @@ export default defineSquad({
 });
 ```
 
-运行 `squad build` 生成所有 markdown 文件。完整文档请参阅 [SDK 优先模式指南](docs/src/content/docs/sdk-first-mode.md)。
+运行 `lemmings build` 生成所有 markdown 文件。完整文档请参阅 [SDK 优先模式指南](docs/src/content/docs/sdk-first-mode.md)。
 
 ---
 
 ## Monorepo 开发
 
-Squad 是一个包含两个包的 monorepo：
+本仓库使用 npm 工作区，其中包括：
 - **`@bradygaster/squad-sdk`** — 核心运行时和可编程智能体编排库
-- **`@bradygaster/squad-cli`** — 依赖 SDK 的命令行界面
+- **`@sidanmor/lemmings-cli`** — 本分支的命令行界面，依赖同一源码版本的 SDK
 
 ### 构建
 
@@ -337,7 +299,7 @@ npx changeset add
 npm run changeset:check
 ```
 
-Changesets 在 `main` 分支上解析；发布按包独立进行。
+Changeset 用于记录变更，不代表本分支已发布 npm 包。请从源码安装 Lemmings CLI。
 
 ---
 

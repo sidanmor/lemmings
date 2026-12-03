@@ -3,7 +3,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const DEEP = '/squad/docs/scenarios/ci-cd-integration/';
+const DEEP = 'docs/scenarios/ci-cd-integration/';
 
 test.describe('Docs sidebar', () => {
   test('starts collapsed except for the section holding the current page', async ({ page }) => {
@@ -16,7 +16,7 @@ test.describe('Docs sidebar', () => {
   });
 
   test('deep links scroll the current page into view in the sidebar', async ({ page }) => {
-    await page.goto('/squad/docs/reference/glossary/');
+    await page.goto('docs/reference/glossary/');
     await expect(page.locator('#sidebar [aria-current="page"]')).toBeInViewport();
     const inside = await page.evaluate(() => {
       const s = document.getElementById('sidebar').getBoundingClientRect();
@@ -27,7 +27,7 @@ test.describe('Docs sidebar', () => {
   });
 
   test('navigating via the sidebar re-centers the new current page and collapses the old section', async ({ page }) => {
-    await page.goto('/squad/docs/get-started/five-minute-start/');
+    await page.goto('docs/get-started/five-minute-start/');
     await page.getByRole('button', { name: 'Scenarios' }).click();
     await page.locator('#sidebar a[href$="/docs/scenarios/ci-cd-integration/"]').click();
     await page.waitForURL(/ci-cd-integration/);

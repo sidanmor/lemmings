@@ -18,7 +18,7 @@ function builtPages(dir) {
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       if (e.isDirectory()) walk(path.join(d, e.name));
-      else if (e.name === 'index.html') out.push('/squad/' + path.relative(DIST, d).replaceAll('\\', '/') + '/');
+      else if (e.name === 'index.html') out.push(path.relative(DIST, d).replaceAll('\\', '/') + '/');
     }
   };
   walk(root);
@@ -49,7 +49,7 @@ for (const mode of ['light', 'dark']) {
     });
 
     test('interactive states have no violations', async ({ page }) => {
-      await page.goto('/squad/blog/');
+      await page.goto('blog/');
       await page.keyboard.press('Control+k');
       await page.keyboard.type('skills');
       await expect(page.locator('#search-results a.search-result').first()).toBeVisible({ timeout: 10_000 });
@@ -61,7 +61,7 @@ for (const mode of ['light', 'dark']) {
       expect(await violations(page)).toEqual([]);
       await page.keyboard.press('Escape');
 
-      await page.goto('/squad/blog/?q=zzzzqx');
+      await page.goto('blog/?q=zzzzqx');
       await expect(page.locator('#post-empty')).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });
@@ -71,7 +71,7 @@ for (const mode of ['light', 'dark']) {
 test.describe('axe sweep (mobile)', () => {
   test.use({ viewport: { width: 390, height: 800 }, reducedMotion: 'reduce' });
 
-  for (const url of ['/squad/', '/squad/blog/', '/squad/docs/reference/cli/']) {
+  for (const url of ['./', 'blog/', 'docs/reference/cli/']) {
     test(`${url} has no violations`, async ({ page }) => {
       await page.goto(url);
       expect(await violations(page)).toEqual([]);
@@ -79,7 +79,7 @@ test.describe('axe sweep (mobile)', () => {
   }
 
   test('open docs drawer has no violations', async ({ page }) => {
-    await page.goto('/squad/docs/reference/cli/');
+    await page.goto('docs/reference/cli/');
     await page.locator('#mobile-nav-toggle').click();
     await expect(page.locator('#sidebar')).toBeVisible();
     expect(await violations(page)).toEqual([]);

@@ -53,7 +53,7 @@ describe('Speed: --help is scannable', { timeout: 30_000 }, () => {
     await harness.waitForExit(15000);
     const output = harness.captureFrame();
     const first5 = output.split('\n').slice(0, 5).join('\n');
-    expect(first5).toMatch(/squad/i);
+    expect(first5).toMatch(/lemmings/i);
     expect(first5).toMatch(/type|route|agent/i);
   });
 
@@ -213,7 +213,7 @@ describe('Speed: error states are actionable', { timeout: 30_000 }, () => {
     await harness.waitForExit(15000);
     const output = harness.captureFrame();
     expect(output).toMatch(/unknown command/i);
-    expect(output).toMatch(/squad help|squad doctor/i);
+    expect(output).toMatch(/lemmings help|lemmings doctor/i);
   });
 
   it('error output completes in under 10 seconds', async () => {

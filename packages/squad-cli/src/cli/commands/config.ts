@@ -255,15 +255,15 @@ export async function runConfig(cwd: string, subArgs: string[]): Promise<void> {
   }
 
   // No subcommand or unknown — show usage
-  console.log(`\n${BOLD}squad config${RESET} — manage squad configuration\n`);
-  console.log(`  ${BOLD}squad config model${RESET}                          — show current model config`);
-  console.log(`  ${BOLD}squad config model <model>${RESET}                  — set default model`);
-  console.log(`  ${BOLD}squad config model <model> --agent <name>${RESET}   — pin model to agent`);
-  console.log(`  ${BOLD}squad config model --clear${RESET}                  — clear default model`);
-  console.log(`  ${BOLD}squad config model --clear --agent <name>${RESET}   — clear agent override\n`);
-  console.log(`  ${BOLD}squad config context-tier${RESET}                    — show current context-tier config`);
-  console.log(`  ${BOLD}squad config context-tier <tier>${RESET}             — set default context tier`);
-  console.log(`  ${BOLD}squad config context-tier <tier> --agent <name>${RESET} — pin context tier to agent`);
-  console.log(`  ${BOLD}squad config context-tier --clear${RESET}            — clear default context tier`);
-  console.log(`  ${BOLD}squad config context-tier --clear --agent <name>${RESET} — clear agent override\n`);
+  console.log(`\n${BOLD}lemmings config${RESET} — manage squad configuration\n`);
+  console.log(`  ${BOLD}lemmings config model${RESET}                          — show current model config`);
+  console.log(`  ${BOLD}lemmings config model <model>${RESET}                  — set default model`);
+  console.log(`  ${BOLD}lemmings config model <model> --agent <name>${RESET}   — pin model to agent`);
+  console.log(`  ${BOLD}lemmings config model --clear${RESET}                  — clear default model`);
+  console.log(`  ${BOLD}lemmings config model --clear --agent <name>${RESET}   — clear agent override\n`);
+  console.log(`  ${BOLD}lemmings config context-tier${RESET}                    — show current context-tier config`);
+  console.log(`  ${BOLD}lemmings config context-tier <tier>${RESET}             — set default context tier`);
+  console.log(`  ${BOLD}lemmings config context-tier <tier> --agent <name>${RESET} — pin context tier to agent`);
+  console.log(`  ${BOLD}lemmings config context-tier --clear${RESET}            — clear default context tier`);
+  console.log(`  ${BOLD}lemmings config context-tier --clear --agent <name>${RESET} — clear agent override\n`);
 }

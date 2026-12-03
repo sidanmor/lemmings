@@ -321,7 +321,7 @@ describe('Install Migration', () => {
   it('should generate steps for npx-github to npm-global', () => {
     const plan = migrateInstallPath('npx-github', 'npm-global');
     expect(plan.steps.length).toBeGreaterThan(0);
-    expect(plan.steps.some(s => s.command?.includes('npm install -g'))).toBe(true);
+    expect(plan.steps.some(s => s.command === 'npm ci && npm run dev:link')).toBe(true);
   });
 
   it('should generate steps for npm-global to npm-local', () => {
@@ -331,7 +331,7 @@ describe('Install Migration', () => {
 
   it('should generate steps for npm-local to npm-global', () => {
     const plan = migrateInstallPath('npm-local', 'npm-global');
-    expect(plan.steps.some(s => s.command?.includes('npm install -g'))).toBe(true);
+    expect(plan.steps.some(s => s.command === 'npm ci && npm run dev:link')).toBe(true);
   });
 });
 
@@ -340,7 +340,7 @@ describe('Migration Instructions', () => {
     const md = generateMigrationInstructions('npx-github', 'npm-global');
     expect(md).toContain('# Migrate from');
     expect(md).toContain('```bash');
-    expect(md).toContain('npm install -g');
+    expect(md).toContain('npm ci && npm run dev:link');
   });
 
   it('should handle same method gracefully', () => {

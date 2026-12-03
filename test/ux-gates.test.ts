@@ -41,9 +41,9 @@ describe('UX Gates', () => {
     
     const output = harness.captureFrame();
     
-    expect(output).toMatch(/squad help/i);
+    expect(output).toMatch(/lemmings help/i);
     expect(output).toMatch(/Unknown command/i);
-    expect(output).toMatch(/squad doctor/i);
+    expect(output).toMatch(/lemmings doctor/i);
   });
 
   it('Version output is bare semver (no prefix)', async () => {
@@ -80,7 +80,7 @@ describe('UX Gates', () => {
     
     const output = harness.captureFrame();
     
-    expect(output).toMatch(/Squad Status/i);
+    expect(output).toMatch(/Lemmings Status/i);
     expect(output).toMatch(/Active squad:/i);
   });
 

@@ -36,9 +36,9 @@ describe('Claude coordinator slimming', () => {
   it('carries the casting commands inline, so a coordinator that skips the skill still uses the CLI', () => {
     // Seen live: the model ignored "load the skill", hand-wrote charters and fought Claude Code's
     // write protection on .claude/agents/ instead of running squad cast and squad client sync.
-    expect(claude).toContain('squad cast --name <Name> --role "<Role>"');
+    expect(claude).toContain('lemmings cast --name <Name> --role "<Role>"');
     expect(claude).toContain('node .squad/squad.mjs cast');
-    expect(claude).toContain('squad client sync');
+    expect(claude).toContain('lemmings client sync');
     expect(claude).toMatch(/NEVER write or edit files under `\.claude\/` yourself/);
     // Other hosts keep the full item; the inline summary is Claude-only.
     expect(buildCoordinatorInstructions('kiro')).not.toContain('NEVER write or edit files under `.claude/` yourself');

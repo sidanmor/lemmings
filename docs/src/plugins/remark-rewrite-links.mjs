@@ -1,18 +1,17 @@
 import { visit } from 'unist-util-visit';
+import { BASE, REPO_URL } from '../../../scripts/docs-site-location.mjs';
 
 /**
  * Remark plugin that rewrites relative .md links to Astro route paths.
  *
  * In content collection markdown files, internal links look like:
- *   ../reference/sdk.md       → /squad/docs/reference/sdk/
- *   first-session.md          → /squad/docs/get-started/first-session/
- *   ../features/memory.md#api → /squad/docs/features/memory/#api
+ *   ../reference/sdk.md       → /lemmings/docs/reference/sdk/
+ *   first-session.md          → /lemmings/docs/get-started/first-session/
+ *   ../features/memory.md#api → /lemmings/docs/features/memory/#api
  *
  * Links to deleted sections (cli/, sdk/) are remapped to reference/.
  * Links that escape the content directory (../../README.md) go to GitHub.
  */
-
-const GITHUB_REPO = 'https://github.com/github/squad';
 
 // Map old section paths to new locations
 const SECTION_REDIRECTS = {
@@ -46,6 +45,12 @@ export function remarkRewriteLinks() {
       const url = node.url;
       if (!url) return;
 
+      // Inherited articles also use the old Pages base directly (without .md).
+      if (url.startsWith('/squad/')) {
+        node.url = BASE + url.slice('/squad/'.length);
+        return;
+      }
+
       // Skip external links and pure anchors
       if (/^https?:\/\//.test(url) || url.startsWith('#') || url.startsWith('mailto:')) return;
       if (!url.includes('.md')) return;
@@ -78,7 +83,7 @@ export function remarkRewriteLinks() {
           const fileName = cleaned.split('/').pop();
           const repoFile = REPO_ROOT_FILES.find(f => f.toLowerCase() === fileName.toLowerCase());
           if (repoFile) {
-            node.url = `${GITHUB_REPO}/blob/main/${repoFile}.md${hash}`;
+            node.url = `${REPO_URL}/blob/dev/${repoFile}.md${hash}`;
           }
           return;
         }
@@ -90,7 +95,7 @@ export function remarkRewriteLinks() {
           resolved = SECTION_REDIRECTS[resolved];
         }
 
-        node.url = `/squad/docs/${resolved}/${hash}`;
+        node.url = `${BASE}docs/${resolved}/${hash}`;
 
       } else if (contentBlogMatch) {
         // Blog posts: resolve relative to blog/ directory
@@ -110,18 +115,18 @@ export function remarkRewriteLinks() {
           const fileName = remaining.split('/').pop();
           const repoFile = REPO_ROOT_FILES.find(f => f.toLowerCase() === fileName.toLowerCase());
           if (repoFile) {
-            node.url = `${GITHUB_REPO}/blob/main/${repoFile}.md${hash}`;
+            node.url = `${REPO_URL}/blob/dev/${repoFile}.md${hash}`;
           } else {
             // Link to a repo path like samples/README
-            node.url = `${GITHUB_REPO}/blob/main/${remaining}.md${hash}`;
+            node.url = `${REPO_URL}/blob/dev/${remaining}.md${hash}`;
           }
         } else if (upLevels === 1) {
           // One level up from blog/ — this is a doc page reference
           // remaining might be "features/remote-control" or "remote-squad-mode"
-          node.url = `/squad/docs/${remaining}/${hash}`;
+          node.url = `${BASE}docs/${remaining}/${hash}`;
         } else {
           // Same directory — another blog post
-          node.url = `/squad/blog/${remaining}/${hash}`;
+          node.url = `${BASE}blog/${remaining}/${hash}`;
         }
       } else {
         // Fallback: strip .md, add trailing slash
