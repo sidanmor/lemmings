@@ -1,9 +1,8 @@
 ---
-import { Image } from 'astro:assets';
 import ThemeToggle from './ThemeToggle.astro';
 import Search from './Search.astro';
 import Icon from './Icon.astro';
-import squadLogo from '../assets/images/squad-logo.png';
+import Mark from '../assets/images/lemmings-mark.svg';
 const base = import.meta.env.BASE_URL;
 const pathname = Astro.url.pathname;
 const isDocsActive = pathname.startsWith(`${base}docs/`);
@@ -24,8 +23,8 @@ const isBlogActive = pathname.startsWith(`${base}blog/`);
     </button>
 
     <a href={base} class="site-brand mr-3">
-      <Image src={squadLogo} alt="" class="rounded-2" width={28} height={28} />
-      <span>Squad</span>
+      <Mark aria-hidden="true" width={28} height={28} />
+      <span>Lemmings</span>
     </a>
 
     <nav class="d-none d-md-flex flex-items-center" aria-label="Primary" data-pagefind-ignore>
@@ -37,11 +36,11 @@ const isBlogActive = pathname.startsWith(`${base}blog/`);
       <Search />
       <ThemeToggle />
       <a
-        href="https://github.com/github/squad"
+        href="https://github.com/sidanmor/lemmings"
         target="_blank"
         rel="noopener"
         class="btn-octicon d-none d-sm-inline-block"
-        aria-label="Squad on GitHub"
+        aria-label="Lemmings on GitHub"
       >
         <Icon name="mark-github" />
       </a>
@@ -51,7 +50,7 @@ const isBlogActive = pathname.startsWith(`${base}blog/`);
   <nav id="mobile-nav" class="mobile-nav d-md-none px-3 py-2" aria-label="Mobile" data-pagefind-ignore hidden>
     <a href={`${base}docs/get-started/installation/`} class="site-nav-link d-block" aria-current={isDocsActive ? 'page' : undefined}>Docs</a>
     <a href={`${base}blog/`} class="site-nav-link d-block" aria-current={isBlogActive ? 'page' : undefined}>Blog</a>
-    <a href="https://github.com/github/squad" class="site-nav-link d-block" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://github.com/sidanmor/lemmings" class="site-nav-link d-block" target="_blank" rel="noopener">GitHub</a>
   </nav>
 </header>
 

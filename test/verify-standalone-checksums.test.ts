@@ -24,7 +24,7 @@ function sha256(value: Buffer | string) {
 }
 
 function archiveName(target: string) {
-  return `squad-${target}.${target.startsWith('win32-') ? 'zip' : 'tar.gz'}`;
+  return `lemmings-${target}.${target.startsWith('win32-') ? 'zip' : 'tar.gz'}`;
 }
 
 function fixture() {
@@ -40,7 +40,7 @@ function fixture() {
     const digest = sha256(bytes);
     writeFileSync(path.join(artifactsDir, name), bytes);
     writeFileSync(
-      path.join(artifactsDir, `squad-${target}-validation.json`),
+      path.join(artifactsDir, `lemmings-${target}-validation.json`),
       `${JSON.stringify({
         schemaVersion: 1,
         execution: 'EXECUTED',
@@ -73,7 +73,7 @@ function fixture() {
 }
 
 function validationPath(artifactsDir: string, target: string) {
-  return path.join(artifactsDir, `squad-${target}-validation.json`);
+  return path.join(artifactsDir, `lemmings-${target}-validation.json`);
 }
 
 function updateValidation(
@@ -134,7 +134,7 @@ describe('standalone checksum binding', () => {
 
   it('rejects an extra archive', async () => {
     const test = fixture();
-    writeFileSync(path.join(test.artifactsDir, 'squad-linux-riscv64.tar.gz'), 'extra');
+    writeFileSync(path.join(test.artifactsDir, 'lemmings-linux-riscv64.tar.gz'), 'extra');
     await expect(verifyStandaloneChecksums(test.options)).rejects.toThrow(
       'archives must be exactly',
     );

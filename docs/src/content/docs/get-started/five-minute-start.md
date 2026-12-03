@@ -1,58 +1,45 @@
 # Quick start
-Your first 5 minutes with Squad. Prove it works before you learn anything.
+Start a Lemmings team in a repository you own.
 
 ---
 ## Prerequisites
 - **Git repository** — New or existing
 - **GitHub Copilot CLI** — Installed and authenticated
-- **Squad CLI** — Choose any method in the [Installation guide](installation.md)
+- **Lemmings CLI** — [Link it from the fork checkout](installation.md)
 
 ---
 ## Install
 
-After installing Squad, initialize it in your repository:
+After linking the CLI, switch to the project where the agents should work:
 
 ```bash
-squad init
+lemmings init
 ```
-You'll see:
-```
-✅ Squad installed.
-   .github/agents/squad.agent.md — coordinator agent
-   .squad/templates/ — 11 template files
-Open GitHub Copilot and select Squad from the agent list.
-```
+This creates `.squad/` for team state and `.github/agents/squad.agent.md` for the Copilot coordinator.
 
 ---
 ## Validate
-Check that Squad created your team directory:
+Check that Lemmings created your team directory:
 ```bash
 ls .squad/
 ```
 You should see: `team.md`, `routing.md`, `decisions.md`, `agents/`, and more.
-Confirm Squad is ready:
+Check which team the CLI resolved:
 ```bash
-squad status
+lemmings status
 ```
 
 ---
 ## Try it
-Open GitHub Copilot in your terminal or VS Code. Select **Squad** from the agent list (`/agent Squad` in CLI or `/agents` in VS Code).
-Say something simple:
+Run `lemmings` for the fork's interactive shell, or `copilot --agent squad` for the native Copilot coordinator. In VS Code, select **Squad** in Copilot Chat. Give the team one objective:
 ```
-> I'm building a task management app with React and Node.js.
-> Users can create, update, and delete tasks.
+Create an Express server with a /health endpoint and verify that it returns HTTP 200.
 ```
-Squad forms your team and responds with agent names and roles. Say yes, or just give your first task:
-```
-> Team, create a basic Express server with a /health endpoint.
-```
-Squad spawns agents and moves the work forward.
 
 ---
 ## What just happened?
-Squad read your description, formed a team of specialists, wrote their charters to `.squad/agents/`, and coordinated parallel work. Check `.squad/decisions.md` to see what they decided.
+The default swarm divides work among peers rather than asking you to approve a cast. Review the changes and verification evidence before accepting the result.
 
 ---
 ## Next steps
-[**Your first session**](first-session) — Step-by-step walkthrough of parallel work, decisions, and memory.
+[**Your first session**](first-session.md) — Step-by-step walkthrough of parallel work, decisions, and memory.

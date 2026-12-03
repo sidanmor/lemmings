@@ -22,7 +22,7 @@ import { BOLD, DIM, RESET } from './output.js';
 type HelpPrinter = (version: string) => void;
 
 function header(cmd: string, version: string, tagline: string): void {
-  console.log(`\n${BOLD}squad ${cmd}${RESET} v${version} — ${tagline}\n`);
+  console.log(`\n${BOLD}lemmings ${cmd}${RESET} v${version} — ${tagline}\n`);
 }
 
 /**
@@ -31,9 +31,9 @@ function header(cmd: string, version: string, tagline: string): void {
  */
 const COMMAND_HELP: Record<string, HelpPrinter> = {
   init: (version) => {
-    header('init', version, 'Initialize Squad in the current project');
-    console.log(`Usage: squad init [options]`);
-    console.log(`       squad init --mode remote <team-repo-path>\n`);
+    header('init', version, 'Initialize Lemmings in the current project');
+    console.log(`Usage: lemmings init [options]`);
+    console.log(`       lemmings init --mode remote <team-repo-path>\n`);
     console.log(`Creates a markdown-based squad layout under .squad/ plus default agent`);
     console.log(`workflows under .github/. Safe to re-run — existing files are preserved.\n`);
     console.log(`Options:`);
@@ -48,7 +48,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   upgrade: (version) => {
     header('upgrade', version, 'Update Squad-owned files to the latest version');
-    console.log(`Usage: squad upgrade [options]\n`);
+    console.log(`Usage: lemmings upgrade [options]\n`);
     console.log(`Overwrites Squad-owned files after comparing content (line endings ignored):`);
     console.log(`  .github/agents/squad.agent.md, .github/skills/*, .github/workflows/squad-*.yml,`);
     console.log(`  .squad/templates/** and the flat .squad/casting-*.json template copies.`);
@@ -63,18 +63,16 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
     console.log(`  ${BOLD}--migrate-directory${RESET}         Rename legacy .ai-team/ to .squad/`);
     console.log(`  ${BOLD}--state-backend <type>${RESET}      Migrate to a new backend (orphan|two-layer)`);
     console.log(`  ${BOLD}--client <list>${RESET}             Add client hosts (or "all"):`);
-    console.log(`  ${BOLD}--self${RESET}                      Upgrade the squad CLI package itself, following the`);
-    console.log(`                              installed channel (prerelease → @insider, stable → @latest)`);
-    console.log(`  ${BOLD}--insider${RESET}                   With --self, force the @insider tag`);
-    console.log(`  ${BOLD}--force${RESET}                     Re-process all files when already current;`);
-    console.log(`                              with --self, allow installing an older version\n`);
+    console.log(`  ${BOLD}--self${RESET}                      Explain how to update the fork checkout or matching artifacts`);
+    console.log(`  ${BOLD}--insider${RESET}                   Compatibility flag; the private fork has no registry channel`);
+    console.log(`  ${BOLD}--force${RESET}                     Re-process all files even when already current\n`);
   },
 
   client: (version) => {
     header('client', version, 'Manage client host projections');
-    console.log(`Usage: squad client list [--json]`);
-    console.log(`       squad client add <list> [--dry-run]`);
-    console.log(`       squad client sync [--dry-run]\n`);
+    console.log(`Usage: lemmings client list [--json]`);
+    console.log(`       lemmings client add <list> [--dry-run]`);
+    console.log(`       lemmings client sync [--dry-run]\n`);
     console.log(`Lists the hosts configured in .squad/config.json (clients[]) and whether their`);
     console.log(`projected files exist. An empty clients[] means only the default GitHub Copilot`);
     console.log(`host (.github/agents/squad.agent.md + .mcp.json) is projected. sync refreshes the`);
@@ -87,8 +85,8 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   roster: (version) => {
     header('roster', version, 'Explicitly configure optional built-in agents');
-    console.log(`Usage: squad roster add <rai|fact-checker|all> [--dry-run]`);
-    console.log(`       squad roster remove <rai|fact-checker|all> [--dry-run]\n`);
+    console.log(`Usage: lemmings roster add <rai|fact-checker|all> [--dry-run]`);
+    console.log(`       lemmings roster remove <rai|fact-checker|all> [--dry-run]\n`);
     console.log(`Prints the exact team.md diff before applying it. The first add writes a`);
     console.log(`byte-exact verified backup and records provenance. Remove deletes only rows`);
     console.log(`added by this command and restores the original bytes when no later edits exist.\n`);
@@ -99,19 +97,19 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   'update-check': (version) => {
     header('update-check', version, 'Report cached CLI update status');
-    console.log(`Usage: squad update-check [options]\n`);
+    console.log(`Usage: lemmings update-check [options]\n`);
     console.log(`Reads the update-check cache maintained in the background by the CLI`);
     console.log(`and reports it without making a network call, unless --refresh is used.\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--json${RESET}                      Emit structured JSON instead of text`);
-    console.log(`  ${BOLD}--refresh${RESET}                   Bypass the cache and re-fetch from npm\n`);
+    console.log(`  ${BOLD}--refresh${RESET}                   Report when a registry channel is unavailable\n`);
     console.log(`Exit codes: 0 (up to date / no cache yet), 1 (update available),`);
     console.log(`            2 (transport failure during --refresh)\n`);
   },
 
   migrate: (version) => {
     header('migrate', version, 'Convert between markdown and SDK-First squad formats');
-    console.log(`Usage: squad migrate --to sdk|markdown [options]\n`);
+    console.log(`Usage: lemmings migrate --to sdk|markdown [options]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--to sdk|markdown${RESET}           Target format`);
     console.log(`  ${BOLD}--from ai-team${RESET}              Source format (defaults to current)`);
@@ -120,14 +118,14 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   status: (version) => {
     header('status', version, 'Show which squad is active and why');
-    console.log(`Usage: squad status\n`);
+    console.log(`Usage: lemmings status\n`);
     console.log(`Reports the resolved squad directory and any inherited upstreams.`);
     console.log(`Fails with a clear message when run outside a project.\n`);
   },
 
   roles: (version) => {
     header('roles', version, 'List built-in Squad roles');
-    console.log(`Usage: squad roles [--category <name>] [--search <query>]\n`);
+    console.log(`Usage: lemmings roles [--category <name>] [--search <query>]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--category <name>${RESET}           Filter to a single category`);
     console.log(`  ${BOLD}--search <query>${RESET}            Match role name or description\n`);
@@ -135,7 +133,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   cost: (version) => {
     header('cost', version, 'Report token usage from orchestration logs');
-    console.log(`Usage: squad cost [options]\n`);
+    console.log(`Usage: lemmings cost [options]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--all${RESET}                       Include all logged sessions, not just recent`);
     console.log(`  ${BOLD}--agent <name>${RESET}              Filter to a single agent\n`);
@@ -146,7 +144,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   loop: (version) => {
     header('loop', version, 'Prompt-driven continuous work loop');
-    console.log(`Usage: squad loop [options]\n`);
+    console.log(`Usage: lemmings loop [options]\n`);
     console.log(`Reads loop.md and runs it as a continuous work loop.\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--init${RESET}                Generate a boilerplate loop.md`);
@@ -167,28 +165,28 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
     console.log(`  timeout: 30          ${DIM}(max minutes per cycle)${RESET}`);
     console.log(`  description: "..."   ${DIM}(shown in status output)${RESET}`);
     console.log(`\nExamples:`);
-    console.log(`  squad loop                          ${DIM}# run loop.md${RESET}`);
-    console.log(`  squad loop --init                   ${DIM}# generate boilerplate${RESET}`);
-    console.log(`  squad loop --file ops/loop.md       ${DIM}# custom loop file${RESET}`);
-    console.log(`  squad loop --monitor-email          ${DIM}# with email monitoring${RESET}`);
+    console.log(`  lemmings loop                          ${DIM}# run loop.md${RESET}`);
+    console.log(`  lemmings loop --init                   ${DIM}# generate boilerplate${RESET}`);
+    console.log(`  lemmings loop --file ops/loop.md       ${DIM}# custom loop file${RESET}`);
+    console.log(`  lemmings loop --monitor-email          ${DIM}# with email monitoring${RESET}`);
   },
 
   cast: (version) => {
     header('cast', version, 'Show roster or add a new agent to the team');
-    console.log(`Usage: squad cast                        ${DIM}# show the current cast (roster)${RESET}`);
-    console.log(`       squad cast --name <name> --role <role> [--force]  ${DIM}# add a new agent${RESET}\n`);
+    console.log(`Usage: lemmings cast                        ${DIM}# show the current cast (roster)${RESET}`);
+    console.log(`       lemmings cast --name <name> --role <role> [--force]  ${DIM}# add a new agent${RESET}\n`);
     console.log(`With no flags, displays the current session cast (project agents).`);
-    console.log(`With --name and --role (or via "squad hire --name <name> --role <role>"), adds a new specialist agent to the project squad.\n`);
+    console.log(`With --name and --role (or via "lemmings hire --name <name> --role <role>"), adds a new specialist agent to the project squad.\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--name <name>${RESET}               Name for the new agent (required when adding)`);
-    console.log(`  ${BOLD}--role <role>${RESET}               Role for the new agent (see 'squad roles')`);
+    console.log(`  ${BOLD}--role <role>${RESET}               Role for the new agent (see 'lemmings roles')`);
     console.log(`  ${BOLD}--force${RESET}                     Overwrite existing agent charter if already present`);
-    console.log(`\nAlias: ${BOLD}squad hire --name <name> --role <role>${RESET}\n`);
+    console.log(`\nAlias: ${BOLD}lemmings hire --name <name> --role <role>${RESET}\n`);
   },
 
   copilot: (version) => {
     header('copilot', version, 'Add or remove the Copilot coding agent (@copilot)');
-    console.log(`Usage: squad copilot [--off] [--auto-assign]\n`);
+    console.log(`Usage: lemmings copilot [--off] [--auto-assign]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--off${RESET}                       Remove the @copilot agent from the team`);
     console.log(`  ${BOLD}--auto-assign${RESET}               Configure auto-assignment of issues to @copilot\n`);
@@ -196,7 +194,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   plugin: (version) => {
     header('plugin', version, 'Manage plugin marketplaces');
-    console.log(`Usage: squad plugin marketplace add|remove|list|browse\n`);
+    console.log(`Usage: lemmings plugin marketplace add|remove|list|browse\n`);
     console.log(`Subcommands:`);
     console.log(`  ${BOLD}marketplace add <url>${RESET}       Register a plugin marketplace`);
     console.log(`  ${BOLD}marketplace remove <name>${RESET}   Unregister a marketplace`);
@@ -206,40 +204,40 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   export: (version) => {
     header('export', version, 'Export squad to a portable JSON snapshot');
-    console.log(`Usage: squad export [--out <path>]\n`);
+    console.log(`Usage: lemmings export [--out <path>]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--out <path>${RESET}                Output file (default: squad-export.json)\n`);
   },
 
   import: (version) => {
     header('import', version, 'Import squad from an export file');
-    console.log(`Usage: squad import <file> [--force]\n`);
+    console.log(`Usage: lemmings import <file> [--force]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--force${RESET}                     Overwrite existing files in target\n`);
   },
 
   'scrub-emails': (version) => {
     header('scrub-emails', version, 'Remove email addresses from Squad state files');
-    console.log(`Usage: squad scrub-emails [directory]\n`);
+    console.log(`Usage: lemmings scrub-emails [directory]\n`);
     console.log(`Defaults to scrubbing .ai-team/ (or .squad/) in the current directory.\n`);
   },
 
   start: (version) => {
     header('start', version, 'Start Copilot with remote access from phone / browser');
-    console.log(`Usage: squad start [--tunnel] [--port <n>] [--command <cmd>] [copilot flags...]\n`);
+    console.log(`Usage: lemmings start [--tunnel] [--port <n>] [--command <cmd>] [copilot flags...]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--tunnel${RESET}                    Expose the session over a public devtunnel`);
     console.log(`  ${BOLD}--port <n>${RESET}                  Bind to a specific local port`);
     console.log(`  ${BOLD}--command <cmd>${RESET}             Override the agent command (default: copilot)\n`);
     console.log(`Examples:`);
-    console.log(`  squad start --tunnel --yolo`);
-    console.log(`  squad start --tunnel --model claude-sonnet-4.6`);
-    console.log(`  squad start --tunnel --command "gh copilot"\n`);
+    console.log(`  lemmings start --tunnel --yolo`);
+    console.log(`  lemmings start --tunnel --model claude-sonnet-4.6`);
+    console.log(`  lemmings start --tunnel --command "gh copilot"\n`);
   },
 
   nap: (version) => {
     header('nap', version, 'Context hygiene — compress, prune, archive .squad/ state');
-    console.log(`Usage: squad nap [--deep] [--dry-run]\n`);
+    console.log(`Usage: lemmings nap [--deep] [--dry-run]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--deep${RESET}                      Thorough cleanup, including older history`);
     console.log(`  ${BOLD}--dry-run${RESET}                   Preview changes without writing\n`);
@@ -247,7 +245,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   memory: (version) => {
     header('memory', version, 'Governed memory operations');
-    console.log(`Usage: squad memory <subcommand> [options]\n`);
+    console.log(`Usage: lemmings memory <subcommand> [options]\n`);
     console.log(`Common subcommands:`);
     console.log(`  ${BOLD}write --content "..." --class LOCAL${RESET}  Write a memory entry`);
     console.log(`  ${BOLD}search --query "..."${RESET}                 Search governed memory`);
@@ -263,7 +261,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   'state-mcp': (version) => {
     header('state-mcp', version, 'MCP bridge exposing Squad runtime state tools');
-    console.log(`Usage: squad state-mcp [--experimental-backend]\n`);
+    console.log(`Usage: lemmings state-mcp [--experimental-backend]\n`);
     console.log(`Starts a Model Context Protocol server over stdio that exposes Squad`);
     console.log(`state read/write tools to MCP-compatible hosts.\n`);
     console.log(`Options:`);
@@ -275,7 +273,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   dashboard: (version) => {
     header('dashboard', version, "Live web view of the team's Claude Code session");
-    console.log(`Usage: squad dashboard [start|stop|status] [options]\n`);
+    console.log(`Usage: lemmings dashboard [start|stop|status] [options]\n`);
     console.log(`Serves a page on 127.0.0.1 showing the coordinator and each member run as a`);
     console.log(`board, a roadmap and a timeline, read from Claude Code's session transcripts`);
     console.log(`for this directory. One dashboard runs per directory: starting it again`);
@@ -291,25 +289,25 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   doctor: (version) => {
     header('doctor', version, 'Validate squad setup');
-    console.log(`Usage: squad doctor\n`);
+    console.log(`Usage: lemmings doctor\n`);
     console.log(`Checks for required files, valid config, and a reachable Copilot CLI.`);
     console.log(`Exits non-zero if any required check fails.\n`);
   },
 
   subsquads: (version) => {
     header('subsquads', version, 'Manage Squad SubSquads (multi-Codespace scaling)');
-    console.log(`Usage: squad subsquads <list|status|activate <name>>\n`);
+    console.log(`Usage: lemmings subsquads <list|status|activate <name>>\n`);
     console.log(`Aliases (deprecated): ${BOLD}workstreams${RESET}, ${BOLD}streams${RESET}\n`);
   },
 
   link: (version) => {
     header('link', version, 'Link this project to a remote team root');
-    console.log(`Usage: squad link <team-repo-path>\n`);
+    console.log(`Usage: lemmings link <team-repo-path>\n`);
   },
 
   build: (version) => {
     header('build', version, 'Compile squad.config.ts into .squad/ markdown');
-    console.log(`Usage: squad build [options]\n`);
+    console.log(`Usage: lemmings build [options]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--check${RESET}                     Validate only, do not write files`);
     console.log(`  ${BOLD}--dry-run${RESET}                   Preview the generated markdown`);
@@ -318,7 +316,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   aspire: (version) => {
     header('aspire', version, 'Launch the Aspire dashboard for observability');
-    console.log(`Usage: squad aspire [options]\n`);
+    console.log(`Usage: lemmings aspire [options]\n`);
     console.log(`Options:`);
     console.log(`  ${BOLD}--docker${RESET}                    Force the Docker launch path`);
     console.log(`  ${BOLD}--port <n>${RESET}                  Bind the dashboard to a specific port\n`);
@@ -326,12 +324,12 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   schedule: (version) => {
     header('schedule', version, 'Manage scheduled Squad tasks');
-    console.log(`Usage: squad schedule <list|run <id>|init|status>\n`);
+    console.log(`Usage: lemmings schedule <list|run <id>|init|status>\n`);
   },
 
   preset: (version) => {
     header('preset', version, 'Manage squad presets (curated agent collections)');
-    console.log(`Usage: squad preset <list|show <name>|apply <name>|save <name>|install <source>|init> [options]\n`);
+    console.log(`Usage: lemmings preset <list|show <name>|apply <name>|save <name>|install <source>|init> [options]\n`);
     console.log(`Subcommands:`);
     console.log(`  ${BOLD}install <source>${RESET}            Install a preset from a GitHub URL, SSH URL, or local path`);
     console.log(`                              <source> shapes (see review on #1225 for the fragment semantics):`);
@@ -352,63 +350,63 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
 
   'copilot-bridge': (version) => {
     header('copilot-bridge', version, 'Check Copilot ACP stdio compatibility');
-    console.log(`Usage: squad copilot-bridge\n`);
+    console.log(`Usage: lemmings copilot-bridge\n`);
   },
 
   'init-remote': (version) => {
     header('init-remote', version, 'Link project to a remote team root (shorthand)');
-    console.log(`Usage: squad init-remote <team-repo-path>\n`);
+    console.log(`Usage: lemmings init-remote <team-repo-path>\n`);
   },
 
   'rc-tunnel': (version) => {
     header('rc-tunnel', version, 'Check devtunnel CLI availability');
-    console.log(`Usage: squad rc-tunnel\n`);
+    console.log(`Usage: lemmings rc-tunnel\n`);
   },
 
   discover: (version) => {
     header('discover', version, 'List known squads and their capabilities');
-    console.log(`Usage: squad discover\n`);
+    console.log(`Usage: lemmings discover\n`);
   },
 
   delegate: (version) => {
     header('delegate', version, 'Create work in another squad');
-    console.log(`Usage: squad delegate <squad-name> <description>\n`);
+    console.log(`Usage: lemmings delegate <squad-name> <description>\n`);
   },
 
   upstream: (version) => {
     header('upstream', version, 'Manage upstream Squad sources');
-    console.log(`Usage: squad upstream <add|remove|list|sync> [options]\n`);
+    console.log(`Usage: lemmings upstream <add|remove|list|sync> [options]\n`);
     console.log(`Examples:`);
-    console.log(`  squad upstream add <source> [--name <n>] [--ref <branch>]`);
-    console.log(`  squad upstream remove <name>`);
-    console.log(`  squad upstream list`);
-    console.log(`  squad upstream sync [name]\n`);
+    console.log(`  lemmings upstream add <source> [--name <n>] [--ref <branch>]`);
+    console.log(`  lemmings upstream remove <name>`);
+    console.log(`  lemmings upstream list`);
+    console.log(`  lemmings upstream sync [name]\n`);
   },
 
   economy: (version) => {
     header('economy', version, 'Toggle economy mode (cost-conscious model selection)');
-    console.log(`Usage: squad economy [on|off]\n`);
+    console.log(`Usage: lemmings economy [on|off]\n`);
   },
 
   externalize: (version) => {
     header('externalize', version, 'Move local squad state to an external team root');
-    console.log(`Usage: squad externalize\n`);
+    console.log(`Usage: lemmings externalize\n`);
   },
 
   internalize: (version) => {
     header('internalize', version, 'Pull an external team root back into the project');
-    console.log(`Usage: squad internalize\n`);
+    console.log(`Usage: lemmings internalize\n`);
   },
 
   config: (version) => {
     header('config', version, 'Manage Squad configuration');
-    console.log(`Usage: squad config <subcommand> [options]\n`);
+    console.log(`Usage: lemmings config <subcommand> [options]\n`);
   },
 };
 
 function printWatchHelp(name: 'triage' | 'watch', version: string): void {
   header(name, version, 'Scan for work and categorize issues');
-  console.log(`Usage: squad ${name} [--interval <minutes>] [--execute] [options]\n`);
+  console.log(`Usage: lemmings ${name} [--interval <minutes>] [--execute] [options]\n`);
   console.log(`Default: checks every 10 minutes (Ctrl+C to stop).\n`);
   console.log(`Core flags:`);
   console.log(`  ${BOLD}--execute${RESET}                   Spawn agents to work on issues`);
@@ -438,7 +436,7 @@ function printWatchHelp(name: 'triage' | 'watch', version: string): void {
 
 function printRcHelp(name: 'rc' | 'remote-control', version: string): void {
   header(name, version, 'Start the Remote Control bridge (phone / browser → Copilot)');
-  console.log(`Usage: squad ${name} [--tunnel] [--port <n>] [--path <dir>]\n`);
+  console.log(`Usage: lemmings ${name} [--tunnel] [--port <n>] [--path <dir>]\n`);
   console.log(`Options:`);
   console.log(`  ${BOLD}--tunnel${RESET}                    Expose the bridge over a public devtunnel`);
   console.log(`  ${BOLD}--port <n>${RESET}                  Bind to a specific local port`);
@@ -502,9 +500,9 @@ export function printCommandHelp(cmd: string, version: string): boolean {
  * help block yet. Always exits without side effects.
  */
 export function printGenericCommandHelp(cmd: string): void {
-  console.log(`\n${BOLD}squad ${cmd}${RESET}\n`);
+  console.log(`\n${BOLD}lemmings ${cmd}${RESET}\n`);
   console.log(`No detailed help is available for '${cmd}'.`);
-  console.log(`Run '${BOLD}squad help${RESET}' for the full command list and usage.\n`);
+  console.log(`Run '${BOLD}lemmings help${RESET}' for the full command list and usage.\n`);
 }
 
 /**

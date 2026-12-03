@@ -1096,7 +1096,7 @@ describe('CLI output and exit semantics', () => {
 
     expect(await runHealthCommand(repoRoot, [])).toBe(0);
     const output = logs.join('\n');
-    expect(output).toContain('squad health: PASS');
+    expect(output).toContain('lemmings health: PASS');
     expect(output).toContain('[PASS] team:');
     expect(output).not.toContain(secret);
   });

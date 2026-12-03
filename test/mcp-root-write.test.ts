@@ -400,6 +400,18 @@ describe('iter-8 mcp-root: repo-root .mcp.json writer + project tombstone', () =
     },
   );
 
+  it.each(['isquad', 'C:\\old\\bin\\isquad.exe'])('reconciles an obsolete standalone registration for %s but not a custom invocation', command => {
+    const cfg = path.join(tmpProject, '.copilot', 'mcp-config.json');
+    const key = getSquadStateUserConfigKey(tmpProject);
+    fs.mkdirSync(path.dirname(cfg), { recursive: true });
+    for (const [args, action] of [
+      [['custom', 'state-mcp'], 'none'], [['state-mcp'], 'removed'],
+    ] as const) {
+      fs.writeFileSync(cfg, JSON.stringify({ mcpServers: { [key]: { command, args } } }));
+      expect(reconcileSquadStateUserConfig(tmpProject, { homeDir: tmpProject }).action).toBe(action);
+    }
+  });
+
   it('normalizes Windows drive-letter case before hashing project identities', () => {
     expect(normalizeDriveLetter('C:\\Users\\Example\\Repo', 'win32'))
       .toBe('c:\\Users\\Example\\Repo');

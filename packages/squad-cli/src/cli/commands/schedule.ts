@@ -44,7 +44,7 @@ export async function runSchedule(cwd: string, subcommand: string, args: string[
     case 'run': {
       const id = args[0];
       if (!id) {
-        fatal('Usage: squad schedule run <id>');
+        fatal('Usage: lemmings schedule run <id>');
       }
       await scheduleRun(cwd, id);
       break;
@@ -75,7 +75,7 @@ async function scheduleList(cwd: string): Promise<void> {
   try {
     manifest = await mod.parseSchedule(schedulePath);
   } catch {
-    fatal(`No schedule.json found — run 'squad schedule init' to create one`);
+    fatal(`No schedule.json found — run 'lemmings schedule init' to create one`);
   }
 
   if (manifest.schedules.length === 0) {
@@ -111,12 +111,12 @@ async function scheduleRun(cwd: string, id: string): Promise<void> {
   try {
     manifest = await mod.parseSchedule(schedulePath);
   } catch {
-    fatal(`No schedule.json found — run 'squad schedule init' to create one`);
+    fatal(`No schedule.json found — run 'lemmings schedule init' to create one`);
   }
 
   const entry = manifest.schedules.find(s => s.id === id);
   if (!entry) {
-    fatal(`Schedule '${id}' not found. Run 'squad schedule list' to see available schedules.`);
+    fatal(`Schedule '${id}' not found. Run 'lemmings schedule list' to see available schedules.`);
   }
 
   info(`Running schedule: ${entry.name} (${entry.id})...`);
@@ -170,7 +170,7 @@ async function scheduleInit(cwd: string): Promise<void> {
   const template = mod.defaultScheduleTemplate();
   storage.writeSync(schedulePath, JSON.stringify(template, null, 2) + '\n');
   success(`Created ${path.relative(cwd, schedulePath)}`);
-  info(`Edit it to configure your scheduled tasks, then run 'squad schedule list' to verify.`);
+  info(`Edit it to configure your scheduled tasks, then run 'lemmings schedule list' to verify.`);
 }
 
 // ============================================================================
@@ -186,7 +186,7 @@ async function scheduleStatus(cwd: string): Promise<void> {
   try {
     manifest = await mod.parseSchedule(schedulePath);
   } catch {
-    fatal(`No schedule.json found — run 'squad schedule init' to create one`);
+    fatal(`No schedule.json found — run 'lemmings schedule init' to create one`);
   }
 
   const state = await mod.loadState(statePath);

@@ -230,7 +230,7 @@ function checkTeam(squadDir: string): HealthCheckItem {
         'team',
         `team.md is valid (${parsed.agents.length} members); ${missingBuiltins.length} optional built-in agent${missingBuiltins.length === 1 ? ' is' : 's are'} available but not configured`,
         missingBuiltins
-          .map(({ id, name }) => `${name} is available but not configured — run \`squad roster add ${id}\` to opt in`)
+          .map(({ id, name }) => `${name} is available but not configured — run \`lemmings roster add ${id}\` to opt in`)
           .sort((a, b) => a.localeCompare(b)),
       );
     }
@@ -947,7 +947,7 @@ function buildResolutionFailureReport(
 }
 
 function printHuman(report: HealthReport): void {
-  console.log(`squad health: ${report.status.toUpperCase()}`);
+  console.log(`lemmings health: ${report.status.toUpperCase()}`);
   for (const check of report.checks) {
     console.log(
       `[${check.status.toUpperCase()}] ${check.id}: ${check.message}`,

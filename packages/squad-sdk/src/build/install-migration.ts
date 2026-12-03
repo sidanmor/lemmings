@@ -40,37 +40,6 @@ export function detectInstallMethod(): InstallMethod {
   return 'unknown';
 }
 
-const MIGRATION_STEPS: Record<string, MigrationStep[]> = {
-  'npx-github->npm-global': [
-    { description: 'Install the squad package globally from npm', command: 'npm install -g @bradygaster/squad' },
-    { description: 'Verify the installation', command: 'squad --version' },
-    { description: 'Remove any cached npx versions', command: 'npx --yes clear-npx-cache || true' },
-  ],
-  'npx-github->npm-local': [
-    { description: 'Add squad as a local dev dependency', command: 'npm install --save-dev @bradygaster/squad' },
-    { description: 'Add a script entry in package.json', manual: true, command: undefined },
-    { description: 'Verify the installation', command: 'npx squad --version' },
-  ],
-  'npm-global->npm-local': [
-    { description: 'Add squad as a local dev dependency', command: 'npm install --save-dev @bradygaster/squad' },
-    { description: 'Optionally uninstall the global version', command: 'npm uninstall -g @bradygaster/squad' },
-    { description: 'Use npx squad or add an npm script to run locally' },
-  ],
-  'npm-local->npm-global': [
-    { description: 'Install squad globally', command: 'npm install -g @bradygaster/squad' },
-    { description: 'Remove from local devDependencies', command: 'npm uninstall @bradygaster/squad' },
-    { description: 'Verify the global installation', command: 'squad --version' },
-  ],
-  'npm-global->npx-github': [
-    { description: 'Uninstall the global npm package', command: 'npm uninstall -g @bradygaster/squad' },
-    { description: 'Use npx to run from npm', command: 'npx @bradygaster/squad-cli' },
-  ],
-  'npm-local->npx-github': [
-    { description: 'Remove squad from local dependencies', command: 'npm uninstall @bradygaster/squad' },
-    { description: 'Use npx to run from npm', command: 'npx @bradygaster/squad-cli' },
-  ],
-};
-
 /**
  * Generate a migration plan between install methods.
  */
@@ -83,18 +52,20 @@ export function migrateInstallPath(from: InstallMethod, to: InstallMethod): Migr
     return { from, to, steps: [{ description: 'Cannot determine current install method; perform a fresh install', manual: true }] };
   }
 
-  const key = `${from}->${to}`;
-  const steps = MIGRATION_STEPS[key];
-
-  if (!steps) {
-    return {
-      from,
-      to,
-      steps: [{ description: `Direct migration from ${from} to ${to} is not supported; uninstall and reinstall`, manual: true }],
-    };
+  if (to === 'npm-global') {
+    return { from, to, steps: [
+      { description: 'From the fork checkout, build and link lemmings with its SDK', command: 'npm ci && npm run dev:link' },
+      { description: 'In the target project, verify the linked CLI', command: 'lemmings --version' },
+    ] };
   }
-
-  return { from, to, steps: steps.map(s => ({ ...s })) };
+  if (to === 'npm-local') {
+    return { from, to, steps: [
+      { description: 'Obtain matching SDK and CLI tarballs from the same fork build', manual: true },
+      { description: 'Install both local tarballs together in the target project', command: 'npm install --save-dev "<path-to-sdk.tgz>" "<path-to-cli.tgz>"' },
+      { description: 'Run lemmings through a project npm script, without downloading a CLI', manual: true },
+    ] };
+  }
+  return { from, to, steps: [{ description: 'This private fork does not support registry or GitHub npx installs. Keep the existing install.', manual: true }] };
 }
 
 /**

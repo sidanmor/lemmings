@@ -1,33 +1,30 @@
-# Squad Community
+# Lemmings Community
 
-Squad is built by contributors who believe in democratizing multi-agent development. This page recognizes everyone who shapes the project — through code, feedback, ideas, and engagement.
+Lemmings is a fork of Squad. Use the fork's repository for contributions and support; credits and workshops below recognize the upstream community.
 
 ## Project Metrics
 
-[![GitHub stars](https://img.shields.io/github/stars/github/squad?style=flat-square&logo=github)](https://github.com/github/squad/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/github/squad?style=flat-square&logo=github)](https://github.com/github/squad/network/members)
-[![GitHub issues](https://img.shields.io/github/issues/github/squad?style=flat-square&logo=github)](https://github.com/github/squad/issues)
-[![GitHub pull requests](https://img.shields.io/github/issues-pr/github/squad?style=flat-square&logo=github)](https://github.com/github/squad/pulls)
+[![GitHub stars](https://img.shields.io/github/stars/sidanmor/lemmings?style=flat-square&logo=github)](https://github.com/sidanmor/lemmings/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/sidanmor/lemmings?style=flat-square&logo=github)](https://github.com/sidanmor/lemmings/network/members)
+[![GitHub issues](https://img.shields.io/github/issues/sidanmor/lemmings?style=flat-square&logo=github)](https://github.com/sidanmor/lemmings/issues)
+[![GitHub pull requests](https://img.shields.io/github/issues-pr/sidanmor/lemmings?style=flat-square&logo=github)](https://github.com/sidanmor/lemmings/pulls)
 
 ## How to Contribute
 
 We welcome contributions in all forms:
 
-**For detailed contribution guidelines, including branch rules and PR process, see the [Contributing Guide](./guide/contributing.html).**
+For branch rules and PR setup, see the [contributing guide](guide/contributing.md).
 
 ### Report Issues
-Found a bug, have a feature request, or want to discuss an idea? [Open an issue](https://github.com/github/squad/issues).
+Found a bug, have a feature request, or want to discuss an idea? [Open a Lemmings issue](https://github.com/sidanmor/lemmings/issues).
 
 ### Submit a Pull Request
-Ready to contribute code? [Check out the open issues](https://github.com/github/squad/issues) and submit a PR. See the [Contributing Guide](./guide/contributing.html) for branch protection rules and the branch model.
-
-### Join the Discussion
-Have questions, want to share how you're using Squad, or discuss the roadmap? [Start a discussion](https://github.com/github/squad/discussions).
+Ready to contribute code? [Check the fork's open issues](https://github.com/sidanmor/lemmings/issues) and submit a PR.
 
 ### External Deployments & Case Studies
-Deploy Squad on your project and share your experience. These real-world deployments inform our roadmap and help the community learn from each other.
+Share what worked when you tried Lemmings in your own project.
 
-## Contributors
+## Upstream Squad Contributors
 
 This section recognizes people who have contributed to Squad through code, feedback, deployments, and community engagement.
 
@@ -64,7 +61,7 @@ We recognize contributions including:
 
 ## Giving Back
 
-If you're using Squad, consider:
+If you're using Lemmings, consider:
 - Starring the repository — helps others discover the project
 - Sharing your experience in an issue or discussion
 - Contributing improvements back to the community
@@ -72,6 +69,5 @@ If you're using Squad, consider:
 
 ## Contact & Support
 
-- **Issues & Feature Requests:** [GitHub Issues](https://github.com/github/squad/issues)
-- **Discussion & Questions:** [GitHub Discussions](https://github.com/github/squad/discussions)
+- **Questions, issues & feature requests:** [Lemmings issues](https://github.com/sidanmor/lemmings/issues)
 - **Security Issues:** Report privately via GitHub Security Advisory

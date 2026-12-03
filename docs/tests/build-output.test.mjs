@@ -22,6 +22,19 @@ function findHtmlFiles(dir, files = []) {
   return files;
 }
 const allHtmlFiles = findHtmlFiles(DIST);
+
+describe('fork navigation', () => {
+  it('resolves inherited root-relative links and relative markdown links under the fork base', () => {
+    const article = fs.readFileSync(path.join(DIST, 'docs/features/context-hygiene/index.html'), 'utf8');
+    assert.match(article, /href="\/lemmings\/docs\/concepts\/memory-and-knowledge\/"/);
+    const install = fs.readFileSync(path.join(DIST, 'docs/get-started/installation/index.html'), 'utf8');
+    assert.match(install, /href="\/lemmings\/docs\/get-started\/first-session\/"/);
+    assert.match(install, /href="https:\/\/github\.com\/sidanmor\/lemmings\/edit\/dev\/docs\/src\/content\/docs\/get-started\/installation\.md"/);
+    for (const file of allHtmlFiles) {
+      assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /(?:href|src)="\/squad\//, path.relative(DIST, file));
+    }
+  });
+});
 // Exclude top-level pages (404, home, blog index) which use different layouts
 const EXCLUDED_PAGES = ['404.html', `blog${path.sep}index.html`, 'index.html'];
 function isContentPage(file) {

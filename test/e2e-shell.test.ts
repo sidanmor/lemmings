@@ -207,9 +207,8 @@ describe('E2E: Shell welcome', () => {
     await shell.cleanup();
   });
 
-  it('shows SQUAD title in the welcome banner', () => {
-    // Figlet banner renders SQUAD as ASCII art (not literal text)
-    expect(shell.hasText('___')).toBe(true);
+  it('shows the Lemmings title in the welcome banner', () => {
+    expect(shell.hasText('LEMMINGS')).toBe(true);
   });
 
   it('displays version number', () => {

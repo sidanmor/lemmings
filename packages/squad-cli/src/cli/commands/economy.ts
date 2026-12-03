@@ -58,6 +58,6 @@ export async function runEconomy(cwd: string, subArgs: string[]): Promise<void> 
     console.log(`    ${DIM}claude-haiku-5.5 → gpt-5.6-luna       (docs/mechanical)${RESET}`);
     console.log(`  Explicit overrides (config.json, charter) are never changed.\n`);
   } else {
-    console.log(`  Usage: squad economy on | off\n`);
+    console.log(`  Usage: lemmings economy on | off\n`);
   }
 }

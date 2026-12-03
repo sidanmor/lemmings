@@ -157,9 +157,9 @@ landing += `---
 
 ## See also
 
-- [SDK quick reference](/squad/docs/reference/sdk) — curated examples for common SDK usage
-- [Tools & hooks](/squad/docs/reference/tools-and-hooks) — custom tools and hook pipeline
-- [Config reference](/squad/docs/reference/config) — configuration file options
+- [SDK quick reference](../sdk.md) — curated examples for common SDK usage
+- [Tools & hooks](../tools-and-hooks.md) — custom tools and hook pipeline
+- [Config reference](../config.md) — configuration file options
 `;
 
 // Remove the TypeDoc-generated index.md before writing ours

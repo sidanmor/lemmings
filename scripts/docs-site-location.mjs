@@ -1,11 +1,9 @@
 /**
  * Docs site location contract.
  *
- * The repository moved from bradygaster/squad to github/squad. GitHub Pages does not redirect
- * after a transfer, so the old project site returns 404 and the docs are served from
- * https://github.github.com/squad/. GitHub does redirect the old repository URLs, but current
- * docs, samples, READMEs and contributor guides name github/squad. Only the historical records
- * in HISTORICAL_REPO_LINKS keep their old repository links as written.
+ * The fork builds for its default GitHub Pages project location. These values
+ * describe build output, not deployment status. Squad's upstream repository
+ * remains github/squad; its original bradygaster locations are history.
  *
  * This module is the single source of truth for both guards: test/docs-site-location.test.ts
  * (root vitest, runs in CI) and the "docs site location" suite in
@@ -19,9 +17,9 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const SITE = 'https://github.github.com';
-export const BASE = '/squad/';
-export const REPO_URL = 'https://github.com/github/squad';
+export const SITE = 'https://sidanmor.github.io';
+export const BASE = '/lemmings/';
+export const REPO_URL = 'https://github.com/sidanmor/lemmings';
 
 /** Settings that place the site. Each `pattern` captures the value and has the `d` flag for line numbers. */
 export const SITE_SETTINGS = [
@@ -99,8 +97,8 @@ export const SCANNED_PATHS = [
 const PERMALINK = /^github\.com\/bradygaster\/squad\/(?:(?:pull|issues|discussions)\/\d+|commit\/[0-9a-f]{7,40})(?![\w-])/i;
 
 /**
- * Historical records that keep their old repository links as written. Everything else in the
- * scanned files must name github/squad. A `path` ending in `/` covers a directory. An entry can
+ * Historical records that keep their old repository links as written. A `path`
+ * ending in `/` covers a directory. An entry can
  * narrow what it keeps:
  *  - `links`: only links matching this (non-global) pattern are history;
  *  - `section`: only the lines from the `from` marker through the `to` marker (or the end of the

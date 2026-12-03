@@ -8,8 +8,8 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 
 export default defineConfig({
-  site: 'https://github.github.com',
-  base: '/squad/',
+  site: 'https://sidanmor.github.io',
+  base: '/lemmings/',
   integrations: [sitemap()],
   vite: {
     define: {

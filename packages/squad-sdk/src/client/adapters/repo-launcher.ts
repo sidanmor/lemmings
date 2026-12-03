@@ -25,7 +25,7 @@ export const SQUAD_REPO_LAUNCHER_BOOTSTRAP =
   "const p=require('path'),f=require('fs'),s=process.argv[1];let r=process.cwd();" +
   "for(let d=r;;d=p.dirname(d)){if(f.existsSync(p.join(d,'.git'))){r=d;break}if(p.dirname(d)===d)break}" +
   "const c=p.join(r,s);" +
-  "if(p.isAbsolute(s)||s.split(/[\\\\/]/).includes('..')||!f.existsSync(c)){console.error('squad: '+c+' was not found. Run squad upgrade at the repository root.');process.exit(1)}" +
+  "if(p.isAbsolute(s)||s.split(/[\\\\/]/).includes('..')||!f.existsSync(c)){console.error('squad: '+c+' was not found. Run lemmings upgrade at the repository root.');process.exit(1)}" +
   "process.argv[1]=c;import(require('url').pathToFileURL(c).href).catch(e=>{console.error(e);process.exit(1)});";
 
 /** The committed MCP arguments that run the repository launcher with `rest`, from any subfolder. */
@@ -39,6 +39,8 @@ export function squadRepoLauncherArgs(squadDir: string, ...rest: string[]): stri
  */
 export function squadRepoLauncherScript(command: string, args: readonly string[]): string | null {
   if (command !== 'node') return null;
-  const script = args[0] === '-e' && args[1] === SQUAD_REPO_LAUNCHER_BOOTSTRAP ? args[2] : args[0];
+  const knownBootstrap = args[1] === SQUAD_REPO_LAUNCHER_BOOTSTRAP ||
+    ['isquad', 'squad'].some(old => args[1] === SQUAD_REPO_LAUNCHER_BOOTSTRAP.replace('Run lemmings upgrade', `Run ${old} upgrade`));
+  const script = args[0] === '-e' && knownBootstrap ? args[2] : args[0];
   return script && /(?:^|\/)squad\.mjs$/.test(script) ? script : null;
 }

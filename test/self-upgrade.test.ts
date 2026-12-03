@@ -37,15 +37,21 @@ describe('squad upgrade --self', () => {
     expect(entrySource).toContain('--insider');
   });
 
-  it('upgrade module references correct npm package name', async () => {
-    const fs = await import('node:fs');
-    const path = await import('node:path');
-    const upgradeSource = fs.readFileSync(
-      path.join(process.cwd(), 'packages', 'squad-cli', 'src', 'cli', 'core', 'upgrade.ts'),
-      'utf-8',
-    );
-    expect(upgradeSource).toContain("@bradygaster/squad-cli");
-    expect(upgradeSource).toContain("'insider'");
-    expect(upgradeSource).toContain("'latest'");
+  it('never queries public dist-tags for a private checkout', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+    try {
+      const { resolveSelfUpgradeTagVersion } = await import('../packages/squad-cli/src/cli/core/upgrade.js');
+      expect(await resolveSelfUpgradeTagVersion('latest')).toBeNull();
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  it('does not replace a checkout install when a fork release cannot be verified', async () => {
+    const { selfUpgradeCli } = await import('../packages/squad-cli/src/cli/core/upgrade.js');
+    const exec = vi.fn();
+    await expect(selfUpgradeCli({ exec, resolveTagVersion: async () => null })).rejects.toThrow('Nothing was installed');
+    expect(exec).not.toHaveBeenCalled();
   });
 });

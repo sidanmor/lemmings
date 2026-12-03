@@ -189,9 +189,8 @@ describe('Journey: My first conversation (#384)', { timeout: 30_000 }, () => {
   // ── Step 1: User sees welcome message on shell start ──────────────────
 
   describe('Step 1 — Welcome message on shell start', () => {
-    it('shows SQUAD title in the welcome banner', () => {
-      // Figlet banner renders SQUAD as ASCII art (not literal text)
-      expect(shell.hasText('___')).toBe(true);
+    it('shows the Lemmings title in the welcome banner', () => {
+      expect(shell.hasText('LEMMINGS')).toBe(true);
     });
 
     it('displays the version number', () => {

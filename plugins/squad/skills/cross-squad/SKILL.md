@@ -47,13 +47,13 @@ When the user uses the word **"squad" / "squads"** or asks to **"spawn a team"**
 
 | User says | Coordinator does |
 |---|---|
-| *"spawn two squads of X and Y"* / *"set up squads for X, Y, Z"* | Bootstrap N **real** Squad installs — separate folder + `git init` + `squad init` per squad — then use the cross-squad patterns below (`.squad/manifest.json`, `squad registry add`, `squad delegate`) and the protocols in the `cross-squad-communication` skill |
-| *"ask the other squad about X"* / *"delegate to the data squad"* | Discover the peer via `squad registry list` (or by reading a known `.squad/manifest.json`), then use `cross-squad-communication` Pattern 0 / 1 / 2 / 3 — never re-implement the protocol with `task` |
+| *"spawn two squads of X and Y"* / *"set up squads for X, Y, Z"* | Bootstrap N **real** Squad installs — separate folder + `git init` + `lemmings init` per squad — then use the cross-squad patterns below (`.squad/manifest.json`, `lemmings registry add`, `lemmings delegate`) and the protocols in the `cross-squad-communication` skill |
+| *"ask the other squad about X"* / *"delegate to the data squad"* | Discover the peer via `lemmings registry list` (or by reading a known `.squad/manifest.json`), then use `cross-squad-communication` Pattern 0 / 1 / 2 / 3 — never re-implement the protocol with `task` |
 | *"spawn a few agents to do X"* / *"have some agents review X"* / *"in parallel, get sub-agents to..."* | Ad-hoc `task` fan-out is fine — no `.squad/` bootstrap needed. This is the only path where raw `task` is appropriate when the user mentioned a multi-agent activity |
 
 ### Ambiguous? `ask_user`, never silently downgrade
 
-If the request **could** be either interpretation AND bootstrapping real squads is non-trivial (more than one or two `squad init` runs), you MUST use the `ask_user` tool with a 2-choice prompt before proceeding:
+If the request **could** be either interpretation AND bootstrapping real squads is non-trivial (more than one or two `lemmings init` runs), you MUST use the `ask_user` tool with a 2-choice prompt before proceeding:
 
 ```
 question: "Should I create separate Squad installs or just dispatch ad-hoc agents?"
@@ -76,8 +76,8 @@ The cost of asking is one `ask_user`. The cost of getting it wrong is the user h
 ### Discovery via Manifest
 Each squad publishes a `.squad/manifest.json` declaring its name, capabilities, and contact information. Squads discover each other through two mechanisms:
 
-1. **`.squad/squad-registry.json`** — **discovery-only.** Peer squads are findable via `squad discover` and addressable via `squad delegate`, but their skills/decisions/wisdom are NOT loaded into your coordinator. Manage with `squad registry add/list/remove`.
-2. **`.squad/upstream.json`** — **discovery + inheritance.** Squads listed here are also discoverable, AND your coordinator inherits their skills/decisions/wisdom/routing at session start. Manage with `squad upstream add/list/remove/sync`.
+1. **`.squad/squad-registry.json`** — **discovery-only.** Peer squads are findable via `lemmings discover` and addressable via `lemmings delegate`, but their skills/decisions/wisdom are NOT loaded into your coordinator. Manage with `lemmings registry add/list/remove`.
+2. **`.squad/upstream.json`** — **discovery + inheritance.** Squads listed here are also discoverable, AND your coordinator inherits their skills/decisions/wisdom/routing at session start. Manage with `lemmings upstream add/list/remove/sync`.
 
 Both forms read the peer's manifest via the same code path. The `path` field is the **repository root** (e.g. `../friend-repo`), and Squad appends `.squad/manifest.json` internally. Pointing at the `.squad/` directory works too — Squad accepts both forms (`readManifest` strips a trailing `.squad` if present).
 
@@ -127,17 +127,17 @@ Track delegated work completion:
 ### Registering a peer squad (no inheritance)
 ```bash
 # Friend's repo is checked out at ../friend-platform/
-squad registry add platform-squad ../friend-platform
+lemmings registry add platform-squad ../friend-platform
 
 # Verify
-squad registry list
-squad discover
+lemmings registry list
+lemmings discover
 ```
 
 ### Discovering squads
 ```bash
 # List all squads discoverable from registry + upstreams
-squad discover
+lemmings discover
 
 # Output:
 #   platform-squad  →  org/platform  (kubernetes, helm, monitoring)
@@ -148,7 +148,7 @@ squad discover
 ### Delegating work
 ```bash
 # Delegate a task to the platform squad
-squad delegate platform-squad "Add Prometheus metrics endpoint for the auth service"
+lemmings delegate platform-squad "Add Prometheus metrics endpoint for the auth service"
 
 # Creates issue in org/platform with cross-squad label and context
 ```

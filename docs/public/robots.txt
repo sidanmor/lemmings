@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://github.github.com/squad/sitemap-index.xml
+Sitemap: https://sidanmor.github.io/lemmings/sitemap-index.xml
 

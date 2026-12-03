@@ -341,9 +341,9 @@ describe('InputPrompt behavior', () => {
 
   it('shows custom prompt text', () => {
     const { lastFrame } = render(
-      h(InputPrompt, { onSubmit: vi.fn(), prompt: 'squad> ' })
+      h(InputPrompt, { onSubmit: vi.fn(), prompt: 'lemmings> ' })
     );
-    expect(lastFrame()!).toContain('squad>');
+    expect(lastFrame()!).toContain('lemmings>');
   });
 
   it('shows tab/history hint when messageCount < 10', () => {
@@ -352,6 +352,15 @@ describe('InputPrompt behavior', () => {
     );
     expect(lastFrame()!).toContain('Tab completes');
     expect(lastFrame()!).toContain('history');
+  });
+
+  it('submits buffered text exactly once when the prompt becomes ready', async () => {
+    const onSubmit = vi.fn();
+    const { stdin, rerender } = render(h(InputPrompt, { onSubmit, disabled: true }));
+    stdin.write('next objective');
+    rerender(h(InputPrompt, { onSubmit, disabled: false }));
+    stdin.write('\r');
+    await vi.waitFor(() => expect(onSubmit.mock.calls).toEqual([['next objective']]));
   });
 
   it('shows tab/history hint when messageCount is 5-9', () => {
@@ -387,8 +396,8 @@ describe('InputPrompt behavior', () => {
       })
     );
     const frame = lastFrame()!;
-    // Kovash's refactored InputPrompt shows ◆ squad + spinner when disabled
-    expect(frame).toContain('squad');
+    // Kovash's refactored InputPrompt shows ◆ lemmings + spinner when disabled
+    expect(frame).toContain('lemmings');
     expect(frame).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/);
   });
 
@@ -603,7 +612,7 @@ describe('Never feels dead', () => {
     const frame = lastFrame()!;
     // Re-enabled: text cursor visible, no spinner
     expect(frame).toContain('▌');
-    expect(frame).toContain('squad');
+    expect(frame).toContain('lemmings');
     expect(frame).not.toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/);
   });
 

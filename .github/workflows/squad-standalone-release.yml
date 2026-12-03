@@ -50,7 +50,7 @@ on:
         type: boolean
     secrets:
       HOMEBREW_TAP_TOKEN:
-        description: 'Classic PAT with public_repo and write access to bradygaster/homebrew-squad'
+        description: 'Classic PAT with public_repo and write access to sidanmor/homebrew-lemmings'
         required: false
       WINGET_CREATE_GITHUB_TOKEN:
         description: 'Classic public_repo PAT for tamirdresher/winget-pkgs and upstream PRs'
@@ -184,7 +184,7 @@ jobs:
           set -euo pipefail
           [ -n "$HOMEBREW_TAP_TOKEN" ] || { echo "::error::HOMEBREW_TAP_TOKEN is not configured"; exit 1; }
           [ -n "$WINGET_CREATE_GITHUB_TOKEN" ] || { echo "::error::WINGET_CREATE_GITHUB_TOKEN is not configured"; exit 1; }
-          test "$(GH_TOKEN="$HOMEBREW_TAP_TOKEN" gh api repos/bradygaster/homebrew-squad --jq '.permissions.push // false')" = true || {
+          test "$(GH_TOKEN="$HOMEBREW_TAP_TOKEN" gh api repos/sidanmor/homebrew-lemmings --jq '.permissions.push // false')" = true || {
             echo "::error::HOMEBREW_TAP_TOKEN lacks push access"; exit 1;
           }
           test "$(GH_TOKEN="$WINGET_CREATE_GITHUB_TOKEN" gh api repos/tamirdresher/winget-pkgs --jq '.permissions.push // false')" = true || {
@@ -300,12 +300,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${TARGET_PLATFORM}" = "win32" ]; then
-            asset="squad-${TARGET}.zip"
+            asset="lemmings-${TARGET}.zip"
             powershell.exe -NoProfile -NonInteractive -Command \
-              "Compress-Archive -Path 'squad-${TARGET}' -DestinationPath '${asset}' -Force"
+              "Compress-Archive -Path 'lemmings-${TARGET}' -DestinationPath '${asset}' -Force"
           else
-            asset="squad-${TARGET}.tar.gz"
-            tar -czf "${asset}" "squad-${TARGET}"
+            asset="lemmings-${TARGET}.tar.gz"
+            tar -czf "${asset}" "lemmings-${TARGET}"
           fi
           sha256sum "${asset}" > "${asset}.sha256"
           echo "asset=${asset}" >> "${GITHUB_OUTPUT}"
@@ -328,7 +328,7 @@ jobs:
             echo "::error::checkout HEAD ${verified_head} differs from source_sha ${SOURCE_SHA}"
             exit 1
           }
-          bundle="dist-standalone/squad-${TARGET}"
+          bundle="dist-standalone/lemmings-${TARGET}"
           cli_version="$(node -p 'require("./packages/squad-cli/package.json").version')"
           node scripts/release/validate-standalone-bundle.mjs \
             --bundle "${bundle}" \
@@ -338,15 +338,15 @@ jobs:
             --target "${TARGET}" \
             --source-sha "${verified_head}" \
             --root-delete "${ROOT_DELETE_STATUS}" \
-            --output "dist-standalone/squad-${TARGET}-validation.json"
+            --output "dist-standalone/lemmings-${TARGET}-validation.json"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7
         with:
-          name: squad-${{ matrix.target }}-${{ inputs.source_sha }}
+          name: lemmings-${{ matrix.target }}-${{ inputs.source_sha }}
           path: |
             dist-standalone/${{ steps.package.outputs.asset }}
             dist-standalone/${{ steps.package.outputs.asset }}.sha256
-            dist-standalone/squad-${{ matrix.target }}-validation.json
+            dist-standalone/lemmings-${{ matrix.target }}-validation.json
           retention-days: 7
           if-no-files-found: error
 
@@ -379,7 +379,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8
         with:
           path: artifacts
-          pattern: squad-*-${{ inputs.source_sha }}
+          pattern: lemmings-*-${{ inputs.source_sha }}
           merge-multiple: true
 
       - name: Prepare release assets and SHA256SUMS
@@ -390,12 +390,12 @@ jobs:
         run: |
           set -euo pipefail
           assets=(
-            squad-linux-x64.tar.gz
-            squad-linux-arm64.tar.gz
-            squad-darwin-x64.tar.gz
-            squad-darwin-arm64.tar.gz
-            squad-win32-x64.zip
-            squad-win32-arm64.zip
+            lemmings-linux-x64.tar.gz
+            lemmings-linux-arm64.tar.gz
+            lemmings-darwin-x64.tar.gz
+            lemmings-darwin-arm64.tar.gz
+            lemmings-win32-x64.zip
+            lemmings-win32-arm64.zip
           )
           existing_dir="${RUNNER_TEMP}/existing-release-assets"
           mkdir -p "${existing_dir}"
@@ -546,16 +546,16 @@ jobs:
           set -euo pipefail
           if [[ "${TAG}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             channel=stable
-            homebrew_cask=squad
-            winget_identifier=bradygaster.Squad
+            homebrew_cask=lemmings
+            winget_identifier=sidanmor.Lemmings
           elif [[ "${TAG}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-preview\.(0|[1-9][0-9]*)$ ]]; then
             channel=preview
-            homebrew_cask=squad-preview
-            winget_identifier=bradygaster.Squad.Preview
+            homebrew_cask=lemmings-preview
+            winget_identifier=sidanmor.Lemmings.Preview
           elif [[ "${TAG}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-insider\.(0|[1-9][0-9]*)$ ]]; then
             channel=insider
-            homebrew_cask=squad-insider
-            winget_identifier=bradygaster.Squad.Insider
+            homebrew_cask=lemmings-insider
+            winget_identifier=sidanmor.Lemmings.Insider
           else
             echo "::error::Unsupported release tag '${TAG}'."
             exit 1
@@ -608,7 +608,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${HOMEBREW_TAP_TOKEN}" ]; then
-            echo "::error::HOMEBREW_TAP_TOKEN is required. Configure a classic PAT with public_repo from a collaborator with write access to bradygaster/homebrew-squad."
+            echo "::error::HOMEBREW_TAP_TOKEN is required. Configure a classic PAT with public_repo and write access to sidanmor/homebrew-lemmings."
             {
               echo "### Homebrew publication"
               echo ""
@@ -623,14 +623,14 @@ jobs:
         run: |
           set -euo pipefail
           login="$(gh api user --jq '.login')" || {
-            echo "::error::HOMEBREW_TAP_TOKEN failed to authenticate against the GitHub API. The token is likely invalid, expired, or revoked and must be rotated by a maintainer with write access to bradygaster/homebrew-squad."
+            echo "::error::HOMEBREW_TAP_TOKEN failed to authenticate against the GitHub API. Check the credential for sidanmor/homebrew-lemmings."
             exit 1
           }
           echo "Authenticated as: ${login}"
-          push_access="$(gh api repos/bradygaster/homebrew-squad --jq '.permissions.push // false')"
-          echo "Push access to bradygaster/homebrew-squad: ${push_access}"
+          push_access="$(gh api repos/sidanmor/homebrew-lemmings --jq '.permissions.push // false')"
+          echo "Push access to sidanmor/homebrew-lemmings: ${push_access}"
           if [ "${push_access}" != "true" ]; then
-            echo "::error::HOMEBREW_TAP_TOKEN authenticates as '${login}', but that account/token does not have push access to bradygaster/homebrew-squad."
+            echo "::error::HOMEBREW_TAP_TOKEN authenticates as '${login}', but that account/token does not have push access to sidanmor/homebrew-lemmings."
             exit 1
           fi
 
@@ -639,10 +639,10 @@ jobs:
           name: packaging-manifests-${{ inputs.source_sha }}
           path: packaging
 
-      - name: Clone Homebrew tap (anonymous read; bradygaster/homebrew-squad is public)
+      - name: Clone fork Homebrew tap (anonymous read)
         run: |
           set -euo pipefail
-          git clone --depth 1 --branch main https://github.com/bradygaster/homebrew-squad.git homebrew-tap
+          git clone --depth 1 --branch main https://github.com/sidanmor/homebrew-lemmings.git homebrew-tap
 
       - name: Configure Homebrew tap push credential (scoped locally; never passed to the read-only clone)
         env:
@@ -663,7 +663,7 @@ jobs:
           set -euo pipefail
           source_cask="../packaging/homebrew/${CASK}.rb"
           target_cask="Casks/${CASK}.rb"
-          cask_url="https://github.com/bradygaster/homebrew-squad/blob/main/${target_cask}"
+          cask_url="https://github.com/sidanmor/homebrew-lemmings/blob/main/${target_cask}"
 
           extract_cask_version() {
             local file="$1"
@@ -747,7 +747,7 @@ jobs:
           {
             echo "### Homebrew publication"
             echo ""
-            echo "✅ Updated [\`${target_cask}\`](${cask_url}) in [\`${commit_sha:0:7}\`](https://github.com/bradygaster/homebrew-squad/commit/${commit_sha})."
+            echo "✅ Updated [\`${target_cask}\`](${cask_url}) in [\`${commit_sha:0:7}\`](https://github.com/sidanmor/homebrew-lemmings/commit/${commit_sha})."
           } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Summarize Homebrew failure
@@ -756,7 +756,7 @@ jobs:
           {
             echo "### Homebrew publication failed"
             echo ""
-            echo "❌ Inspect the failed step. Target: [bradygaster/homebrew-squad](https://github.com/bradygaster/homebrew-squad)."
+            echo "❌ Inspect the failed step. Target: [sidanmor/homebrew-lemmings](https://github.com/sidanmor/homebrew-lemmings)."
           } >> "${GITHUB_STEP_SUMMARY}"
 
   publish-winget:
@@ -836,8 +836,8 @@ jobs:
           fi
 
           version="${BASH_REMATCH[1]}"
-          branch="bradygaster-squad-${CHANNEL}-${version}"
-          package_root="manifests/b/${PACKAGE_IDENTIFIER//./\/}"
+          branch="sidanmor-lemmings-${CHANNEL}-${version}"
+          package_root="manifests/s/${PACKAGE_IDENTIFIER//./\/}"
           expected=(
             "${PACKAGE_IDENTIFIER}.installer.yaml"
             "${PACKAGE_IDENTIFIER}.locale.en-US.yaml"

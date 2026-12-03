@@ -26,7 +26,7 @@ export interface ShellApi {
   setAgentActivity: (agentName: string, activity: string | undefined) => void;
   setProcessing: (processing: boolean) => void;
   refreshAgents: () => void;
-  refreshWelcome: () => void;
+  refreshWelcome: (swarm?: boolean) => void;
 }
 
 export interface AppProps {
@@ -34,17 +34,18 @@ export interface AppProps {
   renderer: ShellRenderer;
   teamRoot: string;
   version: string;
+  initialSwarm?: boolean;
   /** Max messages to keep in visible history (default: 200). Older messages are archived. */
   maxMessages?: number;
   onReady?: (api: ShellApi) => void;
   onDispatch?: (parsed: ParsedInput) => Promise<void>;
-  onCancel?: () => void;
+  onCancel?: () => void | Promise<void>;
   onRestoreSession?: (session: SessionData) => void;
 }
 
 const EXIT_WORDS = new Set(['exit', 'quit', 'q']);
 
-export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version, maxMessages, onReady, onDispatch, onCancel, onRestoreSession }) => {
+export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version, initialSwarm = false, maxMessages, onReady, onDispatch, onCancel, onRestoreSession }) => {
   const { exit } = useApp();
   // Session-scoped ID ensures Static keys are unique across session boundaries,
   // preventing Ink from confusing items when sessions are restored.
@@ -54,13 +55,19 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
   const [archivedMessages, setArchivedMessages] = useState<ShellMessage[]>([]);
   const [agents, setAgents] = useState<AgentSession[]>(registry.getAll());
   const [streamingContent, setStreamingContent] = useState<Map<string, string>>(new Map());
-  const [processing, setProcessing] = useState(false);
+  const [processing, showProcessing] = useState(false);
+  const processingRef = useRef(false);
+  const setProcessing = useCallback((value: boolean) => {
+    processingRef.current = value;
+    showProcessing(value);
+  }, []);
+  const [swarm, setSwarm] = useState(initialSwarm);
   const [activityHint, setActivityHint] = useState<string | undefined>(undefined);
   const [agentActivities, setAgentActivities] = useState<Map<string, string>>(new Map());
   const [welcome, setWelcome] = useState<WelcomeData | null>(() => loadWelcomeData(teamRoot));
   /**
    * True after a no-args `/init` so the next user message is treated as a
-   * team-cast request (equivalent to `/init <message>`).
+   * setup objective (equivalent to `/init <message>`).
    */
   const [awaitingInitPrompt, setAwaitingInitPrompt] = useState(false);
   const messagesRef = useRef<ShellMessage[]>([]);
@@ -134,20 +141,20 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
       refreshAgents: () => {
         setAgents([...registry.getAll()]);
       },
-      refreshWelcome: () => {
+      refreshWelcome: (swarmMode) => {
+        if (swarmMode !== undefined) setSwarm(swarmMode);
         const data = loadWelcomeData(teamRoot);
         if (data) setWelcome(data);
       },
     });
-  }, [onReady, registry, appendMessages]);
+  }, [onReady, registry, appendMessages, setProcessing, teamRoot]);
 
   // Ctrl+C: cancel operation when processing, double-tap to exit when idle
   useInput((_input, key) => {
     if (key.ctrl && _input === 'c') {
-      if (processing && onCancel) {
+      if (processingRef.current && onCancel) {
         // First Ctrl+C while processing → cancel operation and return to prompt
-        onCancel();
-        setProcessing(false);
+        void Promise.resolve(onCancel()).then(() => setProcessing(false));
         return;
       }
       // Not processing, or no cancel handler → increment double-tap counter
@@ -169,6 +176,24 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
     }
   });
 
+  const dispatch = useCallback((parsed: ParsedInput) => {
+    if (!onDispatch) {
+      appendMessages(prev => [...prev, {
+        role: 'system', content: 'SDK not connected. Try: (1) lemmings doctor to check setup, (2) check your internet connection, (3) restart the shell to reconnect.', timestamp: new Date(),
+      }]);
+      return;
+    }
+    setProcessing(true);
+    void onDispatch(parsed).catch((err: unknown) => {
+      appendMessages(prev => [...prev, {
+        role: 'system', content: `⚠ ${err instanceof Error ? err.message : String(err)}`, timestamp: new Date(),
+      }]);
+    }).finally(() => {
+      setProcessing(false);
+      setAgents([...registry.getAll()]);
+    });
+  }, [onDispatch, registry, appendMessages, setProcessing]);
+
   const handleSubmit = useCallback((input: string) => {
     // Bare "exit" exits the shell
     if (EXIT_WORDS.has(input.toLowerCase())) {
@@ -182,28 +207,24 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
     const knownAgents = registry.getAll().map(a => a.name);
     const parsed = parseInput(input, knownAgents);
 
+    // InputPrompt allows slash commands while busy. Do not start a second turn or
+    // replace its history while the first turn (including a stored objective) runs.
+    if (processingRef.current && (parsed.type !== 'slash_command' || parsed.command === 'init' || parsed.command === 'resume')) {
+      appendMessages(prev => [...prev, {
+        role: 'system', content: 'Wait for Lemmings or cancel the current operation first.', timestamp: new Date(),
+      }]);
+      return;
+    }
+
     // If we're awaiting an init prompt and the user sent a non-slash message,
     // treat it as an inline /init <prompt> cast request.
     if (awaitingInitPrompt && parsed.type !== 'slash_command') {
       setAwaitingInitPrompt(false);
-      if (!onDispatch) {
-        appendMessages(prev => [...prev, {
-          role: 'system' as const,
-          content: 'SDK not connected. Try: (1) squad doctor to check setup, (2) check your internet connection, (3) restart the shell to reconnect.',
-          timestamp: new Date(),
-        }]);
-        return;
-      }
-      const castParsed: ParsedInput = {
+      dispatch({
         type: 'coordinator',
         raw: input,
         content: input,
         skipCastConfirmation: false, // show confirmation, same as freeform cast
-      };
-      setProcessing(true);
-      onDispatch(castParsed).finally(() => {
-        setProcessing(false);
-        setAgents([...registry.getAll()]);
       });
       return;
     }
@@ -215,6 +236,7 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
         messageHistory: [...messagesRef.current, userMsg],
         teamRoot,
         version,
+        swarm,
         onRestoreSession,
       });
 
@@ -229,18 +251,13 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
         return;
       }
 
-      if (result.triggerInitCast && onDispatch) {
-        // /init command returned a cast trigger — dispatch it as a coordinator message
-        const castParsed: ParsedInput = {
+      if (result.triggerInitCast) {
+        setAwaitingInitPrompt(false);
+        dispatch({
           type: 'coordinator',
           raw: result.triggerInitCast.prompt,
           content: result.triggerInitCast.prompt,
           skipCastConfirmation: true,
-        };
-        setProcessing(true);
-        onDispatch(castParsed).finally(() => {
-          setProcessing(false);
-          setAgents([...registry.getAll()]);
         });
         return;
       }
@@ -248,6 +265,10 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
       if (result.awaitInitPrompt) {
         // No-args /init: show the guidance and wait for the user's next message
         setAwaitingInitPrompt(true);
+        if (!welcome && !parsed.args?.includes('--roles')) {
+          // Initialize now without inventing an objective for the user.
+          dispatch({ type: 'coordinator', raw: '', skipCastConfirmation: true });
+        }
       }
 
       if (result.output) {
@@ -258,23 +279,11 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
         }]);
       }
     } else if (parsed.type === 'direct_agent' || parsed.type === 'coordinator') {
-      if (!onDispatch) {
-        appendMessages(prev => [...prev, {
-          role: 'system' as const,
-          content: 'SDK not connected. Try: (1) squad doctor to check setup, (2) check your internet connection, (3) restart the shell to reconnect.',
-          timestamp: new Date(),
-        }]);
-        return;
-      }
-      setProcessing(true);
-      onDispatch(parsed).finally(() => {
-        setProcessing(false);
-        setAgents([...registry.getAll()]);
-      });
+      dispatch(parsed);
     }
 
     setAgents([...registry.getAll()]);
-  }, [registry, renderer, teamRoot, exit, onDispatch, appendMessages, awaitingInitPrompt]);
+  }, [registry, renderer, teamRoot, version, exit, dispatch, appendMessages, awaitingInitPrompt, swarm, welcome, onRestoreSession]);
 
   const rosterAgents = welcome?.agents ?? [];
 
@@ -305,14 +314,14 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
 
   // Derive @mention hint from last user message.
   const mentionHint = useMemo(() => {
-    if (!processing) return undefined;
+    if (!processing || swarm) return undefined;
     const lastUser = [...messages].reverse().find(m => m.role === 'user');
     if (lastUser) {
       const atMatch = lastUser.content.match(/^@(\w+)/);
       if (atMatch?.[1]) return `${atMatch[1]} is thinking...`;
     }
     return undefined;
-  }, [messages, processing]);
+  }, [messages, processing, swarm]);
 
   // True when there is prior conversation history (at least one agent response).
   const hasConversation = useMemo(
@@ -334,7 +343,7 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
     if (tier === 'narrow') {
       return (
         <Box flexDirection="column" paddingX={1}>
-          <Text bold color={noColor ? undefined : 'cyan'}>SQUAD</Text>
+          <Text bold color={noColor ? undefined : 'cyan'}>LEMMINGS</Text>
           <Text dimColor>v{version}</Text>
         </Box>
       );
@@ -344,21 +353,21 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
     if (tier === 'normal') {
       return (
         <Box flexDirection="column" borderStyle="round" borderColor={noColor ? undefined : 'cyan'} paddingX={1}>
-          <Text bold color={noColor ? undefined : 'cyan'}>SQUAD v{version}</Text>
-          <Text dimColor>Type naturally · <Text bold>@Agent</Text> · <Text bold>/help</Text></Text>
+          <Text bold color={noColor ? undefined : 'cyan'}>LEMMINGS v{version}</Text>
+          <Text dimColor>{swarm ? 'Give Lemmings an objective' : !welcome ? 'Create a team with /init' : 'Type naturally · @Agent'} · <Text bold>/help</Text></Text>
         </Box>
       );
     }
 
-    // Wide: full ASCII art header
+    // Wide: full header
     return (
       <Box flexDirection="column" borderStyle="round" borderColor={noColor ? undefined : 'cyan'} paddingX={1}>
-        <Text bold color={noColor ? undefined : 'cyan'}>{'  ___  ___  _   _  _   ___\n / __|/ _ \\| | | |/_\\ |   \\\n \\__ \\ (_) | |_| / _ \\| |) |\n |___/\\__\\_\\\\___/_/ \\_\\___/'}</Text>
+        <Text bold color={noColor ? undefined : 'cyan'}>◆ LEMMINGS</Text>
         <Text>{' '}</Text>
-        <Text dimColor>v{version} · Type naturally · <Text bold>@Agent</Text> to direct · <Text bold>/help</Text></Text>
+        <Text dimColor>v{version} · {swarm ? 'Give Lemmings an objective' : !welcome ? 'Create a team with /init' : 'Type naturally · @Agent to direct'} · <Text bold>/help</Text></Text>
       </Box>
     );
-  }, [noColor, version, tier]);
+  }, [noColor, version, tier, swarm, welcome]);
 
   const firstRunElement = useMemo(() => {
     if (!welcome?.isFirstRun) return null;
@@ -369,13 +378,15 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
             <Text color={noColor ? undefined : 'green'} bold>Your squad is assembled.</Text>
             <Text> </Text>
             <Text bold>Try: <Text bold color={noColor ? undefined : 'cyan'}>What should we build first?</Text></Text>
-            <Text dimColor>Squad automatically routes your message to the best agent.</Text>
-            <Text dimColor>Or use <Text bold>@{leadAgent}</Text> to message an agent directly.</Text>
+            {swarm ? <Text dimColor>Give Lemmings an objective. Its agents work together and return one answer.</Text> : <>
+              <Text dimColor>Lemmings automatically routes your message to the best agent.</Text>
+              <Text dimColor>Or use <Text bold>@{leadAgent}</Text> to message an agent directly.</Text>
+            </>}
           </>
         ) : null}
       </Box>
     );
-  }, [welcome?.isFirstRun, rosterAgents, noColor, leadAgent]);
+  }, [welcome?.isFirstRun, rosterAgents, noColor, leadAgent, swarm]);
 
   // Static items: header rendered once at top of scroll buffer, then messages below.
   // Ink's Static renders each keyed item exactly once — header stays at the top.
@@ -452,7 +463,7 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
                   <Text dimColor wrap="wrap">{msg.content}</Text>
                 ) : (
                   <>
-                    <Text color={noColor ? undefined : 'green'} bold>{emoji ? `${emoji} ` : ''}{(msg.agentName === 'coordinator' ? 'Squad' : msg.agentName) ?? 'agent'}:</Text>
+                    <Text color={noColor ? undefined : 'green'} bold>{emoji ? `${emoji} ` : ''}{(msg.agentName === 'coordinator' ? 'Lemmings' : msg.agentName) ?? 'agent'}:</Text>
                     <Text wrap="wrap">{renderMarkdownInline(msg.content)}</Text>
                     {duration && <Text dimColor>({duration})</Text>}
                   </>
@@ -474,7 +485,7 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
       </Box>
       {/* Fixed input box at bottom — Copilot/Claude style */}
       <Box marginTop={1} borderStyle={noColor ? undefined : 'round'} borderColor={noColor ? undefined : 'cyan'} paddingX={1}>
-        <InputPrompt onSubmit={handleSubmit} disabled={processing} agentNames={agents.map(a => a.name)} messageCount={messages.length} />
+        <InputPrompt onSubmit={handleSubmit} disabled={processing} agentNames={swarm ? [] : agents.map(a => a.name)} messageCount={messages.length} />
       </Box>
       {/* version is shown in the Static header — no footer duplicate needed */}
     </Box>

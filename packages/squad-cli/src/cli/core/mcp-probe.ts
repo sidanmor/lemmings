@@ -63,6 +63,11 @@ export async function probeSquadStateBridge(
   spec: Pick<ConfiguredSquadStateMcp, 'command' | 'args'>,
   timeoutMs = 30_000,
 ): Promise<SquadStateProbeResult> {
+  const command = path.win32.basename(spec.command).replace(/\.(?:exe|cmd|ps1|bat)$/i, '');
+  if (/^(?:npx|npm|pnpm|yarn|isquad|squad|squad-cli|squad-test)$/i.test(command) ||
+      spec.args.some(arg => /[\\/](?:@bradygaster[\\/]squad-cli|@sidanmor[\\/]isquad-cli)[\\/]dist[\\/]cli-entry\.js$/i.test(arg))) {
+    throw new Error('Legacy or package-runner squad_state command; not starting it. Run lemmings upgrade to install the local fork launcher.');
+  }
   return await new Promise<SquadStateProbeResult>((resolve, reject) => {
     let child: ChildProcessWithoutNullStreams;
     try {

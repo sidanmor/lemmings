@@ -9,7 +9,9 @@ source: "earned"
 
 # Release Process
 
-This is the canonical Squad release runbook. Squad has three release channels
+This is the **upstream** Squad release runbook, not an installer or publishing
+procedure for the private `lemmings` fork. Do not execute it for fork setup or
+updates. Upstream Squad has three release channels
 and two long-lived branches:
 
 | Source | Version | GitHub | npm | Standalone | Homebrew/WinGet |
@@ -126,14 +128,9 @@ The workflow:
 6. Updates the `squad-preview` Homebrew cask and
    `bradygaster.Squad.Preview` WinGet package.
 
-Install the resulting preview:
-
-```bash
-npm install -g @bradygaster/squad-cli@preview
-```
-
-The same preview is available through `brew install --cask squad-preview` and
-`winget install --id bradygaster.Squad.Preview --exact`.
+Those upstream preview artifacts are not compatible replacements for the
+fork. To install the fork, run `npm ci && npm run dev:link` from its checkout
+or install its matching SDK and CLI tarballs together.
 
 ## Publish an insider release
 

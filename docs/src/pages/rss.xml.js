@@ -8,14 +8,14 @@ export async function GET(context) {
     .sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime());
 
   return rss({
-    title: 'Squad Docs - Blog',
-    description: 'Updates, releases, and stories from the Squad team.',
-    site: context.site ?? 'https://github.github.com/squad/',
+    title: 'Lemmings Blog',
+    description: 'Development stories, including the original Squad blog archive.',
+    site: new URL(import.meta.env.BASE_URL, context.site ?? 'https://sidanmor.github.io/lemmings/'),
     items: sorted.map((post) => ({
       title: post.data.title ?? post.id,
       pubDate: new Date(post.data.date),
       description: post.data.description ?? '',
-      link: '/squad/blog/' + post.id + '/',
+      link: `${import.meta.env.BASE_URL}blog/${post.id}/`,
     })),
     customData: '<language>en-us</language>',
   });

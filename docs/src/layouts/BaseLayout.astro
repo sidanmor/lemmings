@@ -5,7 +5,8 @@ interface Props {
 }
 
 import { ClientRouter } from 'astro:transitions';
-import squadLogo from '../assets/images/squad-logo.png';
+import mark from '../assets/images/lemmings-mark.svg';
+import card from '../assets/images/lemmings-card.png';
 import '@primer/primitives/dist/css/primitives.css';
 import '@primer/primitives/dist/css/functional/themes/light.css';
 import '@primer/primitives/dist/css/functional/themes/dark.css';
@@ -15,10 +16,10 @@ import '@fontsource-variable/mona-sans';
 import '../styles/site.css';
 import '../styles/brand.css';
 import '../styles/blog.css';
-const { title, description = 'Squad — Your AI Development Team. Describe what you\'re building. Get a team of specialists that live in your repo.' } = Astro.props;
-const fullTitle = `${title} — Squad Docs`;
+const { title, description = 'Lemmings coordinates AI agents around one objective and keeps their team state in your repository.' } = Astro.props;
+const fullTitle = `${title} — Lemmings Docs`;
 const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
-const ogImage = Astro.site ? new URL(squadLogo.src, Astro.site).href : squadLogo.src;
+const ogImage = Astro.site ? new URL(card.src, Astro.site).href : card.src;
 ---
 
 <!doctype html>
@@ -28,7 +29,7 @@ const ogImage = Astro.site ? new URL(squadLogo.src, Astro.site).href : squadLogo
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
-    <link rel="icon" type="image/png" href={squadLogo.src} />
+    <link rel="icon" type="image/svg+xml" href={mark.src} />
     <title>{fullTitle}</title>
 
     <!-- Open Graph -->

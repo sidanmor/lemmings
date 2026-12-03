@@ -39,7 +39,7 @@ export async function runPreset(cwd: string, subcommand: string, args: string[])
     case 'show': {
       const name = args[0];
       if (!name) {
-        fatal('Usage: squad preset show <name>');
+        fatal('Usage: lemmings preset show <name>');
       }
       await presetShow(name!);
       break;
@@ -47,7 +47,7 @@ export async function runPreset(cwd: string, subcommand: string, args: string[])
     case 'apply': {
       const name = args[0];
       if (!name) {
-        fatal('Usage: squad preset apply <name> [--force]');
+        fatal('Usage: lemmings preset apply <name> [--force]');
       }
       const force = args.includes('--force');
       await presetApply(cwd, name!, force);
@@ -61,7 +61,7 @@ export async function runPreset(cwd: string, subcommand: string, args: string[])
     case 'save': {
       const name = args[0];
       if (!name) {
-        fatal('Usage: squad preset save <name> [--force] [--description "..."]');
+        fatal('Usage: lemmings preset save <name> [--force] [--description "..."]');
       }
       const force = args.includes('--force');
       const descIdx = args.indexOf('--description');
@@ -72,7 +72,7 @@ export async function runPreset(cwd: string, subcommand: string, args: string[])
     case 'install': {
       const source = args[0];
       if (!source) {
-        fatal('Usage: squad preset install <source> [--name <override>] [--force]\n' +
+        fatal('Usage: lemmings preset install <source> [--name <override>] [--force]\n' +
               '  <source> can be:\n' +
               '    - GitHub URL: https://github.com/owner/repo[#preset-name]\n' +
               '    - GitHub URL with sub-path: https://github.com/owner/repo/tree/main/presets/my-team\n' +
@@ -89,7 +89,7 @@ export async function runPreset(cwd: string, subcommand: string, args: string[])
         // per review on bradygaster/squad#1225.
         const candidate = args[nameIdx + 1];
         if (!candidate || candidate.startsWith('-')) {
-          fatal('`--name` requires a value. Usage: squad preset install <source> --name <override>');
+          fatal('`--name` requires a value. Usage: lemmings preset install <source> --name <override>');
         }
         nameOverride = candidate;
       }
@@ -100,12 +100,12 @@ export async function runPreset(cwd: string, subcommand: string, args: string[])
       fatal(
         `Unknown preset subcommand: ${subcommand}\n` +
         `Usage:\n` +
-        `  squad preset list\n` +
-        `  squad preset show <name>\n` +
-        `  squad preset apply <name> [--force]\n` +
-        `  squad preset save <name>\n` +
-        `  squad preset install <source> [--name <override>] [--force]\n` +
-        `  squad preset init [--remote]`,
+        `  lemmings preset list\n` +
+        `  lemmings preset show <name>\n` +
+        `  lemmings preset apply <name> [--force]\n` +
+        `  lemmings preset save <name>\n` +
+        `  lemmings preset install <source> [--name <override>] [--force]\n` +
+        `  lemmings preset init [--remote]`,
       );
   }
 }
@@ -130,9 +130,9 @@ async function presetInit(remote: boolean): Promise<void> {
   if (seeded.length > 0) {
     info(`  Built-in presets installed: ${seeded.join(', ')}`);
   }
-  info(`  Run 'squad preset list' to see available presets.`);
+  info(`  Run 'lemmings preset list' to see available presets.`);
   console.log();
-  info(`${DIM}Tip: Run 'squad preset init --remote' to back your squad home`);
+  info(`${DIM}Tip: Run 'lemmings preset init --remote' to back your squad home`);
   info(`with a private GitHub repo so presets roam across machines.${RESET}`);
 }
 
@@ -274,7 +274,7 @@ async function presetInitRemote(): Promise<void> {
   }
   console.log();
   info(`On another machine, run the same command to sync your presets:`);
-  info(`  ${BOLD}squad preset init --remote${RESET}`);
+  info(`  ${BOLD}lemmings preset init --remote${RESET}`);
 }
 
 // ============================================================================
@@ -286,8 +286,8 @@ async function presetList(): Promise<void> {
 
   if (!presetsDir) {
     info('No presets directory found.');
-    info('  Run `squad preset init --remote` to set up with a GitHub repo (recommended).');
-    info('  Or `squad preset init` for local-only setup.');
+    info('  Run `lemmings preset init --remote` to set up with a GitHub repo (recommended).');
+    info('  Or `lemmings preset init` for local-only setup.');
     return;
   }
 
@@ -333,7 +333,7 @@ async function presetShow(name: string): Promise<void> {
   const preset = loadPreset(name);
 
   if (!preset) {
-    fatal(`Preset '${name}' not found. Run 'squad preset list' to see available presets.`);
+    fatal(`Preset '${name}' not found. Run 'lemmings preset list' to see available presets.`);
   }
 
   console.log(`\n${BOLD}${preset.name}${RESET} v${preset.version}`);
@@ -358,7 +358,7 @@ async function presetApply(cwd: string, name: string, force: boolean): Promise<v
   // Find target squad directory
   const squadDir = resolveSquad(cwd);
   if (!squadDir) {
-    fatal('No .squad/ directory found. Run `squad init` first, or use from a repo with a squad.');
+    fatal('No .squad/ directory found. Run `lemmings init` first, or use from a repo with a squad.');
   }
 
   const targetAgentsDir = path.join(squadDir, 'agents');
@@ -403,18 +403,18 @@ async function presetApply(cwd: string, name: string, force: boolean): Promise<v
 async function presetSave(cwd: string, name: string, force: boolean, description?: string): Promise<void> {
   const squadDir = resolveSquad(cwd);
   if (!squadDir) {
-    fatal('No .squad/ directory found. Initialize a squad first with `squad init`.');
+    fatal('No .squad/ directory found. Initialize a squad first with `lemmings init`.');
   }
 
   try {
     const destDir = savePreset(name, squadDir, { force, description });
     success(`Preset '${name}' saved`);
     info(`  Location: ${destDir}`);
-    info(`  Use it in any project: squad preset apply ${name}`);
+    info(`  Use it in any project: lemmings preset apply ${name}`);
     console.log();
     info(`${DIM}Tip: Presets save agents only (charters). For a full squad snapshot`);
     info(`including casting state, skills, and routing rules — e.g. to share`);
-    info(`a configured squad or publish to an agent toolbox — use 'squad export'.${RESET}`);
+    info(`a configured squad or publish to an agent toolbox — use 'lemmings export'.${RESET}`);
   } catch (err) {
     fatal(String(err));
   }
@@ -438,9 +438,9 @@ async function presetInstall(source: string, nameOverride: string | undefined, f
     info(`  Location: ${result.installedDir}`);
     info(`  Source:   ${result.source}`);
     console.log();
-    info(`  Apply in a project:  ${BOLD}squad preset apply ${result.installedName}${RESET}`);
-    info(`  Show details:        ${BOLD}squad preset show ${result.installedName}${RESET}`);
-    info(`  Use during init:     ${BOLD}squad init --preset ${result.installedName}${RESET}`);
+    info(`  Apply in a project:  ${BOLD}lemmings preset apply ${result.installedName}${RESET}`);
+    info(`  Show details:        ${BOLD}lemmings preset show ${result.installedName}${RESET}`);
+    info(`  Use during init:     ${BOLD}lemmings init --preset ${result.installedName}${RESET}`);
   } catch (err) {
     fatal(String(err instanceof Error ? err.message : err));
   }

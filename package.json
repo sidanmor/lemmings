@@ -1,8 +1,8 @@
 {
-  "name": "@bradygaster/squad",
+  "name": "@sidanmor/lemmings",
   "version": "2.0.0",
   "private": true,
-  "description": "Squad — Programmable multi-agent runtime for GitHub Copilot, built on @github/copilot-sdk",
+  "description": "Lemmings — a swarm of interchangeable AI agents built on the Squad SDK",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -11,7 +11,7 @@
     "@bradygaster/squad-sdk": "file:packages/squad-sdk"
   },
   "overrides": {
-    "@bradygaster/squad-cli": {
+    "@sidanmor/lemmings-cli": {
       "@bradygaster/squad-sdk": "$@bradygaster/squad-sdk"
     }
   },
@@ -32,8 +32,8 @@
     "fix:crlf": "node scripts/fix-crlf-worktree.mjs",
     "lint:eslint": "eslint packages/ test/",
     "lint:docs": "markdownlint-cli2 \"docs/src/content/**/*.md\" \"docs/specification/**/*.md\" \"README.md\" && cspell --no-progress --dot \"docs/src/content/**/*.md\" \"docs/specification/**/*.md\" \"README.md\"",
-    "dev:link": "npm run build && cd packages/squad-sdk && npm link && cd ../squad-cli && npm link",
-    "dev:unlink": "cd packages/squad-cli && npm unlink && cd ../squad-sdk && npm unlink",
+    "dev:link": "npm run build -w packages/squad-sdk && npm run build -w packages/squad-cli && npm link --workspace @sidanmor/lemmings-cli",
+    "dev:unlink": "npm unlink --global @sidanmor/lemmings-cli",
     "docs:api": "node scripts/generate-api-docs.mjs",
     "docs:build": "npm run docs:api && cd docs && npm run build",
     "docs:dev": "cd docs && npm run dev",
@@ -65,16 +65,17 @@
   "keywords": [
     "copilot",
     "multi-agent",
+    "lemmings",
     "squad",
     "sdk"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/github/squad#readme",
+  "homepage": "https://github.com/sidanmor/lemmings#readme",
   "bugs": {
-    "url": "https://github.com/github/squad/issues"
+    "url": "https://github.com/sidanmor/lemmings/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/github/squad.git"
+    "url": "https://github.com/sidanmor/lemmings.git"
   }
 }

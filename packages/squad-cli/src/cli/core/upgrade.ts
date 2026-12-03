@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { FSStorageProvider, stripTeamCapabilitiesBlock, syncTeamCapabilities } from '@bradygaster/squad-sdk';
+import { FSStorageProvider, isSwarmRoster, stripTeamCapabilitiesBlock, syncTeamCapabilities } from '@bradygaster/squad-sdk';
 import { clearResolveSquadCache, isRetiredProfileTeamRoot } from '@bradygaster/squad-sdk/resolution';
 import { squadRepoLauncherScript } from '@bradygaster/squad-sdk/client';
 import { detectPlatformFromUrl } from '@bradygaster/squad-sdk/platform';
@@ -53,6 +53,10 @@ import { compareVersions } from '../upgrade.js';
 
 const storage = new FSStorageProvider();
 
+function hasSwarmRoster(squadDir: string): boolean {
+  return isSwarmRoster(storage.readSync(path.join(squadDir, 'team.md')) ?? '');
+}
+
 type McpConfigMode = 'copilot-file' | 'agent-frontmatter';
 
 interface McpServerSpec {
@@ -78,26 +82,12 @@ export function isLocalOrUnpublishedVersion(version: string): boolean {
   return false;
 }
 
-function buildMcpServerSpecs(isGitHub: boolean, cliVersion?: string): McpServerSpec[] {
-  // Pin the squad-cli package to the currently-installed CLI version so that
-  // `npx -y @bradygaster/squad-cli state-mcp` does NOT silently resolve to the
-  // npm `latest` dist-tag (which may predate the `state-mcp` command and thus
-  // expose zero tools to Copilot — see MCP-BRIDGE-BROKEN root cause).
-  //
-  // #1204: When the CLI is a local dev build or unpublished pre-release, fall
-  // back to the @insider dist-tag to avoid writing an unresolvable version
-  // string that breaks npx resolution at session start.
-  let pkgSpec: string;
-  if (!cliVersion || isLocalOrUnpublishedVersion(cliVersion)) {
-    pkgSpec = '@bradygaster/squad-cli@insider';
-  } else {
-    pkgSpec = `@bradygaster/squad-cli@${cliVersion}`;
-  }
+function buildMcpServerSpecs(isGitHub: boolean, launch: SquadStateMcpSpec): McpServerSpec[] {
   const servers: McpServerSpec[] = [
     {
       name: 'squad_state',
-      command: 'npx',
-      args: ['-y', pkgSpec, 'state-mcp'],
+      command: launch.command,
+      args: launch.args,
     },
   ];
 
@@ -132,9 +122,9 @@ function yamlEnvValue(value: string): string {
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
-function buildMcpFrontmatterBlock(isGitHub: boolean, cliVersion?: string): string {
+function buildMcpFrontmatterBlock(isGitHub: boolean, launch: SquadStateMcpSpec): string {
   const lines = ['mcp-servers:'];
-  for (const server of buildMcpServerSpecs(isGitHub, cliVersion)) {
+  for (const server of buildMcpServerSpecs(isGitHub, launch)) {
     lines.push(`  ${server.name}:`);
     lines.push('    type: local');
     lines.push(`    command: ${server.command}`);
@@ -152,7 +142,7 @@ function buildMcpFrontmatterBlock(isGitHub: boolean, cliVersion?: string): strin
   return lines.join('\n');
 }
 
-function injectMcpFrontmatter(content: string, isGitHub: boolean, cliVersion?: string): string {
+function injectMcpFrontmatter(content: string, isGitHub: boolean, launch: SquadStateMcpSpec): string {
   const closingStart = content.indexOf('\n---', 4);
   if (!content.startsWith('---') || closingStart === -1) {
     return content;
@@ -160,7 +150,7 @@ function injectMcpFrontmatter(content: string, isGitHub: boolean, cliVersion?: s
 
   return content.slice(0, closingStart)
     + '\n'
-    + buildMcpFrontmatterBlock(isGitHub, cliVersion)
+    + buildMcpFrontmatterBlock(isGitHub, launch)
     + content.slice(closingStart);
 }
 
@@ -336,13 +326,15 @@ export function stripAgentStamps(s: string): string {
     .replace(/<!-- version: [^>]+ -->/g, '<!-- version: X -->')
     .replace(/- \*\*Version:\*\* \S+/g, '- **Version:** X')
     .replace(/`Squad v[^`]+`/g, '`Squad vX`')
-    .replace(/@bradygaster\/squad-cli@[^\s"'\]]+/g, '@bradygaster/squad-cli@X');
+    .replace(/(@(?:bradygaster\/squad-cli|sidanmor\/lemmings-cli))@[^\s"'\]]+/g, '$1@X');
 }
 
-function writeAgentTemplate(agentSrc: string, agentDest: string, cliVersion: string, mcpConfigMode: McpConfigMode, isGitHub: boolean, options?: { dryRun?: boolean; squadDir?: string }): void {
+async function writeAgentTemplate(agentSrc: string, agentDest: string, cliVersion: string, mcpConfigMode: McpConfigMode, isGitHub: boolean, options: { dryRun?: boolean; squadDir: string }): Promise<void> {
   let agentContent = storage.readSync(agentSrc) ?? '';
   if (mcpConfigMode === 'agent-frontmatter') {
-    agentContent = injectMcpFrontmatter(agentContent, isGitHub, cliVersion);
+    const root = path.resolve(agentDest, '..', '..', '..');
+    const launch = await resolveCommittedSquadStateMcpSpec(cliVersion, root, options.squadDir, { write: !options.dryRun });
+    agentContent = injectMcpFrontmatter(agentContent, isGitHub, launch);
   }
 
   // Back up locally-customized squad.agent.md before overwriting (#1052)
@@ -895,12 +887,14 @@ export function ensureCastingDefaults(dest: string, templatesDir?: string): stri
       created.push('.squad/casting/registry.json', '.squad/casting/history.json');
     }
     // team.md + charters written directly by a model on an older CLI leave the registry empty: backfill it from the roster
-    const backfill = backfillCastingRegistryFromTeam(castingDir, path.join(dest, '.squad', 'team.md'));
-    if (backfill.repaired) {
-      warn('Backfilled .squad/casting/registry.json from .squad/team.md');
-      created.push(...backfill.files.map((f) => `.squad/casting/${f}`).filter((f) => !created.includes(f)));
-    } else {
-      warnCastingRepairSkipped('Could not backfill .squad/casting/registry.json from .squad/team.md', backfill);
+    if (!hasSwarmRoster(path.dirname(castingDir))) {
+      const backfill = backfillCastingRegistryFromTeam(castingDir, path.join(dest, '.squad', 'team.md'));
+      if (backfill.repaired) {
+        warn('Backfilled .squad/casting/registry.json from .squad/team.md');
+        created.push(...backfill.files.map((f) => `.squad/casting/${f}`).filter((f) => !created.includes(f)));
+      } else {
+        warnCastingRepairSkipped('Could not backfill .squad/casting/registry.json from .squad/team.md', backfill);
+      }
     }
 
     const policyPath = path.join(castingDir, 'policy.json');
@@ -956,8 +950,8 @@ export function formatCastingRepairBlocked(repair: RepairResult): string {
   }
   lines.push(
     'Fix .squad/casting/registry.json so every agent entry is an object with `name` and `role`',
-    '(e.g. "tester": { "name": "Quinn", "role": "Tester" }), or re-cast with `npx squad cast --name <Name> --role <Role>`,',
-    'then run `squad upgrade` again.',
+    '(e.g. "tester": { "name": "Quinn", "role": "Tester" }), or re-cast with `lemmings cast --name <Name> --role <Role>`,',
+    'then run `lemmings upgrade` again.',
   );
   return lines.join('\n');
 }
@@ -1153,6 +1147,7 @@ function preflightCastingPair(dest: string, templatesDir: string, filesUpdated: 
  */
 function prepareBuiltinAgents(dest: string, templatesDir: string, filesUpdated: string[]): void {
   if (linkedTeamSquadDir(dest) !== null) return; // The built-ins' charters live in the linked team repository.
+  if (hasSwarmRoster(path.join(dest, '.squad'))) return;
   const raiMigration = migrateLegacyRaiAgent(dest);
   if (raiMigration.migrated.length > 0) {
     success(`migrated .squad/agents/Rai/ → .squad/agents/rai/${raiMigration.recordedInGit ? ' (recorded with git mv)' : ''}`);
@@ -1282,16 +1277,16 @@ async function runEnsureChecks(
 /** Human-readable single-line description of an McpSpec for success() messages. */
 export function describeMcpSpec(spec: SquadStateMcpSpec): string {
   if (spec.source === 'standalone') {
-    return `${spec.command} (machine-specific standalone bundle; exact-version fallback recorded)`;
+    return `${spec.command} (machine-specific standalone bundle)`;
   }
   if (spec.source === 'local-entry') {
-    return `${spec.command} ${spec.args[0]} (machine-specific installed CLI; exact-version fallback recorded)`;
+    return `${spec.command} ${spec.args[0]} (machine-specific installed CLI)`;
   }
   if (spec.source === 'repo-launcher') {
     return `node ${squadRepoLauncherScript(spec.command, spec.args) ?? spec.args[0]} (repository launcher: finds the Squad CLI on each machine)`;
   }
   if (spec.source === 'path') {
-    return 'squad from PATH';
+    return 'lemmings from PATH';
   }
   const pkg = spec.args[1] ?? '<unknown>';
   return pkg;
@@ -1503,7 +1498,7 @@ export function ensureBuiltinAgents(dest: string, templatesDir: string): string[
     if (storage.existsSync(tplPath)) {
       charterContent = storage.readSync(tplPath) ?? '';
     } else {
-      charterContent = `# ${agent.displayName}\n\n> Charter template not found in shipped templates. Run \`squad upgrade\` after reinstalling the CLI to repair.\n`;
+      charterContent = `# ${agent.displayName}\n\n> Charter template not found in shipped templates. Run \`lemmings upgrade\` after reinstalling the CLI to repair.\n`;
     }
 
     try {
@@ -1511,7 +1506,7 @@ export function ensureBuiltinAgents(dest: string, templatesDir: string): string[
       storage.writeSync(charterPath, charterContent);
       created.push(path.join('.squad', 'agents', agent.dirName, 'charter.md'));
 
-      storage.writeSync(historyPath, `# ${agent.displayName} — History\n\n## Learnings\n\nInitial scaffold via \`squad upgrade\`. Ready for work.\n`);
+      storage.writeSync(historyPath, `# ${agent.displayName} — History\n\n## Learnings\n\nInitial scaffold via \`lemmings upgrade\`. Ready for work.\n`);
       created.push(path.join('.squad', 'agents', agent.dirName, 'history.md'));
     } catch (err: unknown) {
       if (err instanceof Error && 'code' in err && ['EPERM', 'EACCES'].includes((err as NodeJS.ErrnoException).code ?? '')) {
@@ -1599,7 +1594,7 @@ function detectLegacyCastingFiles(castingDir: string): ReturnType<typeof detectH
 function reportCastingMigrationFailure(message: string | undefined): void {
   if (!message) return;
   warn(`Upgrade completed, but legacy casting still needs repair: ${message}`);
-  info('  The original registry.json and history.json were left unchanged. See "Incomplete legacy provenance" in the upgrading guide, then run `squad upgrade --force` again.');
+  info('  The original registry.json and history.json were left unchanged. See "Incomplete legacy provenance" in the upgrading guide, then run `lemmings upgrade --force` again.');
 }
 
 /**
@@ -1614,7 +1609,7 @@ export async function runUpgrade(dest: string, options: UpgradeOptions = {}): Pr
 
   if (squadDirInfo.isLegacy) {
     warn('DEPRECATION: .ai-team/ is deprecated and will be removed in v1.0.0');
-    warn("Run 'squad upgrade --migrate-directory' to migrate to .squad/");
+    warn("Run 'lemmings upgrade --migrate-directory' to migrate to .squad/");
     console.log();
   }
 
@@ -1678,16 +1673,18 @@ export async function runUpgrade(dest: string, options: UpgradeOptions = {}): Pr
   if (options.dryRun) {
     const projectLabel = readProjectLabel(dest, squadConfig);
     info(`\n${BOLD}Dry run${RESET} — ${projectLabel}: previewing upgrade from ${oldVersion && oldVersion !== '0.0.0' ? oldVersion : 'unknown'} → ${cliVersion}\n`);
-    const backfill = backfillCastingRegistryFromTeam(castingDir, path.join(squadDirInfo.path, 'team.md'), { dryRun: true });
-    if (backfill.repaired) {
-      info('Would backfill .squad/casting/registry.json from .squad/team.md');
-    } else {
-      warnCastingRepairSkipped('Would not backfill .squad/casting/registry.json from .squad/team.md', backfill);
+    if (!hasSwarmRoster(squadDirInfo.path)) {
+      const backfill = backfillCastingRegistryFromTeam(castingDir, path.join(squadDirInfo.path, 'team.md'), { dryRun: true });
+      if (backfill.repaired) {
+        info('Would backfill .squad/casting/registry.json from .squad/team.md');
+      } else {
+        warnCastingRepairSkipped('Would not backfill .squad/casting/registry.json from .squad/team.md', backfill);
+      }
     }
     const templatesDir = getTemplatesDir();
     const agentSrc = path.join(templatesDir, 'squad.agent.md.template');
     if (storage.existsSync(agentSrc)) {
-      writeAgentTemplate(agentSrc, agentDest, cliVersion, mcpConfigMode, isGitHubForMcp, { dryRun: true, squadDir: squadDirInfo.path });
+      await writeAgentTemplate(agentSrc, agentDest, cliVersion, mcpConfigMode, isGitHubForMcp, { dryRun: true, squadDir: squadDirInfo.path });
     }
     const plan = planSquadOwnedFiles(dest, collectSquadOwnedCandidates(dest, squadDirInfo.path, templatesDir, projectType));
     for (const line of formatSquadOwnedPlan(plan)) info(line);
@@ -1748,7 +1745,7 @@ export async function runUpgrade(dest: string, options: UpgradeOptions = {}): Pr
     const agentSrc = path.join(templatesDir, 'squad.agent.md.template');
     if (storage.existsSync(agentSrc)) {
       storage.mkdirSync(path.dirname(agentDest), { recursive: true });
-      writeAgentTemplate(agentSrc, agentDest, cliVersion, mcpConfigMode, isGitHubForMcp, { squadDir: squadDirInfo.path });
+      await writeAgentTemplate(agentSrc, agentDest, cliVersion, mcpConfigMode, isGitHubForMcp, { squadDir: squadDirInfo.path });
       success('upgraded squad.agent.md');
       filesUpdated.push('squad.agent.md');
     } else {
@@ -1781,7 +1778,7 @@ export async function runUpgrade(dest: string, options: UpgradeOptions = {}): Pr
   if (!castingMigrationFailure) preflightCastingPair(dest, templatesDir, filesUpdated);
 
   storage.mkdirSync(path.dirname(agentDest), { recursive: true });
-  writeAgentTemplate(agentSrc, agentDest, cliVersion, mcpConfigMode, isGitHubForMcp, { squadDir: squadDirInfo.path });
+  await writeAgentTemplate(agentSrc, agentDest, cliVersion, mcpConfigMode, isGitHubForMcp, { squadDir: squadDirInfo.path });
 
   const fromLabel = oldVersion === '0.0.0' || !oldVersion ? 'unknown' : oldVersion;
   success(`upgraded coordinator from ${fromLabel} to ${cliVersion}`);
@@ -1859,11 +1856,11 @@ export interface SelfUpgradeOptions {
   dryRun?: boolean;
   /** Override the detected package manager (tests, or a future `--pm` flag). */
   packageManager?: SelfUpgradePackageManager;
-  /** Override the shell-out; defaults to `child_process.execSync`. */
+  /** Optional host-provided installer; normal fork installs do not shell out to a registry. */
   exec?: SelfUpgradeExec;
   /** Running CLI version used for channel detection and the downgrade guard; defaults to the package version. */
   currentVersion?: string;
-  /** Override the dist-tag → version lookup; defaults to the public npm registry. */
+  /** Optional host-provided release lookup, used only with an explicit installer. */
   resolveTagVersion?: SelfUpgradeTagResolver;
 }
 
@@ -1895,26 +1892,16 @@ export function selfUpgradeCommand(packageManager: SelfUpgradePackageManager, in
   const tag: SelfUpgradeTag = typeof insiderOrTag === 'boolean' ? (insiderOrTag ? 'insider' : 'latest') : insiderOrTag;
   if (tag !== 'latest' && tag !== 'insider') throw new Error('Invalid self-upgrade tag');
   switch (packageManager) {
-    case 'pnpm': return tag === 'insider' ? 'pnpm add -g @bradygaster/squad-cli@insider' : 'pnpm add -g @bradygaster/squad-cli@latest';
-    case 'yarn': return tag === 'insider' ? 'yarn global add @bradygaster/squad-cli@insider' : 'yarn global add @bradygaster/squad-cli@latest';
-    case 'npm': return tag === 'insider' ? 'npm install -g @bradygaster/squad-cli@insider' : 'npm install -g @bradygaster/squad-cli@latest';
+    case 'pnpm': return `pnpm add -g @sidanmor/lemmings-cli@${tag}`;
+    case 'yarn': return `yarn global add @sidanmor/lemmings-cli@${tag}`;
+    case 'npm': return `npm install -g @sidanmor/lemmings-cli@${tag}`;
     default: throw new Error('Invalid self-upgrade package manager');
   }
 }
 
-/** Default dist-tag lookup against the public npm registry (3s timeout, never throws). */
-export async function resolveSelfUpgradeTagVersion(tag: SelfUpgradeTag): Promise<string | null> {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
-    const res = await fetch('https://registry.npmjs.org/-/package/@bradygaster%2Fsquad-cli/dist-tags', { signal: controller.signal });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const tags = await res.json() as Record<string, string>;
-    return typeof tags[tag] === 'string' ? tags[tag]! : null;
-  } catch {
-    return null;
-  }
+/** The private fork has no registry upgrade channel. */
+export async function resolveSelfUpgradeTagVersion(_tag: SelfUpgradeTag): Promise<string | null> {
+  return null;
 }
 
 /**
@@ -1947,10 +1934,17 @@ export async function selfUpgradeCli(options: SelfUpgradeOptions = {}): Promise<
   const pm = options.packageManager ?? detectPackageManager();
   const currentVersion = options.currentVersion ?? getPackageVersion();
   const tag: SelfUpgradeTag = options.insider ? 'insider' : detectSelfUpgradeTag(currentVersion);
-  const cmd = selfUpgradeCommand(pm, tag);
-  const resolve = options.resolveTagVersion ?? resolveSelfUpgradeTagVersion;
-  const targetVersion = await resolve(tag);
+  const exec = options.exec;
+  const targetVersion = exec && options.resolveTagVersion ? await options.resolveTagVersion(tag) : null;
 
+  if (!targetVersion || !exec) {
+    const command = 'npm ci && npm run dev:link';
+    const message = `Update your fork checkout and run ${command} there, or reinstall matching fork artifacts. Nothing was installed.`;
+    if (!options.dryRun) throw new Error(`Self-upgrade failed: ${message}`);
+    info(`Dry run — ${message}`);
+    return { packageManager: pm, tag, command, currentVersion, targetVersion, performed: false };
+  }
+  const cmd = selfUpgradeCommand(pm, tag);
   if (targetVersion && safeCompareVersions(targetVersion, currentVersion) < 0) {
     const msg = `Refusing to downgrade: @${tag} currently resolves to ${targetVersion}, older than the installed ${currentVersion}. `
       + `Pass --force to install it anyway${tag === 'latest' ? ', or --insider to stay on the prerelease channel' : ''}.`;
@@ -1960,7 +1954,7 @@ export async function selfUpgradeCli(options: SelfUpgradeOptions = {}): Promise<
     warn(msg.replace('Refusing to downgrade', 'Downgrading on --force'));
   }
 
-  const target = targetVersion ? ` (${tag} → ${targetVersion})` : ` (${tag}; registry not reachable to confirm the target version)`;
+  const target = ` (${tag} → ${targetVersion})`;
   const result: SelfUpgradeResult = { packageManager: pm, tag, command: cmd, currentVersion, targetVersion, performed: false };
 
   if (options.dryRun) {
@@ -1970,7 +1964,6 @@ export async function selfUpgradeCli(options: SelfUpgradeOptions = {}): Promise<
     return result;
   }
 
-  const exec: SelfUpgradeExec = options.exec ?? (await import('node:child_process')).execSync;
   info(`Self-upgrading via ${pm}${target}: ${cmd}`);
 
   try {

@@ -1,37 +1,37 @@
 ---
-title: Using Squad across clients
-description: Step-by-step guidance for projecting one Squad team into GitHub Copilot, Claude Code, Kiro, OpenCode, Cursor, OpenAI Codex, and Google Antigravity with the --client adapters.
+title: Using Lemmings across clients
+description: Set up one Lemmings team in GitHub Copilot, Claude Code, Kiro, OpenCode, Cursor, OpenAI Codex, or Google Antigravity.
 ---
 
-# Using Squad across clients
+# Using Lemmings across clients
 
-Squad 2.0 adds host-native client projections across all 7 supported hosts — GitHub Copilot, Claude Code, Kiro, OpenCode, Cursor, OpenAI Codex, and Google Antigravity (`copilot|claude|kiro|opencode|cursor|codex|antigravity|all`) — through `squad init --client ...` and `squad upgrade --client ...`.
+After [linking the Lemmings CLI](../get-started/installation.md), run `lemmings init --client ...` in your project to prepare your chosen client. The coordinator name and managed paths still use `squad`.
 
 One `.squad/` team projects into multiple client hosts without changing the underlying team state or backend contract. Programmatic host projections live in `@bradygaster/squad-sdk/client` (with `@bradygaster/squad-sdk/clients` kept as a deprecated alias).
 
 ## Quick commands
 
 ```bash
-npx squad init --client copilot
-npx squad init --client claude
-npx squad init --client kiro
-npx squad init --client opencode
-npx squad init --client cursor
-npx squad init --client codex
-npx squad init --client antigravity
-npx squad init --client all
+lemmings init --client copilot
+lemmings init --client claude
+lemmings init --client kiro
+lemmings init --client opencode
+lemmings init --client cursor
+lemmings init --client codex
+lemmings init --client antigravity
+lemmings init --client all
 ```
 
 For an existing repo:
 
 ```bash
-npx squad upgrade --client copilot,claude,cursor
+lemmings upgrade --client copilot,claude,cursor
 ```
 
 To refresh the configured hosts' files without a full upgrade, for example after you edit `.squad/routing.md` (Claude Code member subagent descriptions are built from it):
 
 ```bash
-npx squad client sync
+lemmings client sync
 ```
 
 ## What each adapter generates
@@ -52,7 +52,7 @@ Every host gets one coordinator file. Team members are not projected as separate
 
 > To use the Squad plugin for Claude Code instead (no `.mcp.json` approval, no `--mcp-config`), see [Squad for Claude Code (plugin)](../features/claude-code-plugin.md).
 
-1. Run `npx squad init --client claude`.
+1. Run `lemmings init --client claude`.
 2. Open `.claude/agents/squad.md` to inspect the coordinator prompt.
 3. Confirm `.mcp.json` contains `squad_state` and `.gitignore` contains the managed `.claude/worktrees/` block.
 4. Check `CLAUDE.md` for the managed Squad marker block (`<!-- squad:begin ... -->` / `<!-- squad:end -->`); your notes outside the block are preserved.
@@ -60,42 +60,42 @@ Every host gets one coordinator file. Team members are not projected as separate
 
 ## Kiro walkthrough
 
-1. Run `npx squad init --client kiro`.
+1. Run `lemmings init --client kiro`.
 2. Verify `.kiro/steering/squad.md` (`inclusion: manual`) and `.kiro/agents/squad.json` (pointing at `file://../steering/squad.md`) were created.
 3. Confirm `.kiro/settings/mcp.json` contains the additive `squad_state` entry.
 4. Open the repo in Kiro and select the generated `squad` agent; manual steering inclusion keeps non-Squad sessions clean while loading the coordinator prompt when `squad` is active.
 
 ## OpenCode walkthrough
 
-1. Run `npx squad init --client opencode`.
+1. Run `lemmings init --client opencode`.
 2. Verify `.opencode/agent/squad.md` exists (`mode: primary`).
-3. Check `opencode.json` for the additive `mcp.squad_state` entry (`type: "local"`, `command: ["squad", "state-mcp"]`).
+3. Check `opencode.json` for the local `mcp.squad_state` entry. With a linked checkout, its command invokes the project's managed Node launcher; keep the generated arguments intact.
 4. Invoke Squad with `@squad` or the host `task` flow.
 
 ## Cursor walkthrough
 
-1. Run `npx squad init --client cursor`.
+1. Run `lemmings init --client cursor`.
 2. Verify `.cursor/agents/squad.md`, `.cursor/rules/squad.mdc` (`alwaysApply: false`), and `.cursor/mcp.json` exist.
 3. Open Cursor and select the `squad` agent (or invoke the rule on demand without forcing coordinator instructions into unrelated chats).
 4. Let the coordinator route work from there.
 
 ## Codex walkthrough
 
-1. Run `npx squad init --client codex`.
+1. Run `lemmings init --client codex`.
 2. Verify `.codex/agents/squad.toml` defines the `squad` custom agent (`name`, `description`, `developer_instructions`), `AGENTS.md` contains the short discovery pointer block (`<!-- squad:begin:codex ... -->`), and `.codex/config.toml` has `[mcp_servers.squad_state]`. Keeping full coordinator instructions in `.codex/agents/squad.toml` prevents other tools that auto-load `AGENTS.md` from being flooded.
 3. Mark the project trusted in your Codex home config (use the full path, not an 8.3 short path).
 4. Start `codex` in the repo; the coordinator spawns one Codex agent per specialist.
 
 ## Antigravity walkthrough
 
-1. Run `npx squad init --client antigravity`.
+1. Run `lemmings init --client antigravity`.
 2. Verify `.agents/agents/squad.md` (which declares the `squad_state` MCP server in its YAML frontmatter under `mcpServers:`) and the `GEMINI.md` pointer block.
 3. Run `agy --agent squad` (dismiss the first-run verbosity banner with Esc).
 4. Quota is per model: if one model is exhausted, start with another via `--model`.
 
 ## Troubleshooting
 
-- **`squad cast --name` writes nothing:** an old published `squad` is first on `PATH`. Put the current build first.
+- **Wrong CLI:** use `lemmings --version` to check the linked fork executable. The upstream `squad` command is separate.
 - **Cursor:** run `cursor-agent mcp enable squad_state` once so the generated MCP server is approved.
 - **Models:** each host needs its own model access (a Copilot license covers Copilot and, through the GitHub Copilot provider, OpenCode; Kiro, Antigravity and Cursor need their own sign-in).
 
@@ -104,13 +104,13 @@ Every host gets one coordinator file. Team members are not projected as separate
 If you want one repo to work across all 7 hosts, either:
 
 ```bash
-npx squad init --client all
+lemmings init --client all
 ```
 
 or incrementally:
 
 ```bash
-npx squad upgrade --client copilot,claude,cursor
+lemmings upgrade --client copilot,claude,cursor
 ```
 
 Squad persists only canonical client ids in `.squad/config.json`:
@@ -134,7 +134,7 @@ import { uninstallClients } from '@bradygaster/squad-sdk/client';
 
 uninstallClients(['claude', 'codex'], {
   root: process.cwd(),
-  mcp: { command: 'squad', args: ['state-mcp'] },
+  mcp: { command: 'lemmings', args: ['state-mcp'] },
 });
 ```
 
@@ -143,7 +143,7 @@ uninstallClients(['claude', 'codex'], {
 Across all 7 hosts, the generated coordinator prompt enforces a strict boundary:
 
 - **Mutable runtime state** (decisions, memories, session state) flows through the `squad_state` MCP tools (`squad_decide`, `squad_state_*`, `memory.*`).
-- **Static team configuration** (`.squad/team.md`, `.squad/routing.md`, `.squad/config.json`, `.squad/agents/<name>/charter.md`) is read and edited through workspace files and CLI commands (`npx squad cast --name <Name> --role "<Role>"`), never written via `squad_state_write` or hand-edited under `.squad/casting/`.
+- **Static team configuration** (`.squad/team.md`, `.squad/routing.md`, `.squad/config.json`, `.squad/agents/<name>/charter.md`) is read and edited through workspace files and CLI commands (`lemmings cast --name <Name> --role "<Role>"`), never written via `squad_state_write` or hand-edited under `.squad/casting/`.
 
 ## Read next
 

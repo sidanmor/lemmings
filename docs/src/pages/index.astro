@@ -5,34 +5,35 @@ import Footer from '../components/Footer.astro';
 import Icon from '../components/Icon.astro';
 
 const base = import.meta.env.BASE_URL;
+const installCommands = `git clone https://github.com/sidanmor/lemmings.git
+cd lemmings
+npm ci
+npm run dev:link`;
 
 const agents = [
-  { icon: '🏗️', name: 'Flight', color: '#d4a017', task: 'reviewing requirements, defining API contract' },
-  { icon: '⚛️', name: 'EECOM', color: '#4aa3ff', task: 'building RecipeList component' },
-  { icon: '🔧', name: 'CAPCOM', color: '#3fb950', task: 'creating GET /api/recipes endpoint' },
-  { icon: '🧪', name: 'FIDO', color: '#b794f6', task: 'writing test cases from requirements' },
-  { icon: '📋', name: 'Scribe', color: '#9aa7bd', task: 'logging decisions' },
+  { icon: '🔧', name: 'Peer 1', color: '#4aa3ff', task: 'building the recipe list and its API' },
+  { icon: '🧪', name: 'Peer 2', color: '#b794f6', task: 'checking the result against the request' },
 ];
 
 const trust = ['Humans stay in charge', 'Built-in governance', 'Persistent team memory', 'MIT open source'];
 
 const features = [
-  { icon: '🚀', tile: 'rose', title: 'Human-Directed Parallel Work', wide: true, body: 'Give a task to the team and specialists fan out together. You set the direction, review the results, and keep the final decision. Squad uses AI-emulated specialist roles to make a real human more productive, not to replace real humans.' },
+  { icon: '🚀', tile: 'rose', title: 'Human-Directed Parallel Work', wide: true, body: 'Give the swarm one objective. Peers divide the work and check each other’s conclusions. You set the direction, review their evidence, and decide what to ship.' },
   { icon: '🧠', tile: 'teal', title: 'Persistent Memory', body: 'Agents remember decisions and conventions across sessions so people spend less time repeating context and more time reviewing the work that matters.' },
-  { icon: '🐙', tile: 'navy', title: 'GitHub-Native', html: 'Squad lives in your repo as <code>.squad/</code>. Commit it, share it, clone it. Team state, decisions, and context stay inspectable with your code.' },
+  { icon: '🐙', tile: 'navy', title: 'GitHub-Native', html: 'Lemmings keeps team state in <code>.squad/</code>. Commit it, share it, clone it. Team decisions and context stay inspectable with your code.' },
   { icon: '🛡️', tile: 'navy', title: 'Built-in Governance', wide: true, body: 'File-write guards, PII scrubbing, reviewer lockout, and clear escalation points — rules enforced in code, not suggestions in prompts.' },
   { icon: '⚡', tile: 'teal', title: 'SDK-First Design', html: 'Define your team in TypeScript with <code>squad.config.ts</code>. Typed, testable, version-controlled.' },
-  { icon: '🔌', tile: 'rose', title: 'Extensible', wide: true, body: 'Plugins, marketplace, MCP integration, custom hooks — extend Squad to fit your workflow.' },
+  { icon: '🔌', tile: 'rose', title: 'Extensible', wide: true, body: 'Use plugins, MCP servers, and custom hooks to adapt Lemmings to your workflow.' },
 ];
 
 const steps = [
-  { title: 'Install', body: 'One global install, zero config files required.', cmd: 'npm i -g @bradygaster/squad-cli' },
-  { title: 'Initialize', body: 'Describe your project and Squad generates a team you direct.', cmd: 'squad init' },
-  { title: 'Build', body: 'Talk to your team — they help you build, test, and prepare changes for review.', cmd: 'copilot --agent squad' },
+  { title: 'Install', body: 'Clone Lemmings and install its dependencies as shown above, then link the CLI from that checkout.', cmd: 'npm run dev:link' },
+  { title: 'Initialize', body: 'In the project you want to work on, create your team.', cmd: 'lemmings init' },
+  { title: 'Build', body: 'Launch the Copilot agent from your project and give it an objective. Its name is still squad.', cmd: 'copilot --agent squad' },
 ];
 
 const docs = [
-  { icon: '🚀', tile: 'rose', title: 'Get Started', body: 'Install and run your first session in 60 seconds', href: `${base}docs/get-started/installation/` },
+  { icon: '🚀', tile: 'rose', title: 'Get Started', body: 'Install from source and run your first session', href: `${base}docs/get-started/installation/` },
   { icon: '⚙️', tile: 'teal', title: 'Features', body: 'Parallel work, memory, routing, governance, and more', href: `${base}docs/features/team-setup/` },
   { icon: '📖', tile: 'navy', title: 'Reference', body: 'CLI commands, SDK API, configuration', href: `${base}docs/reference/cli/` },
   { icon: '🗺️', tile: 'rose', title: 'Scenarios', body: 'Real-world patterns for your project type', href: `${base}docs/scenarios/existing-repo/` },
@@ -53,7 +54,7 @@ const docs = [
           <div class="hero-grid">
             <div>
               <p class="animate-fade-up pill mb-4">
-                <span class="pill-dot" aria-hidden="true"></span> v2.0.0 — Stable release
+                <span class="pill-dot" aria-hidden="true"></span> Lemmings · A fork of Squad
               </p>
 
               <h1 id="hero-title" class="animate-fade-up delay-100 hero-title mb-3">
@@ -61,28 +62,29 @@ const docs = [
               </h1>
 
               <p class="animate-fade-up delay-200 f3 color-fg-muted mb-4" style="max-width: 38rem">
-                Describe what you're building. Squad coordinates agents that live in your repo and grow with your code. You spend less time prompting, more time deciding, and convert ideas into product more efficiently than ever before.
+                Tell Lemmings what you want to build. Its Super Agents share the work, compare solutions, and check the result against your objective.
               </p>
 
               <div class="animate-fade-up delay-300 d-flex flex-wrap mb-4" style="gap: var(--base-size-12)">
                 <a href={`${base}docs/get-started/installation/`} class="btn btn-primary btn-large">
                   Get started<Icon name="arrow-right" class="ml-2" />
                 </a>
-                <a href="https://github.com/github/squad" target="_blank" rel="noopener" class="btn btn-large">
+                <a href="https://github.com/sidanmor/lemmings" target="_blank" rel="noopener" class="btn btn-large">
                   <Icon name="mark-github" class="mr-2" />View on GitHub
                 </a>
               </div>
 
-              <div class="animate-fade-up delay-300 d-none d-sm-inline-flex flex-items-center border rounded-2 color-bg-default pl-3 pr-1 py-1" style="gap: var(--base-size-12)">
-                <code class="f5">npm i -g @bradygaster/squad-cli</code>
-                <button id="copy-install" type="button" class="btn-octicon" aria-label="Copy install command">
+              <p class="f5">Install from source with Git and Node.js 22.5+:</p>
+              <div class="d-flex flex-items-start border rounded-2 color-bg-default p-2" style="gap: var(--base-size-8); min-width: 0">
+                <pre class="m-0 overflow-auto"><code id="install-commands">{installCommands}</code></pre>
+                <button id="copy-install" type="button" class="btn-octicon" aria-label="Copy install commands">
                   <Icon name="copy" />
                 </button>
               </div>
             </div>
 
             <div class="animate-fade-up delay-200">
-              <div class="terminal mb-4" role="img" aria-label="Example Copilot Chat session where Squad assigns five agents to build a recipe listing page in parallel">
+              <div class="terminal mb-4" role="img" aria-label="Example session where two Lemmings peers build and check a recipe listing page">
                 <div class="terminal-bar">
                   <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span>Copilot Chat</span>
@@ -90,7 +92,7 @@ const docs = [
                 <div class="terminal-body">
                   <p class="f6 color-fg-muted mb-1">YOU</p>
                   <p class="mb-3">Team, build the recipe listing page. We need an API endpoint that returns recipes and a React component that displays them.</p>
-                  <p class="f6 color-fg-muted mb-2 border-top pt-3">SQUAD RESPONSE</p>
+                  <p class="f6 color-fg-muted mb-2 border-top pt-3">EXAMPLE SWARM RESPONSE</p>
                   <ul class="list-style-none mb-3">
                     {agents.map((agent, i) => (
                       <li class="agent-line d-flex mb-2" style={`--delay: ${i}; gap: var(--base-size-8)`}>
@@ -99,13 +101,13 @@ const docs = [
                       </li>
                     ))}
                   </ul>
-                  <p class="color-fg-muted border-top pt-2 mb-0">5 agents working in parallel<span class="caret" aria-hidden="true"></span></p>
+                  <p class="color-fg-muted border-top pt-2 mb-0">2 peers working on one objective<span class="caret" aria-hidden="true"></span></p>
                 </div>
               </div>
 
               <div class="card" role="note" style="background: var(--bgColor-accent-muted); border-color: var(--borderColor-accent-muted)">
                 <p class="mb-0 color-fg-default">
-                  <strong>Responsible AI, explicitly:</strong> Squad democratizes multi-agentic work and extends human development teams' capabilities. Its goal is to make an individual more productive while enabling human oversight, review, and accountability at agentic speed.
+                  <strong>You stay in charge:</strong> Lemmings can propose and verify changes, but you set the priorities, review the evidence, and decide whether to accept the work.
                 </p>
               </div>
             </div>
@@ -125,7 +127,7 @@ const docs = [
     <section class="band reveal" aria-labelledby="why-title">
       <div class="frame">
         <div class="text-center px-3 section-head-block">
-          <p class="eyebrow mb-3">Why Squad?</p>
+          <p class="eyebrow mb-3">Why Lemmings?</p>
           <h2 id="why-title" class="f1 mb-3" style="font-weight: 650">Multi-agent orchestration, <br class="d-none d-md-inline" />with humans in charge</h2>
           <p class="f3 color-fg-muted mx-auto" style="max-width: 40rem">
             Enforced rules, persistent teams, and accountable workflows — everything you need for AI that helps people ship responsibly.
@@ -152,7 +154,7 @@ const docs = [
         <div class="px-3 px-md-5 section-block">
           <div class="text-center section-head-gap">
             <p class="eyebrow mb-3">How it works</p>
-            <h2 id="how-title" class="f1" style="font-weight: 650">Three commands to a full team</h2>
+            <h2 id="how-title" class="f1" style="font-weight: 650">From checkout to your first team</h2>
           </div>
           <ol class="steps-grid list-style-none">
             {steps.map((s, i) => (
@@ -193,7 +195,7 @@ const docs = [
       <div class="fx-grain" aria-hidden="true"></div>
       <div class="container-md px-3 px-md-4" style="position: relative">
         <h2 id="cta-title" class="f0-ish mb-3" style="color: #fff">Ship faster with a <span class="gradient-text">human-led AI team</span></h2>
-        <p class="f3 color-fg-muted mb-4 mx-auto" style="max-width: 36rem">One install. One command. Keep people accountable while Squad handles the repetitive coordination.</p>
+        <p class="f3 color-fg-muted mb-4 mx-auto" style="max-width: 36rem">Give Lemmings an objective in your own repository, then review what the team delivers.</p>
         <div class="d-flex flex-column flex-sm-row flex-justify-center" style="gap: var(--base-size-16)">
           <a href={`${base}docs/get-started/installation/`} class="btn btn-primary btn-large">Get started — it's free</a>
           <a href={`${base}blog/`} class="btn btn-large">Read the blog</a>
@@ -212,15 +214,16 @@ const docs = [
     // Assigning onclick (rather than addEventListener) keeps this idempotent
     // if initHomePage runs more than once.
     const copyBtn = document.getElementById('copy-install');
-    if (copyBtn) {
+    const commands = document.getElementById('install-commands')?.textContent;
+    if (copyBtn && commands) {
       copyBtn.onclick = async () => {
-        await navigator.clipboard.writeText('npm i -g @bradygaster/squad-cli');
+        await navigator.clipboard.writeText(commands);
         const original = copyBtn.innerHTML;
         copyBtn.setAttribute('aria-label', 'Copied');
         copyBtn.innerHTML = '<svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"></path></svg>';
         setTimeout(() => {
           copyBtn.innerHTML = original;
-          copyBtn.setAttribute('aria-label', 'Copy install command');
+          copyBtn.setAttribute('aria-label', 'Copy install commands');
         }, 2000);
       };
     }

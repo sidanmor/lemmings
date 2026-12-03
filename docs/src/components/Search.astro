@@ -82,7 +82,7 @@ const suggestions = [
     return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  // Readable path from a result URL: /squad/docs/features/skills/ -> features › skills
+  // Show the content path without the Pages base, e.g. features › skills.
   function pathFromUrl(url) {
     const clean = url.replace(base, '').replace(/^\/+|\/+$/g, '').replace(/\.html$/, '');
     return clean.split('/').filter((s) => s !== 'docs').join(' › ');

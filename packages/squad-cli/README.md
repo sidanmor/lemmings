@@ -1,8 +1,8 @@
-# @bradygaster/squad-cli
+# Lemmings CLI
 
-The programmable multi-agent CLI for GitHub Copilot. Build an AI team, assign roles, and let them work your repo—automating issue triage, code review, documentation, and more through orchestrated AI agents.
+`@sidanmor/lemmings-cli` is the private CLI workspace for [Lemmings](https://github.com/sidanmor/lemmings), a fork of Squad. Give the swarm one objective: peers divide the work and verify the result. Existing role-based teams are supported too.
 
-Breaking changes are documented in [CHANGELOG.md](https://github.com/github/squad/blob/main/CHANGELOG.md).
+See the [changelog](../../CHANGELOG.md) for project history.
 
 ## Installation
 
@@ -16,142 +16,136 @@ Node.js 22.5 or later is required for npm installs. The standalone
 methods below vendor Node.js and do not require npm or access to the npm
 registry.
 
-### Install from npm
+### Link from the fork checkout
 
 ```bash
-# Global (recommended)
-npm install -g @bradygaster/squad-cli@latest
-
-# Project-local
-npm install --save-dev @bradygaster/squad-cli
-
-# Preview channel
-npm install -g @bradygaster/squad-cli@preview
-
-# Insider channel (pre-release builds)
-npm install -g @bradygaster/squad-cli@insider
+git clone https://github.com/sidanmor/lemmings.git
+cd lemmings
+npm ci
+npm run dev:link
 ```
 
-### Install without npm
+The fork installs only `lemmings`. The upstream `squad` executable is neither installed nor replaced. Keep the checkout in place; the fork uses its matching workspace SDK.
+
+### Install without npm (requires published fork artifacts)
 
 **macOS with Homebrew:**
 
 ```bash
-brew tap bradygaster/squad
-brew install --cask squad
+brew tap sidanmor/lemmings
+brew install --cask lemmings
 
 # Early-release channels
-brew install --cask squad-preview
-brew install --cask squad-insider
+brew install --cask lemmings-preview
+brew install --cask lemmings-insider
 ```
 
 **Windows with WinGet:**
 
 ```powershell
-winget install --id bradygaster.Squad --exact
+winget install --id sidanmor.Lemmings --exact
 
 # Early-release channels
-winget install --id bradygaster.Squad.Preview --exact
-winget install --id bradygaster.Squad.Insider --exact
+winget install --id sidanmor.Lemmings.Preview --exact
+winget install --id sidanmor.Lemmings.Insider --exact
 ```
 
-Only one channel can own the `squad` command at a time. Uninstall the current
+Only one fork channel can own the `lemmings` command at a time. Uninstall the current
 cask or package before switching channels.
 
 **macOS or Linux with the verified install script:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/github/squad/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/sidanmor/lemmings/dev/scripts/install.sh | sh
 ```
 
 You can also download the archive for your platform directly from
-[GitHub Releases](https://github.com/github/squad/releases/latest).
-See [Standalone Install](https://github.github.com/squad/docs/features/standalone-install/)
+[fork releases](https://github.com/sidanmor/lemmings/releases).
+See [Standalone Install](../../docs/src/content/docs/features/standalone-install.md)
 for checksums, custom install locations, and CI usage.
 
 ### Verify Installation
 
 ```bash
-squad --version
-squad doctor    # Validate setup
+lemmings --version
 ```
 
 ## Quick Start
 
-Get a working AI team in three steps:
+In the Git repository where you want the team to work (not the CLI checkout):
 
 ```bash
-# 1. Initialize Squad in your repo
-squad init
+# 1. Initialize Lemmings in your repo
+lemmings init
+lemmings doctor    # Validate this project's setup
 
 # 2. Launch the interactive shell and talk to your team
-squad
+lemmings
 ```
 
-The `init` command creates a `.squad/` directory with default agents and configuration. Then `squad` opens a REPL where you can chat with agents, assign work, and monitor progress.
+The `init` command creates a `.squad/` directory with default agents and configuration. Then `lemmings` opens the interactive shell. The agent name in `copilot --agent squad` stays unchanged.
 
 **Example:**
 
 ```
-squad > @Neo, review the authentication module
-squad > Trinity, add unit tests for the login page
-squad > /status    # See what's in progress
+◆ lemmings> Add a login page and verify that an invalid password shows an error.
+◆ lemmings> /status
 ```
 
 ## Commands Reference
 
-For detailed documentation on each command, see the [CLI Reference](https://docs.squad.ai/reference/cli) on the docs site.
+For detailed documentation on each command, see the [CLI reference](../../docs/src/content/docs/reference/cli.md).
 
 ### Core Commands
 
 | Command | Purpose |
 |---------|---------|
-| `squad` | Enter interactive shell (no arguments) |
-| `squad init` | Initialize Squad in current repo (idempotent) |
-| `squad status` | Show which squad is active and why |
-| `squad doctor` | Validate setup integrity and diagnose issues |
-| `squad upgrade` | Update Squad-owned files to latest version |
+| `lemmings` | Enter interactive shell (no arguments) |
+| `lemmings init` | Initialize Squad in current repo (idempotent) |
+| `lemmings status` | Show which squad is active and why |
+| `lemmings doctor` | Validate setup integrity and diagnose issues |
+| `lemmings upgrade` | Update Squad-owned files to latest version |
 
 ### Team Management
 
 | Command | Purpose |
 |---------|---------|
-| `squad cast --name <name> --role <role>` | Add a new agent to your team (alias: `hire`) |
-| `squad copilot` | Add the @copilot coding agent |
-| `squad copilot --off` | Remove @copilot from the team |
-| `squad copilot --auto-assign` | Enable auto-assignment for @copilot |
+| `lemmings cast --name <name> --role <role>` | Add a new agent to your team (alias: `hire`) |
+| `lemmings copilot` | Add the @copilot coding agent |
+| `lemmings copilot --off` | Remove @copilot from the team |
+| `lemmings copilot --auto-assign` | Enable auto-assignment for @copilot |
 
 ### Work & Automation
 
 | Command | Purpose |
 |---------|---------|
-| `squad triage` | Auto-triage issues and assign to agents |
-| `squad triage --interval <min>` | Run triage continuously (default: 10 min) |
-| `squad plugin` | Manage plugin marketplaces (add/remove/list/browse) |
+| `lemmings triage` | Auto-triage issues and assign to agents |
+| `lemmings triage --interval <min>` | Run triage continuously (default: 10 min) |
+| `lemmings plugin` | Manage plugin marketplaces (add/remove/list/browse) |
 
 ### Export & Import
 
 | Command | Purpose |
 |---------|---------|
-| `squad export` | Export team to a portable JSON snapshot |
-| `squad export --out <path>` | Export to custom path |
-| `squad import <file>` | Import team from snapshot (or existing squad) |
-| `squad import <file> --force` | Replace existing team (archives old one) |
+| `lemmings export` | Export team to a portable JSON snapshot |
+| `lemmings export --out <path>` | Export to custom path |
+| `lemmings import <file>` | Import team from snapshot (or existing squad) |
+| `lemmings import <file> --force` | Replace existing team (archives old one) |
 
 ### Utilities
 
 | Command | Purpose |
 |---------|---------|
-| `squad scrub-emails [directory]` | Remove email addresses from `.squad/` state files |
-| `squad --version` | Print installed version |
-| `squad help` | Show command help |
+| `lemmings scrub-emails [directory]` | Remove email addresses from `.squad/` state files |
+| `lemmings --version` | Print installed version |
+| `lemmings help` | Show command help |
 
 ## Interactive Shell
 
-Run `squad` with no arguments to enter the REPL. You'll see:
+Run `lemmings` with no arguments to enter the REPL. You'll see:
 
 ```
-squad >
+◆ lemmings>
 ```
 
 ### Shell Commands
@@ -171,12 +165,12 @@ All shell commands start with `/`.
 
 ### Addressing Agents
 
-Use agent names to route messages. Name matching is **case-insensitive**:
+In an existing role-based team, use agent names to route messages. Name matching is **case-insensitive**:
 
 ```
-squad > @Neo, review the architecture
-squad > @trinity fix the login bug
-squad > Summarize the latest decisions
+◆ lemmings> @Neo, review the architecture
+◆ lemmings> @trinity fix the login bug
+◆ lemmings> Summarize the latest decisions
 ```
 
 Omit the agent name and the coordinator routes to the best fit.
@@ -195,7 +189,7 @@ Omit the agent name and the coordinator routes to the best fit.
 
 ## .squad/ Directory Structure
 
-When you run `squad init`, Squad creates a `.squad/` directory with this structure:
+When you run `lemmings init`, Squad creates a `.squad/` directory with this structure:
 
 ```
 .squad/
@@ -263,7 +257,7 @@ When you run `squad init`, Squad creates a `.squad/` directory with this structu
 
 ## Built-in Skills
 
-When you run `squad init`, Squad installs **8 curated skills** into `.github/skills/`. These skills teach your agents best practices and conventions:
+When you run `lemmings init`, Squad installs curated skills into `.github/skills/`. These skills teach your agents best practices and conventions:
 
 | Skill | Purpose |
 |-------|---------|
@@ -280,8 +274,8 @@ Each skill is a `SKILL.md` file inside `.github/skills/<skill-name>/`.
 
 ### Skill lifecycle
 
-- **`squad init`** — Installs the 8 manifest skills on first run. If `.github/skills/` already has content, init skips skill installation (idempotent).
-- **`squad upgrade`** — Refreshes manifest skills to their latest versions. Skills marked `overwriteOnUpgrade: true` (all built-in skills) are always updated to pick up fixes and improvements.
+- **`lemmings init`** — Installs the manifest skills on first run. If `.github/skills/` already has content, init skips skill installation (idempotent).
+- **`lemmings upgrade`** — Refreshes manifest skills to their latest versions. Skills marked `overwriteOnUpgrade: true` (all built-in skills) are always updated to pick up fixes and improvements.
 
 ### Adding custom skills
 
@@ -325,18 +319,18 @@ When Squad starts, it looks for `.squad/` in this order:
 2. Parent directories (walk up to project root)
 
 First match wins. Squad never resolves a squad from your user profile: outside a
-project (no `.squad/` in the directory tree) state commands such as `squad status`,
-`squad doctor` and `squad cast` fail with `No squad in this directory` — run
-`squad init` in the project first.
+project (no `.squad/` in the directory tree) state commands such as `lemmings status`,
+`lemmings doctor` and `lemmings cast` fail with `No squad in this directory` — run
+`lemmings init` in the project first.
 
 ## Troubleshooting
 
-### Run `squad doctor`
+### Run `lemmings doctor`
 
 When something isn't working, run:
 
 ```bash
-squad doctor
+lemmings doctor
 ```
 
 This performs a comprehensive diagnostic check:
@@ -368,7 +362,7 @@ Summary: 5 passed, 0 failed
 
 **Missing `.squad/` directory**
 
-Run `squad init` to create it.
+Run `lemmings init` to create it.
 
 **Authentication errors**
 
@@ -396,12 +390,12 @@ ensure your Node.js version is 22.5 or later.
 
 ## Links
 
-- **Documentation:** [docs.squad.ai](https://docs.squad.ai)
-- **CLI Reference:** [docs.squad.ai/reference/cli](https://docs.squad.ai/reference/cli) — detailed command docs
-- **SDK:** [@bradygaster/squad-sdk](https://www.npmjs.com/package/@bradygaster/squad-sdk) — programmatic API
-- **GitHub:** [github.com/github/squad](https://github.com/github/squad)
-- **Issues:** [github.com/github/squad/issues](https://github.com/github/squad/issues)
+- **Documentation:** [Lemmings guides](../../docs/src/content/docs) · [Local docs preview](../../docs/README.md)
+- **CLI Reference:** [Commands and configuration](../../docs/src/content/docs/reference/cli.md)
+- **SDK:** [Matching workspace SDK](../squad-sdk)
+- **GitHub:** [sidanmor/lemmings](https://github.com/sidanmor/lemmings)
+- **Issues:** [Lemmings issues](https://github.com/sidanmor/lemmings/issues)
 
 ## License
 
-MIT. See [LICENSE](https://github.com/github/squad/blob/main/LICENSE) in the repository root.
+MIT. See [LICENSE](../../LICENSE) in the repository root.

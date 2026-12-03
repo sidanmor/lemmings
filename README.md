@@ -1,95 +1,53 @@
-# Squad
+# Lemmings
 
 [English](README.md) | [中文](README.zh.md)
 
-**Human-led AI agent teams for any project.**
+**Give your AI team one objective.** Lemmings is a fork of [Squad](https://github.com/github/squad). Its **Super Agents** divide the work and check one another's conclusions before returning an answer. You review the evidence and decide what to ship.
 
-Squad gives you a team of specialists through GitHub Copilot and other AI clients. Describe what you're building; your team lives in your repository and carries context across sessions. You stay in charge of priorities, approvals, and final changes.
+## What you need
 
-## 1. Install Squad
+- **[Git](https://git-scm.com/), Node.js, and npm** to build and link the CLI on Windows, macOS, or Linux. Node.js 24 LTS with its bundled npm is recommended. The CLI declares a minimum of Node.js 22.5, but the checkout's locked development tools require a newer version.
+- **[GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli)** for the interactive `lemmings` shell. Install it separately, start `copilot`, and sign in with an account that has Copilot access.
+- **Optional:** [GitHub CLI](https://cli.github.com/) (`gh`) for GitHub operations such as issues and pull requests. Use `gh auth login` for those operations; it is not required to link Lemmings.
 
-Install [Git](https://git-scm.com/) and your preferred AI client, then choose one Squad installation method:
+## 1. Install from the Lemmings checkout
 
-| Method | Command |
-|--------|---------|
-| npm (all platforms, Node.js 22.5+) | `npm install -g @bradygaster/squad-cli` |
-| Homebrew (macOS) | `brew install --cask bradygaster/squad/squad` |
-| WinGet (Windows) | `winget install --id bradygaster.Squad --exact` |
-
-Homebrew and WinGet include Node.js. For install scripts, direct downloads, and prerequisites, see the [installation guide](docs/src/content/docs/get-started/installation.md).
-
-Check that the CLI is available:
+In your first terminal, open the root of the [Lemmings fork](https://github.com/sidanmor/lemmings) checkout. The repository name alone doesn't tell you which CLI a revision builds. **Check the workspace before linking:**
 
 ```bash
-squad --version
+npm pkg get name --workspace packages/squad-cli
 ```
 
-## 2. Open your project
-
-Open a terminal in an existing Git repository, or create one:
+The output must include `@sidanmor/lemmings-cli`. If it shows `@bradygaster/squad-cli`, stop and switch to the checkout containing Lemmings. From the correct checkout, run:
 
 ```bash
-mkdir my-project && cd my-project
-git init
+npm ci
+npm run dev:link
+lemmings --version
 ```
 
-## 3. Initialize for your client
+`dev:link` builds the CLI with its matching SDK and links the **`lemmings`** command to this checkout. Keep the checkout in place. No published Lemmings package is required, and you can keep upstream `squad` installed.
 
-For GitHub Copilot (CLI or VS Code), run `squad init`. To choose a client explicitly, run one of:
+## 2. Run your first objective in your project
 
-| Client | Initialize in your project |
-|--------|----------------------------|
-| GitHub Copilot (CLI or VS Code) | `squad init --client copilot` |
-| Kiro | `squad init --client kiro` |
-| OpenCode | `squad init --client opencode` |
-| Cursor | `squad init --client cursor` |
-| OpenAI Codex | `squad init --client codex` |
-| Google Antigravity | `squad init --client antigravity` |
-| Claude Code | `squad init --client claude` |
-
-Use a comma-separated list for multiple clients, or `all` for every supported client:
+Open a **second terminal in the Git repository you want the agents to work on**, not in the Lemmings checkout. For a new project, create its directory and run `git init` there first. Then run:
 
 ```bash
-squad init --client copilot,cursor,codex
-squad init --client all
+lemmings init "Identify how this project is tested. Verify one test command and report the result."
+lemmings
 ```
 
-These clients share one `.squad/` team. Check that `.squad/team.md` was created.
+`init` creates `.squad/team.md` in your project. The interactive shell picks up the saved objective once; you don't need to repeat it or approve a cast. Two peers start the work, and a different peer checks the proposed answer. To check the project setup afterward, run `lemmings doctor` from the same directory.
 
-## 4. Launch your AI client
+## Other ways to work with your team
 
-**Copilot CLI:** Sign in to Copilot, then launch Squad from your project directory:
-
-```bash
-copilot --agent squad
-```
-
-**VS Code:** Open the project, open Copilot Chat, and select the **Squad** agent.
-
-**Other clients:** Follow the [per-client launch and MCP setup instructions](docs/src/content/docs/scenarios/using-squad-across-clients.md) for your chosen client. Each client needs its own sign-in and model access.
-
-For GitHub issues and pull requests, also install the [GitHub CLI](https://cli.github.com/) and run `gh auth login`; verify with `gh auth status`.
-
-## 5. Set up your team and give it work
-
-Tell Squad what you're building:
-
-```text
-I'm starting a new project. Set up the team.
-Here's what I'm building: a recipe sharing app with React and Node.
-```
-
-Review the proposed team and confirm when you're ready. Then give it a focused task:
-
-```text
-Team, add a recipe search page and tests. Ask me before expanding the scope.
-```
-
-Review the team's changes and test results before accepting them. Say **"squad commands"** in chat to discover more actions.
+- **Native Copilot:** In the initialized project, run `copilot --agent squad` or select **Squad** in VS Code's Copilot Chat. The fork's CLI is `lemmings`; the agent name `squad` and the shared state directory `.squad/` are unchanged.
+- **Other clients:** Copilot is the default. Choose a client with `lemmings init --client <name>`: `copilot`, `claude` (Claude Code), `kiro`, `opencode`, `cursor`, `codex` (OpenAI Codex), or `antigravity` (Google Antigravity). Use a comma-separated list such as `copilot,cursor,codex`, or `all`. See the [per-client launch and MCP setup guide](docs/src/content/docs/scenarios/using-squad-across-clients.md) for sign-in and model access.
+- **Role-based teams:** Existing specialist teams keep their roster. Use `lemmings init --roles` only if you want to create a new team with fixed roles rather than the default swarm.
 
 ## Next steps
 
 - [First session guide](docs/src/content/docs/get-started/first-session.md) — working with your team.
 - [GitHub Agentic Workflows](docs/src/content/docs/guide/gh-aw.md) — setup and usage.
-- [Documentation](https://github.github.com/squad/) — upgrades, features, and reference guides.
+- [Lemmings documentation](docs/src/content/docs) — upgrades, features, and reference guides. To browse the site locally, see the [docs preview instructions](docs/README.md).
 - [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md) · [License](LICENSE)

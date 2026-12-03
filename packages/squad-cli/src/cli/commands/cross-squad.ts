@@ -45,7 +45,7 @@ export async function delegateCommand(args: string[]): Promise<void> {
   const description = args.slice(1).join(' ');
 
   if (!squadName || !description) {
-    fatal('Usage: squad delegate <squad-name> "<description>"');
+    fatal('Usage: lemmings delegate <squad-name> "<description>"');
   }
 
   const squadDirInfo = detectSquadDir(process.cwd());
@@ -58,7 +58,7 @@ export async function delegateCommand(args: string[]): Promise<void> {
     const names = squads.map(s => s.manifest.name).join(', ');
     fatal(
       `Squad "${squadName}" not found.` +
-      (names ? ` Known squads: ${names}` : ' No squads discovered — run "squad discover" to check.'),
+      (names ? ` Known squads: ${names}` : ' No squads discovered — run "lemmings discover" to check.'),
     );
   }
 
@@ -118,7 +118,7 @@ function buildDelegationBody(description: string, target: DiscoveredSquad): stri
 export async function registryCommand(args: string[]): Promise<void> {
   const action = args[0];
   if (!action || (action !== 'add' && action !== 'list' && action !== 'remove')) {
-    fatal('Usage: squad registry add <name> <path> | list | remove <name>');
+    fatal('Usage: lemmings registry add <name> <path> | list | remove <name>');
   }
 
   const squadDirInfo = detectSquadDir(process.cwd());
@@ -127,7 +127,7 @@ export async function registryCommand(args: string[]): Promise<void> {
   if (action === 'list') {
     const entries = readSquadRegistry(squadDir);
     if (entries.length === 0) {
-      info(`${DIM}No peer squads registered. Add one with: squad registry add <name> <path>${RESET}`);
+      info(`${DIM}No peer squads registered. Add one with: lemmings registry add <name> <path>${RESET}`);
       return;
     }
     info(`\n${BOLD}Registered peer squads${RESET} (.squad/squad-registry.json):\n`);
@@ -142,7 +142,7 @@ export async function registryCommand(args: string[]): Promise<void> {
     const name = args[1];
     const rawPath = args[2];
     if (!name || !rawPath) {
-      fatal('Usage: squad registry add <name> <path>');
+      fatal('Usage: lemmings registry add <name> <path>');
     }
     // Resolve to absolute path so the registry is portable wrt cwd at write time
     const absPath = resolvePath(rawPath);
@@ -152,11 +152,11 @@ export async function registryCommand(args: string[]): Promise<void> {
       info(`  Capabilities: ${result.manifest!.capabilities.join(', ')}`);
       info(`  Repo: ${result.manifest!.contact.repo}`);
       info(`  Accepts: ${result.manifest!.accepts.join(', ')}`);
-      info(`\n${DIM}Run "squad discover" to see all registered peers.${RESET}`);
+      info(`\n${DIM}Run "lemmings discover" to see all registered peers.${RESET}`);
       return;
     }
     if (result.reason === 'duplicate-name') {
-      fatal(`A peer named "${name}" is already registered. Remove it first: squad registry remove ${name}`);
+      fatal(`A peer named "${name}" is already registered. Remove it first: lemmings registry remove ${name}`);
     }
     if (result.reason === 'invalid-manifest') {
       fatal(
@@ -171,7 +171,7 @@ export async function registryCommand(args: string[]): Promise<void> {
   if (action === 'remove') {
     const name = args[1];
     if (!name) {
-      fatal('Usage: squad registry remove <name>');
+      fatal('Usage: lemmings registry remove <name>');
     }
     const removed = removeRegistryEntry(squadDir, name);
     if (removed) {

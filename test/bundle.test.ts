@@ -387,10 +387,13 @@ describe('github-dist', () => {
       expect(script).toContain('REPO="myrepo"');
     });
 
-    it('uses github/squad as default', () => {
+    it('uses the fork repository and executable by default', () => {
       const script = generateInstallScript();
-      expect(script).toContain('OWNER="github"');
-      expect(script).toContain('REPO="squad"');
+      expect(script).toContain('OWNER="sidanmor"');
+      expect(script).toContain('BINARY="lemmings"');
+      expect(script).toContain('REPO="lemmings"');
+      expect(script).toContain('https://raw.githubusercontent.com/${OWNER}/${REPO}/v${VERSION}/scripts/install.sh');
+      expect(script).not.toContain('${BINARY}-${VERSION}.tar.gz');
     });
 
     it('uses custom binary name', () => {
@@ -424,6 +427,15 @@ describe('github-dist', () => {
       expect(result.expectedAssets).toContain('squad-1.0.0.zip');
     });
 
+    it('expects platform-specific fork archives and their checksum manifest', () => {
+      const { expectedAssets } = validateGitHubRelease(getDefaultDistConfig(), '2.0.0');
+      expect(expectedAssets).toEqual([
+        'lemmings-linux-x64.tar.gz', 'lemmings-linux-arm64.tar.gz',
+        'lemmings-darwin-x64.tar.gz', 'lemmings-darwin-arm64.tar.gz',
+        'lemmings-win32-x64.zip', 'lemmings-win32-arm64.zip', 'SHA256SUMS.txt',
+      ]);
+    });
+
     it('fails for empty version', () => {
       const result = validateGitHubRelease(config, '');
       expect(result.valid).toBe(false);
@@ -451,14 +463,14 @@ describe('github-dist', () => {
   });
 
   describe('getInstallCommand', () => {
-    it('returns npx command with defaults', () => {
+    it('returns the local fork checkout install command by default', () => {
       const cmd = getInstallCommand();
-      expect(cmd).toBe('npx @bradygaster/squad-cli');
+      expect(cmd).toBe('npm ci && npm run dev:link');
     });
 
     it('substitutes custom owner/repo', () => {
       const cmd = getInstallCommand({ owner: 'acme', repo: 'tool' });
-      expect(cmd).toBe('npx @bradygaster/squad-cli');
+      expect(cmd).toBe('npm ci && npm run dev:link');
     });
 
     it('uses custom template', () => {
@@ -490,21 +502,21 @@ describe('github-dist', () => {
   });
 
   describe('getDefaultDistConfig', () => {
-    it('returns config with github owner', () => {
+    it('returns config with the fork owner', () => {
       const config = getDefaultDistConfig();
-      expect(config.owner).toBe('github');
+      expect(config.owner).toBe('sidanmor');
     });
 
-    it('returns config with squad repo', () => {
+    it('returns config with fork repo', () => {
       const config = getDefaultDistConfig();
-      expect(config.repo).toBe('squad');
+      expect(config.repo).toBe('lemmings');
     });
 
     it('returns a copy (no mutation)', () => {
       const a = getDefaultDistConfig();
       a.owner = 'changed';
       const b = getDefaultDistConfig();
-      expect(b.owner).toBe('github');
+      expect(b.owner).toBe('sidanmor');
     });
   });
 });

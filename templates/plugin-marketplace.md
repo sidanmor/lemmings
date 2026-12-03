@@ -21,10 +21,10 @@ Registered marketplace sources are stored in `.squad/plugins/marketplaces.json`:
 ## CLI Commands
 
 Users manage marketplaces via the CLI:
-- `squad plugin marketplace add {owner/repo}` — Register a GitHub repo as a marketplace source
-- `squad plugin marketplace remove {name}` — Remove a registered marketplace
-- `squad plugin marketplace list` — List registered marketplaces
-- `squad plugin marketplace browse {name}` — List available plugins in a marketplace
+- `lemmings plugin marketplace add {owner/repo}` — Register a GitHub repo as a marketplace source
+- `lemmings plugin marketplace remove {name}` — Remove a registered marketplace
+- `lemmings plugin marketplace list` — List registered marketplaces
+- `lemmings plugin marketplace browse {name}` — List available plugins in a marketplace
 
 ## When to Browse
 

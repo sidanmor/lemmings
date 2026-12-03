@@ -83,7 +83,7 @@ afterAll(() => {
 
 describe.skipIf(!cliBuilt)('state commands outside a project fail clearly and never fall back to a profile squad', () => {
   /** Q's canonical wording (LC-9): byte-identical across every project-scoped command. */
-  const CANONICAL = 'No squad in this directory. Run "squad init" first.';
+  const CANONICAL = 'No squad in this directory. Run "lemmings init" first.';
   const cases: Array<[string, string[]]> = [
     ['status', ['status']],
     ['doctor', ['doctor']],

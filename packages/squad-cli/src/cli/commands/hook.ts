@@ -32,7 +32,7 @@ async function readStdin(): Promise<string> {
 export async function runHookCommand(args: string[]): Promise<number> {
   const [host, event, ...rest] = args;
   if (host !== 'claude' || !event || !(CLAUDE_HOOK_EVENTS as readonly string[]).includes(event)) {
-    process.stderr.write(`Usage: squad hook claude <${CLAUDE_HOOK_EVENTS.join('|')}>\n`);
+    process.stderr.write(`Usage: lemmings hook claude <${CLAUDE_HOOK_EVENTS.join('|')}>\n`);
     return 0;
   }
   try {
@@ -50,7 +50,7 @@ export async function runHookCommand(args: string[]): Promise<number> {
     });
     if (out) process.stdout.write(`${JSON.stringify(out)}\n`);
   } catch (err) {
-    process.stderr.write(`squad hook: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.stderr.write(`lemmings hook: ${err instanceof Error ? err.message : String(err)}\n`);
   }
   return 0;
 }

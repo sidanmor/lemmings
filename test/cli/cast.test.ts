@@ -366,10 +366,10 @@ describe('squad cast', () => {
     const { runCastAdd } = await import('@bradygaster/squad-cli/commands/cast');
 
     await expect(runCastAdd(TEST_ROOT, { name: 'Probe', role: '' })).rejects.toThrow(
-      /Usage: squad cast --name <name> --role <role>/,
+      /Usage: lemmings cast --name <name> --role <role>/,
     );
     await expect(runCastAdd(TEST_ROOT, { name: '', role: 'developer' })).rejects.toThrow(
-      /Usage: squad cast --name <name> --role <role>/,
+      /Usage: lemmings cast --name <name> --role <role>/,
     );
   });
 });

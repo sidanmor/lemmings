@@ -1,12 +1,11 @@
 {
-  "name": "@bradygaster/squad-cli",
+  "name": "@sidanmor/lemmings-cli",
+  "private": true,
   "version": "2.0.0",
-  "description": "Squad CLI — Command-line interface for the Squad multi-agent runtime",
+  "description": "Lemmings CLI — coordinate a swarm of general-purpose AI agents",
   "type": "module",
   "bin": {
-    "squad": "dist/cli-entry.js",
-    "squad-cli": "dist/cli-entry.js",
-    "squad-test": "dist/cli-entry.js"
+    "lemmings": "dist/cli-entry.js"
   },
   "exports": {
     ".": {
@@ -195,17 +194,18 @@
   "keywords": [
     "copilot",
     "multi-agent",
+    "lemmings",
     "squad",
     "cli"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/github/squad#readme",
+  "homepage": "https://github.com/sidanmor/lemmings#readme",
   "bugs": {
-    "url": "https://github.com/github/squad/issues"
+    "url": "https://github.com/sidanmor/lemmings/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/github/squad.git",
+    "url": "git+https://github.com/sidanmor/lemmings.git",
     "directory": "packages/squad-cli"
   },
   "optionalDependencies": {

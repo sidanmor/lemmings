@@ -1,6 +1,6 @@
 # Standalone Install (no npm)
 
-Squad publishes self-contained bundles that vendor their own Node.js runtime.
+The fork's standalone bundle format includes its own Node.js runtime.
 Installing from these touches `github.com` only — nothing is fetched from
 `registry.npmjs.org`, and neither Node.js nor npm needs to be installed first.
 
@@ -9,32 +9,33 @@ CI runners behind a corporate firewall, locked-down build agents, and air-gapped
 mirrors. It is also simply a faster install for anyone who does not otherwise
 have a Node toolchain.
 
-`npm install -g @bradygaster/squad-cli` remains fully supported. All install
-methods provide the same Squad CLI; choose based on your platform and whether
-your environment can reach the npm registry.
+For an unpublished fork checkout, [build and link the CLI](../get-started/installation.md).
+Use the instructions below **only when the fork has published the matching
+release assets**. Homebrew and WinGet also require published package manifests.
+These bundles install `lemmings`, not upstream's `squad`.
 
 ## Install
 
 ### macOS and Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/github/squad/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/sidanmor/lemmings/dev/scripts/install.sh | sh
 ```
 
 The installer picks the right bundle for your platform, verifies it against the
-release `SHA256SUMS.txt`, unpacks it into `$PREFIX/lib/squad`, and symlinks
-`squad` into `$PREFIX/bin`.
+release `SHA256SUMS.txt`, unpacks it into `$PREFIX/lib/lemmings`, and symlinks
+`lemmings` into `$PREFIX/bin`.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `VERSION` | latest release | Install a specific version |
 | `PREFIX` | `/usr/local` as root, else `$HOME/.local` | Install location |
-| `REPO` | `github/squad` | Source repository or internal mirror |
+| `REPO` | `sidanmor/lemmings` | Source repository or internal mirror |
 
 ```sh
 # pin a version and install somewhere specific
-curl -fsSL https://raw.githubusercontent.com/github/squad/main/scripts/install.sh \
-  | VERSION="v0.13.1" PREFIX="$HOME/tools" sh
+curl -fsSL https://raw.githubusercontent.com/sidanmor/lemmings/dev/scripts/install.sh \
+  | VERSION="$FORK_RELEASE_TAG" PREFIX="$HOME/tools" sh
 ```
 
 ### Windows
@@ -42,11 +43,11 @@ curl -fsSL https://raw.githubusercontent.com/github/squad/main/scripts/install.s
 Install with winget:
 
 ```powershell
-winget install bradygaster.Squad
+winget install --id sidanmor.Lemmings --exact
 ```
 
-Or download `squad-win32-x64.zip` (or `squad-win32-arm64.zip`) from the
-[releases page](https://github.com/github/squad/releases), unpack it, and
+Or download `lemmings-win32-x64.zip` (or `lemmings-win32-arm64.zip`) from the
+[fork releases page](https://github.com/sidanmor/lemmings/releases), unpack it, and
 add the folder to your `PATH`.
 
 ### macOS
@@ -54,8 +55,8 @@ add the folder to your `PATH`.
 Install with Homebrew:
 
 ```sh
-brew tap bradygaster/squad
-brew install --cask squad
+brew tap sidanmor/lemmings
+brew install --cask lemmings
 ```
 
 Or use the install script above, which works on macOS too.
@@ -65,16 +66,16 @@ Or use the install script above, which works on macOS too.
 Every release carries one archive per platform plus a `SHA256SUMS.txt`:
 
 ```
-squad-linux-x64.tar.gz     squad-darwin-x64.tar.gz    squad-win32-x64.zip
-squad-linux-arm64.tar.gz   squad-darwin-arm64.tar.gz  squad-win32-arm64.zip
+lemmings-linux-x64.tar.gz     lemmings-darwin-x64.tar.gz    lemmings-win32-x64.zip
+lemmings-linux-arm64.tar.gz   lemmings-darwin-arm64.tar.gz  lemmings-win32-arm64.zip
 SHA256SUMS.txt
 ```
 
 ## What is in a bundle
 
 ```
-squad-<platform>-<arch>/
-├── squad               launcher (squad.exe + squad.cmd + squad.ps1 on Windows)
+lemmings-<platform>-<arch>/
+├── lemmings              launcher (lemmings.exe + lemmings.cmd + lemmings.ps1 on Windows)
 ├── runtime/            vendored Node.js runtime (POSIX only — see below)
 ├── app/                squad-cli, squad-sdk, templates, presets
 └── BUNDLE-INFO.json    version, target, vendored Node version, build time
@@ -88,17 +89,17 @@ path at runtime, so the bundle deliberately preserves a real directory layout
 rather than compiling to a single executable. That keeps behavior identical to
 an npm install with no source changes.
 
-### Why Windows bundles ship a real `squad.exe`
+### Why Windows bundles ship a real `lemmings.exe`
 
 winget's portable installer only creates command aliases for `.exe` targets —
 `.cmd` and `.bat` are explicitly unsupported — so a package pointing at
-`squad.cmd` would install something that cannot be invoked.
+`lemmings.cmd` would install something that cannot be invoked.
 
-Windows bundles therefore ship `squad.exe`, built with Node's
+Windows bundles therefore ship `lemmings.exe`, built with Node's
 [single executable application](https://nodejs.org/api/single-executable-applications.html)
 support. It is the vendored Node runtime with a small launcher embedded, so it
 *replaces* `runtime/node.exe` rather than adding to the bundle: a Windows bundle
-is the same size as before. `squad.cmd` and `squad.ps1` remain for anyone who
+is the same size as before. `lemmings.cmd` and `lemmings.ps1` remain for anyone who
 unpacks the archive and runs it in place.
 
 The launcher resolves the bundle from its own location, following a symlink if
@@ -120,7 +121,7 @@ brew install --cask copilot-cli                   # Homebrew
 ## Using it in CI
 
 The bundles are what make an npm-free CI job possible — including the
-[gh-aw](/features/gh-aw/) activation job, which previously required registry
+[gh-aw](../guide/gh-aw.md) activation job, which previously required registry
 access and could not run on an isolated runner.
 
 The release workflow still uses npm at bundle-build time because there is no
@@ -131,12 +132,12 @@ for local development only and must not be configured in GitHub Actions.
 The `squad-init` action wraps the install and init steps:
 
 ```yaml
-- uses: github/squad/.github/actions/squad-init@<sha>
+- uses: sidanmor/lemmings/.github/actions/squad-init@<sha>
   with:
-    version: v0.13.1          # default: latest release
+    version: <fork-release-tag>  # default: latest release
     preset: default
     state-backend: local
-    repository: github/squad  # older pins default to the bradygaster/squad fork
+    repository: sidanmor/lemmings
 ```
 
 Point `repository:` at an internal mirror if your runners cannot reach
@@ -145,14 +146,14 @@ Point `repository:` at an internal mirror if your runners cannot reach
 ```yaml
 - name: Install Squad
   env:
-    SQUAD_VERSION: v0.13.1
+    SQUAD_VERSION: <fork-release-tag>
   run: |
-    curl -fsSL https://raw.githubusercontent.com/github/squad/main/scripts/install.sh \
+    curl -fsSL https://raw.githubusercontent.com/sidanmor/lemmings/dev/scripts/install.sh \
       | VERSION="${SQUAD_VERSION}" PREFIX="${HOME}/.local" sh
     echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
 
 - name: Initialize Squad
-  run: squad init --preset default --state-backend local
+  run: lemmings init --preset default --state-backend local
 ```
 
 ## Containers
@@ -160,7 +161,7 @@ Point `repository:` at an internal mirror if your runners cannot reach
 The repository `Dockerfile` builds an image from a bundle rather than
 `npm install -g`, so the resulting image has no runtime dependency on the npm
 registry. It follows the same contract as every other Squad image — see
-[Container Image](/reference/container-image/) for the environment variables,
+[Container Image](../reference/container-image.md) for the environment variables,
 paths, and shutdown behavior.
 
 ```sh
@@ -168,32 +169,32 @@ docker build -t squad:local .
 docker run --rm -e GITHUB_TOKEN=... -v "$PWD/.squad:/app/.squad" squad:local
 ```
 
-The image sets `SQUAD_STANDALONE_HOME=/opt/squad`, which makes `squad init`
+The image sets `SQUAD_STANDALONE_HOME=/opt/squad`, which makes `lemmings init`
 inside the container write a registry-independent MCP spec.
 
 ## The squad_state MCP server
 
-`squad init` writes a `squad_state` MCP entry into `.mcp.json` so Copilot can
+`lemmings init` writes a `squad_state` MCP entry into `.mcp.json` so Copilot can
 reach Squad's state tools. Shared project configuration uses the installed
 executable on each host's `PATH`, not the initiating user's installation path.
 On macOS and Linux:
 
 ```json
-{ "command": "squad", "args": ["state-mcp"] }
+{ "command": "lemmings", "args": ["state-mcp"] }
 ```
 
 The launcher exports `SQUAD_STANDALONE_HOME`, and the resolver checks it
 *before* probing the npm registry, so a firewalled machine makes no registry
-call at all. On Windows, the shared entry uses `"command": "squad.exe"` so MCP
+call at all. On Windows, the shared entry uses `"command": "lemmings.exe"` so MCP
 subprocess spawning selects the real executable rather than a PowerShell or CMD
-shim. Each teammate must install Squad and expose that executable in the
+shim. Each teammate must install Lemmings and expose that executable in the
 **MCP host's PATH**; restart the host after changing PATH. Moving a project
-between Windows and Unix requires rerunning `squad upgrade` to select the host's
+between Windows and Unix requires rerunning `lemmings upgrade` to select the host's
 portable executable name. Missing PATH setup fails visibly when the host starts
 the server; no teammate's absolute installation path is written into the repo.
 
 Machine-local launch resolution still uses the detected absolute bundle path.
-Npm installations keep their portable, version-pinned `npx` specification.
+The linked Lemmings checkout uses its installed launcher, not upstream's npm package.
 Upgrade preserves other MCP servers, user environment settings, tool
 restrictions, and custom fields on the managed entry.
 
@@ -223,11 +224,11 @@ so their manifests cannot be hand-maintained without going stale every release.
 They are generated from the release's own `SHA256SUMS.txt`:
 
 ```sh
-node scripts/generate-packaging.mjs --version v0.11.0
+node scripts/generate-packaging.mjs --version "$FORK_RELEASE_TAG"
 ```
 
-That writes a channel-specific Homebrew cask (`squad.rb`, `squad-preview.rb`,
-or `squad-insider.rb`) and three channel-specific winget manifests (version,
+That writes a channel-specific Homebrew cask (`lemmings.rb`, `lemmings-preview.rb`,
+or `lemmings-insider.rb`) and three channel-specific winget manifests (version,
 installer, locale). The release workflow runs this automatically, updates the
 Homebrew tap, and opens a pull request against `winget-pkgs`.
 The `packaging-manifests` artifact is retained for audit and manual recovery.
@@ -251,7 +252,7 @@ standalone archives and use isolated Homebrew casks and WinGet identifiers.
   `--include-optional`. The container image builds with them included.
 - **The install script is POSIX-only.** On Windows use winget or
   download-and-unpack.
-- **`squad upgrade` does not manage bundles.** Re-run the install script, use
+- **`lemmings upgrade` does not manage bundles.** Re-run the install script, use
   your package manager, or pull a newer image to move between versions.
 
 ## Verifying a bundle locally
@@ -261,8 +262,8 @@ an asset yourself:
 
 ```sh
 node scripts/build-standalone.mjs --platform linux --arch x64 --out-dir /tmp/out
-cd /tmp/out && tar -czf squad-linux-x64.tar.gz squad-linux-x64
-sha256sum squad-linux-x64.tar.gz > SHA256SUMS.txt
+cd /tmp/out && tar -czf lemmings-linux-x64.tar.gz lemmings-linux-x64
+sha256sum lemmings-linux-x64.tar.gz > SHA256SUMS.txt
 ```
 
 Serve that directory under `<repo>/releases/download/<tag>/` on a local HTTP

@@ -106,7 +106,7 @@ function printClientList(result: ClientListResult): void {
   if (result.unknown.length > 0) {
     console.log(`\n  ${YELLOW}⚠${RESET} Unknown client id(s) in config, skipped by this CLI version: ${result.unknown.join(', ')}`);
   }
-  console.log(`\n${DIM}Available: ${CLIENT_IDS.join(', ')}. Add with: squad client add <list>  (or: squad upgrade --client <list>)${RESET}\n`);
+  console.log(`\n${DIM}Available: ${CLIENT_IDS.join(', ')}. Add with: lemmings client add <list>  (or: lemmings upgrade --client <list>)${RESET}\n`);
 }
 
 /** `squad client …` entry point; returns the process exit code. */
@@ -139,7 +139,7 @@ export async function runClientCommand(dest: string, args: string[]): Promise<nu
       return 1;
     }
     if (!requested || requested.length === 0) {
-      console.error(`❌ Usage: squad client add <list>   (${CLIENT_IDS.join(', ')}, or "all")`);
+      console.error(`❌ Usage: lemmings client add <list>   (${CLIENT_IDS.join(', ')}, or "all")`);
       return 1;
     }
     try {
@@ -165,7 +165,7 @@ export async function runClientCommand(dest: string, args: string[]): Promise<nu
       const squadDir = detectSquadDir(dest).path;
       const synced = await syncClients(dest, squadDir, { dryRun, warn: (m) => console.warn(m) });
       if (synced.clients.length === 0) {
-        console.log('No client hosts configured in .squad/config.json; nothing to sync. Add one with: squad client add <list>');
+        console.log('No client hosts configured in .squad/config.json; nothing to sync. Add one with: lemmings client add <list>');
         return 0;
       }
       if (dryRun) {
@@ -182,6 +182,6 @@ export async function runClientCommand(dest: string, args: string[]): Promise<nu
     }
   }
 
-  console.error(`❌ Unknown client subcommand: ${sub}\n   Usage: squad client list [--json] | squad client add <list> [--dry-run] | squad client sync [--dry-run]`);
+  console.error(`❌ Unknown client subcommand: ${sub}\n   Usage: lemmings client list [--json] | lemmings client add <list> [--dry-run] | lemmings client sync [--dry-run]`);
   return 1;
 }

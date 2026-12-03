@@ -92,6 +92,7 @@ process.on('SIGTERM', () => _handleTopLevelSignal('SIGTERM'));
 import { FSStorageProvider, resolveSquadState } from '@bradygaster/squad-sdk';
 import type { SquadStateContext, StateBackendType } from '@bradygaster/squad-sdk';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import { fatal, fatalNoSquad, SquadError } from './cli/core/errors.js';
 import { BOLD, RESET, DIM, RED, GREEN, YELLOW } from './cli/core/output.js';
 import { runInit } from './cli/core/init.js';
@@ -139,7 +140,7 @@ async function main(): Promise<void> {
   // Retired in 2.0: there is no user-profile squad any more. Refuse loudly rather than
   // silently running the project form of the command.
   if (args.includes('--global')) {
-    fatal(`Unknown option: --global\n       Squad 2.0 keeps teams in the project .squad/ only. Run "squad ${cmd || 'init'}" inside the project.`);
+    fatal(`Unknown option: --global\n       Squad 2.0 keeps teams in the project .squad/ only. Run "lemmings ${cmd || 'init'}" inside the project.`);
   }
 
   // --version / -v / version
@@ -153,13 +154,13 @@ async function main(): Promise<void> {
 
   // --help / -h / help
   if (cmd === '--help' || cmd === '-h' || cmd === 'help') {
-    console.log(`\n${BOLD}squad${RESET} v${VERSION} — Add an AI agent team to any project\n`);
-    console.log(`Usage: squad [command] [options]\n`);
+    console.log(`\n${BOLD}lemmings${RESET} v${VERSION} — Add an AI agent team to any project\n`);
+    console.log(`Usage: lemmings [command] [options]\n`);
     console.log(`Commands:`);
     console.log(`  ${BOLD}(default)${RESET}  Launch interactive shell (no args)`);
-    console.log(`  ${BOLD}init${RESET}       Initialize Squad (markdown-only, default)`);
+    console.log(`  ${BOLD}init [objective]${RESET}  Start a Super Agent swarm (markdown-only, default)`);
     console.log(`             Flags: --sdk (SDK builder syntax)`);
-    console.log(`                    --roles (use base roles)`);
+    console.log(`                    --roles (opt into role-based casting)`);
     console.log(`                    --no-workflows (skip CI setup)`);
     console.log(`                    --no-vscode-default (skip .vscode/settings.json update)`);
     console.log(`                    --preset <name> (apply a preset after init)`);
@@ -177,9 +178,9 @@ async function main(): Promise<void> {
     console.log(`                    --migrate-directory (rename .ai-team/ → .squad/)`);
     console.log(`                    --state-backend <type> (migrate to orphan|two-layer)`);
     console.log(`                    --client <list> (add hosts); --[no-]claude-plugin`);
-    console.log(`                    --self (upgrade the CLI itself on its own channel)`);
-    console.log(`                    --insider (with --self: force the insider channel)`);
-    console.log(`                    --force (with --self: allow a downgrade)`);
+    console.log(`                    --self (show fork checkout / artifact update instructions)`);
+    console.log(`                    --insider (compatibility flag; no public fork channel)`);
+    console.log(`                    --force (refresh project files even when already current)`);
     console.log(`  ${BOLD}client${RESET}     Manage client host projections (Copilot, Claude, Kiro, …)`);
     console.log(`             Usage: client list [--json] | client add <list> | client sync`);
     console.log(`  ${BOLD}roster${RESET}     Explicitly opt optional built-ins into team.md`);
@@ -303,9 +304,8 @@ async function main(): Promise<void> {
     console.log(`  ${BOLD}--help, -h${RESET}     Show help`);
     console.log(`  ${BOLD}--economy${RESET}      Activate economy mode for this session (cheaper models)`);
     console.log(`  ${BOLD}--team-root${RESET}    Override team root path for resolution`);
-    console.log(`\nInstallation:`);
-    console.log(`  npm install --save-dev @bradygaster/squad-cli`);
-    console.log(`  npm install --save-dev @bradygaster/squad-cli@insider\n`);
+    console.log(`\nInstallation from the fork checkout (includes its matching SDK):`);
+    console.log(`  npm ci && npm run dev:link\n`);
     return;
   }
 
@@ -340,16 +340,21 @@ async function main(): Promise<void> {
   }
   if (!cmd) {
     // Whitespace-only arg — show help and exit cleanly
-    console.log(`\n${BOLD}squad${RESET} v${VERSION} — Add an AI agent team to any project\n`);
-    console.log(`Usage: squad [command] [options]`);
-    console.log(`Run 'squad help' for the full command list.\n`);
+    console.log(`\n${BOLD}lemmings${RESET} v${VERSION} — Add an AI agent team to any project\n`);
+    console.log(`Usage: lemmings [command] [options]`);
+    console.log(`Run 'lemmings help' for the full command list.\n`);
     return;
   }
 
   // Route subcommands
   if (cmd === 'init') {
-    const modeIdx = args.indexOf('--mode');
-    const mode = (modeIdx !== -1 && args[modeIdx + 1]) ? args[modeIdx + 1] : undefined;
+    const { values, positionals } = parseArgs({
+      args: args.slice(1), allowPositionals: true, strict: false,
+      options: {
+        client: { type: 'string' }, clients: { type: 'string' },
+        preset: { type: 'string' }, 'state-backend': { type: 'string' }, mode: { type: 'string' },
+      },
+    });
 
     let initClients;
     let initClaudePlugin: boolean | undefined;
@@ -365,15 +370,15 @@ async function main(): Promise<void> {
       process.exit(1);
     }
 
-    if (mode === 'remote') {
-      const teamPath = args[modeIdx + 2];
+    if (values.mode === 'remote') {
+      const teamPath = positionals.shift();
       if (!teamPath) {
-        fatal('Usage: squad init --mode remote <team-repo-path>');
+        fatal('Usage: lemmings init --mode remote <team-repo-path>');
       }
       const { writeRemoteConfig } = await import('./cli/commands/init-remote.js');
       const dest = process.cwd();
       writeRemoteConfig(dest, teamPath);
-      await runInit(dest, { clients: initClients, claudePlugin: initClaudePlugin });
+      await runInit(dest, { clients: initClients, claudePlugin: initClaudePlugin, prompt: positionals.join(' ') || undefined });
       return;
     }
 
@@ -383,12 +388,11 @@ async function main(): Promise<void> {
     const mcpFrontmatter = args.includes('--mcp-frontmatter');
     const sdk = args.includes('--sdk');
     const roles = args.includes('--roles');
-    const presetIdx = args.indexOf('--preset');
-    const presetName = (presetIdx !== -1 && args[presetIdx + 1]) ? args[presetIdx + 1] : undefined;
-    // Parse --state-backend flag for init
-    const sbIdx = args.indexOf('--state-backend');
-    const initStateBackend = (sbIdx !== -1 && args[sbIdx + 1]) ? args[sbIdx + 1] : undefined;
-    runInit(dest, { includeWorkflows: !noWorkflows, sdk, roles, stateBackend: initStateBackend, mcpFrontmatter, clients: initClients, claudePlugin: initClaudePlugin, includeVscodeDefault: !noVscodeDefault }).then(async () => {
+    const presetName = values.preset;
+    const initStateBackend = values['state-backend'];
+    if (typeof presetName === 'boolean') fatal('--preset requires a preset name');
+    if (typeof initStateBackend === 'boolean') fatal('--state-backend requires a backend name');
+    runInit(dest, { includeWorkflows: !noWorkflows, sdk, roles, preset: presetName, prompt: positionals.join(' ') || undefined, stateBackend: initStateBackend, mcpFrontmatter, clients: initClients, claudePlugin: initClaudePlugin, includeVscodeDefault: !noVscodeDefault }).then(async () => {
       if (presetName) {
         const { seedBuiltinPresets, applyPreset } = await import('@bradygaster/squad-sdk/presets');
         const { resolvePresetsDir, ensureSquadHome } = await import('@bradygaster/squad-sdk/resolution');
@@ -400,7 +404,7 @@ async function main(): Promise<void> {
           ensureSquadHome();
           seedBuiltinPresets();
           console.log(`✅ Squad home initialized at ${ensureSquadHome()}`);
-          console.log(`   Built-in presets ready. Run 'squad preset init --remote' to back with a GitHub repo.\n`);
+          console.log(`   Built-in presets ready. Run 'lemmings preset init --remote' to back with a GitHub repo.\n`);
         } else {
           seedBuiltinPresets();
         }
@@ -417,7 +421,7 @@ async function main(): Promise<void> {
           console.log(`   ${skipped.length} agents skipped (already exist)`);
         }
         if (errors.length > 0 && installed.length === 0) {
-          console.error(`❌ Preset '${presetName}' not found. Run 'squad preset list' to see available presets.`);
+          console.error(`❌ Preset '${presetName}' not found. Run 'lemmings preset list' to see available presets.`);
         }
       }
     }).catch(err => {
@@ -453,7 +457,7 @@ async function main(): Promise<void> {
     
     // Warn when --insider is used without --self (it has no effect on project upgrades)
     if (insider && !selfUpgrade) {
-      console.warn('⚠️ --insider only applies with --self (squad upgrade --self --insider). Ignoring.');
+      console.warn('⚠️ --insider only applies with --self (lemmings upgrade --self --insider). Ignoring.');
     }
 
     // Handle --migrate-directory flag
@@ -601,7 +605,7 @@ async function main(): Promise<void> {
     } catch (err: unknown) {
       if (!quiet) {
         const msg = err instanceof Error ? err.message : String(err);
-        console.error(`squad sync failed: ${msg}`);
+        console.error(`lemmings sync failed: ${msg}`);
       }
       process.exit(1);
     }
@@ -917,7 +921,7 @@ async function main(): Promise<void> {
       const name = readFlagValue(nameIdx);
       const role = readFlagValue(roleIdx);
       if (!name || !role) {
-        fatal('Usage: squad cast --name <name> --role <role> (or: squad hire --name <name> --role <role>)');
+        fatal('Usage: lemmings cast --name <name> --role <role> (or: lemmings hire --name <name> --role <role>)');
       }
       const { runCastAdd } = await import('./cli/commands/cast.js');
       await runCastAdd(getSquadStartDir(), { name, role, force });
@@ -963,7 +967,7 @@ async function main(): Promise<void> {
     } else {
       const importFile = args[1];
       if (!importFile) {
-        fatal('Usage: squad import <file> [--force] or squad import --repo owner/repo [--branch branch] [--force]');
+        fatal('Usage: lemmings import <file> [--force] or lemmings import --repo owner/repo [--branch branch] [--force]');
       }
       await runImport(getSquadStartDir(), importFile, hasForce);
     }
@@ -1004,7 +1008,7 @@ async function main(): Promise<void> {
       fatalNoSquad();
     }
 
-    console.log(`\n${BOLD}Squad Status${RESET}\n`);
+    console.log(`\n${BOLD}Lemmings Status${RESET}\n`);
     console.log(`  Active squad: ${BOLD}repo${RESET}`);
     console.log(`  Path:         ${repoSquad}`);
     console.log(`  Reason:       Found .squad/ in repository tree`);
@@ -1052,7 +1056,7 @@ async function main(): Promise<void> {
   }
 
   if (cmd === 'start') {
-    console.log(`\n${YELLOW}⚠ DEPRECATED:${RESET} "squad start" is deprecated and will be removed in a future release.`);
+    console.log(`\n${YELLOW}⚠ DEPRECATED:${RESET} "lemmings start" is deprecated and will be removed in a future release.`);
     console.log(`  Use the GitHub Copilot CLI directly: ${BOLD}gh copilot${RESET}\n`);
     const { runStart } = await import('./cli/commands/start.js');
     const hasTunnel = args.includes('--tunnel');
@@ -1109,7 +1113,7 @@ async function main(): Promise<void> {
     const { runLink } = await import('./cli/commands/link.js');
     const teamPath = args[1];
     if (!teamPath) {
-      fatal('Usage: squad link <team-repo-path>');
+      fatal('Usage: lemmings link <team-repo-path>');
     }
     runLink(getSquadStartDir(), teamPath);
     return;
@@ -1130,7 +1134,7 @@ async function main(): Promise<void> {
   }
 
   if (cmd === 'rc' || cmd === 'remote-control') {
-    console.log(`\n${YELLOW}⚠ DEPRECATED:${RESET} "squad rc" is deprecated and will be removed in a future release.`);
+    console.log(`\n${YELLOW}⚠ DEPRECATED:${RESET} "lemmings rc" is deprecated and will be removed in a future release.`);
     console.log(`  Use the GitHub Copilot CLI directly: ${BOLD}gh copilot${RESET}\n`);
     const { runRC } = await import('./cli/commands/rc.js');
     const hasTunnel = args.includes('--tunnel');
@@ -1157,7 +1161,7 @@ async function main(): Promise<void> {
     const { writeRemoteConfig } = await import('./cli/commands/init-remote.js');
     const teamPath = args[1];
     if (!teamPath) {
-      fatal('Usage: squad init-remote <team-repo-path>');
+      fatal('Usage: lemmings init-remote <team-repo-path>');
     }
     const dest = process.cwd();
     writeRemoteConfig(dest, teamPath);
@@ -1245,7 +1249,7 @@ async function main(): Promise<void> {
   }
 
   // Unknown command
-  fatal(`Unknown command: ${cmd}\n       Run 'squad doctor' to check your setup, or 'squad help' for usage information.`);
+  fatal(`Unknown command: ${cmd}\n       Run 'lemmings doctor' to check your setup, or 'lemmings help' for usage information.`);
 }
 
 main().catch(err => {

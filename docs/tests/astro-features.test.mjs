@@ -61,7 +61,7 @@ describe('"Edit this page" link', () => {
   it('DocsLayout.astro contains edit-this-page link', () => {
     const layout = fs.readFileSync(path.join(SRC, 'layouts', 'DocsLayout.astro'), 'utf-8');
     assert.ok(layout.includes('edit-this-page') || layout.includes('Edit this page'), 'DocsLayout should include Edit this page link');
-    assert.ok(layout.includes('github.com/github/squad/edit'), 'Edit link should point to the github/squad edit URL');
+    assert.ok(layout.includes('github.com/sidanmor/lemmings/edit'), 'Edit link should point to the fork');
   });
 });
 
@@ -147,10 +147,7 @@ describe('View Transitions', () => {
   });
 });
 
-// 11. site location: the repo moved to github/squad, and GitHub Pages does not redirect the
-// retired bradygaster.github.io site to github.github.com/squad/. The contract lives in
-// scripts/docs-site-location.mjs, shared with test/docs-site-location.test.ts (CI), which also
-// pins its patterns and allowlist with examples.
+// 11. Fork build settings and upstream history share a contract with the root Vitest suite.
 describe('docs site location', () => {
   let scanned;
   const scannedFiles = () => (scanned ??= readScannedFiles());
@@ -170,10 +167,10 @@ describe('docs site location', () => {
 
   it('nothing scanned links to the retired bradygaster.github.io site', () => {
     const offenders = findLinks(scannedFiles(), RETIRED_SITE_LINK);
-    assert.deepEqual(offenders, [], `Links to the retired docs site (use https://github.github.com/squad/...):\n${offenders.join('\n')}`);
+    assert.deepEqual(offenders, [], `Links to the retired docs site (use a relative docs link):\n${offenders.join('\n')}`);
   });
 
-  it('everything scanned links to github/squad, apart from the historical records in HISTORICAL_REPO_LINKS', () => {
+  it('only documented history uses the retired upstream repository location', () => {
     const { offenders } = scanOldRepoLinks(scannedFiles());
     assert.deepEqual(offenders, [], `Links to the old bradygaster/squad repository (use https://github.com/github/squad):\n${offenders.join('\n')}`);
   });

@@ -6,7 +6,7 @@
  */
 
 import { createRequire } from 'node:module';
-import { join, resolve as pathResolve } from 'node:path';
+import { basename, join, resolve as pathResolve } from 'node:path';
 import React from 'react';
 import { render } from 'ink';
 import { App } from './components/App.js';
@@ -21,16 +21,18 @@ import type { SquadSession } from '@bradygaster/squad-sdk/client';
 import type { SquadPermissionHandler } from '@bradygaster/squad-sdk/client';
 import { RateLimitError } from '@bradygaster/squad-sdk/adapter/errors';
 import type { ShellMessage } from './types.js';
-import { DEFAULT_CONTEXT_WARNING_THRESHOLD, FSStorageProvider, initSquadTelemetry, TIMEOUTS, StreamingPipeline, UsageLedger, estimateCost, recordAgentSpawn, recordAgentDuration, recordAgentError, recordAgentDestroy, RuntimeEventBus, resolveSquad, resolveSquadState, loadDirConfig, resolveExternalStateDir } from '@bradygaster/squad-sdk';
+import { DEFAULT_CONTEXT_WARNING_THRESHOLD, FSStorageProvider, initSquadTelemetry, TIMEOUTS, StreamingPipeline, UsageLedger, estimateCost, recordAgentSpawn, recordAgentDuration, recordAgentError, recordAgentDestroy, RuntimeEventBus, resolveSquad, resolveSquadState, clearResolveSquadCache, initSquad, isSwarmRoster, runSuperAgentSwarm } from '@bradygaster/squad-sdk';
 import type { ContextUsageEvent, ContextUtilizationSnapshot, UsageEvent } from '@bradygaster/squad-sdk';
 import { enableShellMetrics, recordShellSessionDuration, recordAgentResponseLatency, recordShellError } from './shell-metrics.js';
 import { parseAgentFromDescription } from './agent-name-parser.js';
-import { buildCoordinatorPrompt, buildInitModePrompt, parseCoordinatorResponse, hasRosterEntries } from './coordinator.js';
+import { buildCoordinatorPrompt, buildInitModePrompt, parseCoordinatorResponse, hasRosterEntries, formatConversationContext } from './coordinator.js';
 import { loadAgentCharter, buildAgentPrompt } from './spawn.js';
 import { createSession, saveSession, loadLatestSession, type SessionData } from './session-store.js';
 import { parseDispatchTargets, type ParsedInput } from './router.js';
 import { agentSessionGuidance, genericGuidance, rateLimitGuidance, extractRetryAfter, formatGuidance } from './error-messages.js';
 import { parseCastResponse, createTeam, formatCastSummary, augmentWithCastingEngine, type CastProposal } from '../core/cast.js';
+import { linkedTeamSquadDir } from '../core/clients.js';
+import { resolveStateDir } from '../core/effective-squad-dir.js';
 
 export { SessionRegistry } from './sessions.js';
 export { StreamBridge } from './stream-bridge.js';
@@ -160,23 +162,23 @@ export async function runShell(): Promise<void> {
   const localSquad = resolveSquad(cwd);
 
   if (!localSquad && !process.stdin.isTTY) {
-    console.log('Welcome to Squad\n');
+    console.log('Welcome to Lemmings\n');
     console.log('Get started by initializing your squad:');
-    console.log('  squad init "describe what you want to build"\n');
-    console.log('Or run: squad help');
+    console.log('  lemmings init "describe what you want to build"\n');
+    console.log('Or run: lemmings help');
     process.exit(0);
   }
 
   // Ink requires a TTY for raw mode input — bail out early when piped (#576)
   if (!process.stdin.isTTY) {
-    console.error('✗ Squad shell requires an interactive terminal (TTY).');
+    console.error('✗ Lemmings shell requires an interactive terminal (TTY).');
     console.error('  Piped or redirected stdin is not supported.');
-    console.error("  Tip: Run 'squad --preview' for non-interactive usage.");
+    console.error("  Tip: Run 'lemmings --preview' for non-interactive usage.");
     process.exit(1);
   }
 
   // Show immediate feedback — users need to see something within 100ms
-  console.error('◆ Loading Squad shell...');
+  console.error('◆ Loading Lemmings shell...');
 
   // Configurable REPL timeout: SQUAD_REPL_TIMEOUT (seconds) > TIMEOUTS.SESSION_RESPONSE_MS (ms)
   const replTimeoutMs = (() => {
@@ -211,11 +213,12 @@ export async function runShell(): Promise<void> {
   // Skip resume on first run (no team.md or .first-run marker present)
   // Resolve effective state dir for externalized state
   const localSquadDir = join(teamRoot, '.squad');
-  const dirConfig = loadDirConfig(localSquadDir);
-  const stateDir = (dirConfig?.stateLocation === 'external' && dirConfig.projectKey)
-    ? resolveExternalStateDir(dirConfig.projectKey, false)
-    : localSquadDir;
-  const hasTeam = storage.existsSync(join(stateDir, 'team.md'));
+  const stateDir = resolveStateDir(localSquadDir);
+  const teamDir = resolveStateDir(linkedTeamSquadDir(teamRoot) ?? localSquadDir);
+  const teamFile = join(teamDir, 'team.md');
+  const startupRoster = storage.readSync(teamFile);
+  const startsAsSwarm = isSwarmRoster(startupRoster ?? '');
+  const hasTeam = startupRoster !== undefined;
   const isFirstRun = storage.existsSync(join(stateDir, '.first-run'));
   let persistedSession: SessionData = createSession();
   const recentSession = (hasTeam && !isFirstRun) ? loadLatestSession(teamRoot, stateDir) : null;
@@ -309,6 +312,7 @@ export async function runShell(): Promise<void> {
   const agentSessions = new Map<string, SquadSession>();
   let coordinatorSession: SquadSession | null = null;
   let activeInitSession: SquadSession | null = null;
+  let activeSwarm: { controller: AbortController; done: Promise<void> } | undefined;
   let pendingCastConfirmation: { proposal: CastProposal; parsed: ParsedInput } | null = null;
 
   streamingPipeline.onContextUtilization((snapshot: ContextUtilizationSnapshot) => {
@@ -331,7 +335,7 @@ export async function runShell(): Promise<void> {
 
   // Eager SDK warm-up — start coordinator session before user's first message
   // This runs in background so UI renders immediately
-  (async () => {
+  if (hasTeam && !startsAsSwarm) void (async () => {
     try {
       debugLog('eager warm-up: creating coordinator session');
       const systemPrompt = await buildCoordinatorPrompt({ teamRoot });
@@ -467,7 +471,7 @@ export async function runShell(): Promise<void> {
         const totalAttempts = max + 1;
         shellApi?.addMessage({
           role: 'system',
-          content: `❌ Agent did not respond after ${totalAttempts} attempts. Try again or run \`squad doctor\`.`,
+          content: `❌ Agent did not respond after ${totalAttempts} attempts. Try again or run \`lemmings doctor\`.`,
           timestamp: new Date(),
         });
       },
@@ -930,6 +934,12 @@ export async function runShell(): Promise<void> {
   async function handleCancel(): Promise<void> {
     debugLog('handleCancel: aborting active sessions');
 
+    if (activeSwarm) {
+      activeSwarm.controller.abort();
+      await activeSwarm.done;
+      return;
+    }
+
     // Abort init session if active
     if (activeInitSession) {
       try { await activeInitSession.abort?.(); debugLog('aborted init session'); } catch (err) { debugLog('abort init failed:', err); }
@@ -1040,7 +1050,7 @@ export async function runShell(): Promise<void> {
           content: [
             '⚠ Could not parse a team proposal from the model response.',
             '',
-            'Try again, or run: squad init "describe your project"',
+            'Try again, or run: lemmings init "describe your project"',
           ].join('\n'),
           timestamp: new Date(),
         });
@@ -1177,8 +1187,67 @@ export async function runShell(): Promise<void> {
     shellApi?.setActivityHint(undefined);
   }
 
+  /** Private peer sessions are owned by the SDK. Only the objective and final answer enter shell history. */
+  function dispatchToSwarm(objective: string, source: 'input' | 'init' | 'stored' = 'input'): Promise<void> {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let initialized = false;
+    shellApi?.setProcessing(true);
+    async function run(): Promise<void> {
+      const context = formatConversationContext(shellMessages.slice(-20).filter(m => m.role !== 'system')).slice(-16_000);
+      if (objective) {
+        const msg: ShellMessage = { role: 'user', content: objective, timestamp: new Date() };
+        // Ink already displayed typed input; a stored objective has no UI sender.
+        if (source === 'stored') origAddMessage?.(msg);
+        shellMessages.push(msg);
+        autoSave();
+      }
+      if (source === 'init') {
+        shellApi?.setActivityHint('Creating your swarm...');
+        await initSquad({ teamRoot, projectName: basename(teamRoot) || 'my-project', version: pkg.version, configFormat: 'markdown' });
+        clearResolveSquadCache();
+        if (!isSwarmRoster(storage.readSync(teamFile) ?? '')) {
+          throw new Error('Initialization did not create a swarm roster. Check .squad/team.md.');
+        }
+        await lifecycle.initialize();
+        shellApi?.refreshWelcome(true);
+        shellApi?.refreshAgents();
+        initialized = true;
+      }
+      if (!objective || signal.aborted) return;
+      shellApi?.setActivityHint('Lemmings is working on your objective...');
+      messageCount++;
+      const answer = await runSuperAgentSwarm(objective, {
+        client,
+        sessionConfig: { streaming: true, workingDirectory: teamRoot, onPermissionRequest: approveAllPermissions },
+        signal, timeoutMs: replTimeoutMs, context,
+      });
+      if (!signal.aborted) shellApi?.addMessage({ role: 'agent', agentName: 'Lemmings', content: answer, timestamp: new Date() });
+    }
+    const done = run().catch((err: unknown) => {
+      if (!signal.aborted) {
+        recordShellError('swarm_dispatch');
+        shellApi?.addMessage({ role: 'system', content: `⚠ Lemmings failed: ${err instanceof Error ? err.message : String(err)}`, timestamp: new Date() });
+      }
+    }).finally(() => {
+      if (signal.aborted) shellApi?.addMessage({ role: 'system', content: 'Operation cancelled.', timestamp: new Date() });
+      activeSwarm = undefined;
+      shellApi?.setActivityHint(undefined);
+      shellApi?.setProcessing(false);
+      if (initialized && !objective && !signal.aborted) {
+        shellApi?.addMessage({ role: 'system', content: 'Your swarm is ready. Send it an objective.', timestamp: new Date() });
+      }
+    });
+    activeSwarm = { controller, done };
+    return done;
+  }
+
   /** Handle dispatching parsed input to agents or coordinator. */
   async function handleDispatch(parsed: ParsedInput): Promise<void> {
+    if (activeSwarm) {
+      shellApi?.addMessage({ role: 'system', content: 'Lemmings is still working. Wait or cancel before sending another objective.', timestamp: new Date() });
+      return;
+    }
     // P2: Handle pending cast confirmation before any other dispatch
     if (pendingCastConfirmation) {
       const input = parsed.raw.trim().toLowerCase();
@@ -1207,13 +1276,20 @@ export async function runShell(): Promise<void> {
     }
 
     // Guard: require a Squad team before processing work requests
-    const teamFile = join(teamRoot, '.squad', 'team.md');
-    if (!storage.existsSync(teamFile)) {
-      // When skipCastConfirmation is explicitly set (true or false), the message
-      // was routed from an /init flow (inline or follow-up), so bypass the guard
-      // and go straight to Init Mode casting even without a team.md.
+    const teamContent = storage.readSync(teamFile);
+    if (isSwarmRoster(teamContent ?? '')) {
+      if (parsed.raw) await dispatchToSwarm(parsed.raw);
+      return;
+    }
+    if (teamContent === undefined) {
       if (parsed.skipCastConfirmation !== undefined) {
-        await handleInitCast(parsed, parsed.skipCastConfirmation);
+        if (teamDir !== localSquadDir) {
+          shellApi?.addMessage({ role: 'system', content: `⚠ The configured team roster is missing: ${teamFile}`, timestamp: new Date() });
+        } else if (!storage.existsSync(join(localSquadDir, '.init-roles'))) {
+          await dispatchToSwarm(parsed.raw, 'init');
+        } else if (parsed.raw) {
+          await handleInitCast(parsed, parsed.skipCastConfirmation);
+        }
         return;
       }
       shellApi?.addMessage({
@@ -1225,7 +1301,7 @@ export async function runShell(): Promise<void> {
     }
 
     // Check if roster is actually populated — if not, enter Init Mode (cast a team)
-    const teamContent = storage.readSync(teamFile) ?? '';
+    if (!parsed.raw) return;
     if (!hasRosterEntries(teamContent)) {
       await handleInitCast(parsed, parsed.skipCastConfirmation);
       return;
@@ -1353,6 +1429,7 @@ export async function runShell(): Promise<void> {
         renderer,
         teamRoot,
         version: pkg.version,
+        initialSwarm: startsAsSwarm,
         onReady: (api: ShellApi) => {
           // Wrap addMessage to auto-save on every message
           const origAdd = api.addMessage;
@@ -1377,32 +1454,25 @@ export async function runShell(): Promise<void> {
             });
           }
 
-          // Bug fix #3: Clean up orphan .init-prompt if team already exists
-          const initPromptPath = join(teamRoot, '.squad', '.init-prompt');
-          const teamFilePath = join(teamRoot, '.squad', 'team.md');
-          if (storage.existsSync(teamFilePath)) {
-            const tc = storage.readSync(teamFilePath) ?? '';
-            if (hasRosterEntries(tc) && storage.existsSync(initPromptPath)) {
-              debugLog('Cleaning up orphan .init-prompt (team already exists)');
-              void storage.delete(initPromptPath).catch(() => { /* ignore */ });
+          const initPromptPath = join(localSquadDir, '.init-prompt');
+          if (!hasTeam || !storage.existsSync(initPromptPath)) return;
+          try {
+            if (startsAsSwarm) {
+              // Claim the objective before accepting input or allowing another shell to run it.
+              const claim = `${initPromptPath}.${process.pid}`;
+              storage.renameSync(initPromptPath, claim);
+              const objective = storage.readSync(claim)?.trim();
+              if (objective) void dispatchToSwarm(objective, 'stored');
+              storage.deleteSync(claim);
+            } else if (hasRosterEntries(startupRoster)) {
+              storage.deleteSync(initPromptPath); // stale prompt for an already-cast specialist team
+            } else {
+              const prompt = storage.readSync(initPromptPath)?.trim();
+              if (prompt) void handleInitCast({ type: 'coordinator', raw: prompt, content: prompt }, true);
             }
-          }
-
-          // Bug fix #1: Auto-cast after shellApi is guaranteed to be set (no race condition)
-          if (storage.existsSync(initPromptPath) && storage.existsSync(teamFilePath)) {
-            const tc = storage.readSync(teamFilePath) ?? '';
-            if (!hasRosterEntries(tc)) {
-              const storedPrompt = (storage.readSync(initPromptPath) ?? '').trim();
-              if (storedPrompt) {
-                debugLog('Auto-cast: .init-prompt found with empty roster, triggering cast');
-                // Trigger cast after Ink settles, but now shellApi is guaranteed to be set
-                setTimeout(() => {
-                  handleInitCast({ type: 'coordinator', raw: storedPrompt, content: storedPrompt }, true).catch(err => {
-                    debugLog('Auto-cast error:', err);
-                  });
-                }, 100);
-              }
-            }
+          } catch (err) {
+            if ((err as NodeJS.ErrnoException).code === 'ENOENT') return; // another shell claimed it
+            api.addMessage({ role: 'system', content: `⚠ Could not load the initial objective: ${err instanceof Error ? err.message : String(err)}`, timestamp: new Date() });
           }
         },
         onDispatch: handleDispatch,
@@ -1437,10 +1507,19 @@ export async function runShell(): Promise<void> {
     debugLog(`Received ${signal}, unmounting shell...`);
     unmount();
   };
-  process.on('SIGINT', () => handleShellSignal('SIGINT'));
-  process.on('SIGTERM', () => handleShellSignal('SIGTERM'));
-
-  await waitUntilExit();
+  const onSigint = () => handleShellSignal('SIGINT');
+  const onSigterm = () => handleShellSignal('SIGTERM');
+  process.on('SIGINT', onSigint);
+  process.on('SIGTERM', onSigterm);
+  try {
+    await waitUntilExit();
+  } finally {
+    shellApi = undefined;
+    activeSwarm?.controller.abort();
+    await activeSwarm?.done;
+    process.off('SIGINT', onSigint);
+    process.off('SIGTERM', onSigterm);
+  }
 
   // Record shell session duration before cleanup
   recordShellSessionDuration(Date.now() - sessionStart);
@@ -1472,9 +1551,9 @@ export async function runShell(): Promise<void> {
     const durationStr = mins >= 1 ? `${mins} min` : '<1 min';
     const agentNames = [...agentSessions.keys()];
     const agentStr = agentNames.length > 0 ? ` with ${agentNames.join(', ')}.` : '';
-    console.log(`${prefix}Squad out. ${durationStr}${agentStr} ${messageCount} message${messageCount === 1 ? '' : 's'}.`);
+    console.log(`${prefix}Lemmings out. ${durationStr}${agentStr} ${messageCount} message${messageCount === 1 ? '' : 's'}.`);
   } else {
-    console.log(`${prefix}Squad out.`);
+    console.log(`${prefix}Lemmings out.`);
   }
 
   // If we exited due to a signal, propagate the conventional exit code

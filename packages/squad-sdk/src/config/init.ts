@@ -23,6 +23,9 @@ import { addSquadStateGitignoreBlock, removeSquadStateGitignoreBlock } from './g
 import { syncTeamCapabilities } from './team-capabilities.js';
 import { ensureCastingRegistryPair } from '../casting/durable-registry.js';
 import { detectPlatformFromUrl } from '../platform/detect.js';
+import { isSwarmRoster, SUPER_AGENT_CHARTER, SWARM_ROSTER_MARKER } from '../coordinator/swarm.js';
+import { parseRoster } from '../ralph/triage.js';
+import { resolveSquadPaths } from '../resolution.js';
 
 // ============================================================================
 // Manifest-Curated Skills (must stay in sync with TEMPLATE_MANIFEST in CLI)
@@ -139,8 +142,8 @@ export interface InitOptions {
   projectName: string;
   /** Project description (optional) */
   projectDescription?: string;
-  /** Agents to create */
-  agents: InitAgentSpec[];
+  /** Explicit agents to scaffold. Omit to create a Super Agent swarm in a new project. */
+  agents?: InitAgentSpec[];
   /** Config format (typescript or json for old format, sdk for new builder syntax, markdown for no config file) */
   configFormat?: 'typescript' | 'json' | 'sdk' | 'markdown';
   /** User name for initial history entries */
@@ -155,11 +158,13 @@ export interface InitOptions {
   includeMcpConfig?: boolean;
   /** Where to write sample MCP config (default: copilot-file when includeMcpConfig is true) */
   mcpConfigMode?: McpConfigMode;
+  /** Use the installed CLI's portable launcher when initializing from the CLI. */
+  resolveStateMcpLaunch?: () => Promise<{ command: string; args: string[] }>;
   /** Project type for workflow customization */
   projectType?: 'node' | 'python' | 'go' | 'rust' | 'java' | 'csharp' | 'unknown';
   /** Version to stamp in squad.agent.md */
   version?: string;
-  /** Project description prompt — stored for REPL auto-casting. */
+  /** Initial objective for the coordinator, or casting prompt for an explicit role-based team. */
   prompt?: string;
   /** Optional SubSquad definitions — generates .squad/workstreams.json when provided */
   streams?: SubSquadDefinition[];
@@ -205,6 +210,10 @@ export interface InitResult {
   /** Path to .squad/ directory */
   squadDir: string;
 }
+
+type ResolvedInitOptions = InitOptions & { agents: InitAgentSpec[]; swarm: boolean };
+const INITIAL_PEERS: InitAgentSpec[] = ['super-1', 'super-2'].map(name => ({ name, role: 'Super Agent' }));
+const SUPPORT_IDS = ['scribe', 'ralph', 'rai', 'fact-checker'];
 
 // ============================================================================
 // Default Agent Templates
@@ -277,7 +286,7 @@ function docCommentText(value: string): string {
 /**
  * Generate TypeScript config file content.
  */
-function generateTypeScriptConfig(options: InitOptions): string {
+function generateTypeScriptConfig(options: ResolvedInitOptions): string {
   const { projectName, projectDescription, agents } = options;
 
   return `import type { SquadConfig } from '@bradygaster/squad';
@@ -307,7 +316,7 @@ const config: SquadConfig = {
   },
 
   routing: {
-    rules: [
+    rules: [${options.swarm ? '' : `
       {
         workType: 'feature-dev',
         agents: ['@${escapeSingleQuotedString(agents[0]?.name || 'coordinator')}'],
@@ -328,7 +337,7 @@ const config: SquadConfig = {
         agents: ['@${escapeSingleQuotedString(agents.find(a => a.role === 'scribe')?.name || agents[0]?.name || 'coordinator')}'],
         confidence: 'high'
       }
-    ],
+    `}],
     governance: {
       eagerByDefault: true,
       scribeAutoRuns: false,
@@ -362,7 +371,7 @@ export default config;
 /**
  * Generate JSON config file content.
  */
-function generateJsonConfig(options: InitOptions): string {
+function generateJsonConfig(options: ResolvedInitOptions): string {
   const { agents } = options;
 
   const config: SquadConfig = {
@@ -384,7 +393,7 @@ function generateJsonConfig(options: InitOptions): string {
       }
     },
     routing: {
-      rules: [
+      rules: options.swarm ? [] : [
         {
           workType: 'feature-dev',
           agents: [`@${agents[0]?.name || 'coordinator'}`],
@@ -436,7 +445,7 @@ function generateJsonConfig(options: InitOptions): string {
 /**
  * Generate SDK builder config file content (new defineSquad() format).
  */
-function generateSDKBuilderConfig(options: InitOptions): string {
+function generateSDKBuilderConfig(options: ResolvedInitOptions): string {
   const { projectName, projectDescription, agents } = options;
   const definitions = agents.map((agent, index) => ({ agent, variableName: agentVariableName(agent.name, index) }));
 
@@ -486,7 +495,7 @@ const SDK_ROLES_STARTER_TEAM = ['lead', 'backend', 'frontend', 'tester'];
  * references built-in base role definitions instead of plain
  * defineAgent() calls.
  */
-function generateSDKBuilderConfigWithRoles(options: InitOptions): string {
+function generateSDKBuilderConfigWithRoles(options: ResolvedInitOptions): string {
   const { projectName, projectDescription, agents } = options;
 
   // Partition agents into base-role agents and non-role agents
@@ -691,19 +700,12 @@ interface McpServerSpec {
   env?: Record<string, string>;
 }
 
-function buildMcpServerSpecs(isGitHub: boolean, cliVersion?: string): McpServerSpec[] {
-  // Pin the squad-cli package to the currently-installed CLI version so that
-  // `npx -y @bradygaster/squad-cli state-mcp` does NOT silently resolve to the
-  // npm `latest` dist-tag (which may predate the `state-mcp` command and thus
-  // expose zero tools to Copilot — see MCP-BRIDGE-BROKEN root cause).
-  const pkgSpec = cliVersion && cliVersion !== '0.0.0'
-    ? `@bradygaster/squad-cli@${cliVersion}`
-    : '@bradygaster/squad-cli';
+function buildMcpServerSpecs(isGitHub: boolean, launch: { command: string; args: string[] }): McpServerSpec[] {
   const servers: McpServerSpec[] = [
     {
       name: 'squad_state',
-      command: 'npx',
-      args: ['-y', pkgSpec, 'state-mcp'],
+      command: launch.command,
+      args: launch.args,
     },
   ];
 
@@ -813,7 +815,6 @@ export async function initSquad(options: InitOptions, storage: StorageProvider =
     teamRoot,
     projectName,
     projectDescription,
-    agents,
     configFormat = 'typescript',
     userName,
     skipExisting = true,
@@ -837,9 +838,36 @@ export async function initSquad(options: InitOptions, storage: StorageProvider =
   if (!projectName) {
     throw new Error('projectName is required');
   }
-  if (!agents || agents.length === 0) {
+  if (options.agents && options.agents.length === 0) {
     throw new Error('At least one agent is required');
   }
+
+  const squadDir = join(teamRoot, '.squad');
+  const teamPath = join(squadDir, 'team.md');
+  if (!options.linkedTeam && storage.existsSync(join(squadDir, 'config.json'))) {
+    const paths = resolveSquadPaths(teamRoot);
+    if (paths && pathResolve(paths.projectDir) === pathResolve(squadDir)) {
+      if (paths.mode === 'remote') options = { ...options, linkedTeam: true, linkedTeamDir: paths.teamSquadDir };
+      else if (paths.config?.stateLocation === 'external') {
+        throw new Error('Team already uses external state. Refusing to create a second local team.');
+      }
+    }
+  }
+  const existingTeam = options.linkedTeam
+    ? options.linkedTeamDir && storage.readSync(join(options.linkedTeamDir, 'team.md'))
+    : storage.readSync(teamPath);
+  if (!options.linkedTeam && existingTeam === undefined && storage.existsSync(join(teamRoot, '.ai-team', 'team.md'))) {
+    throw new Error('Existing .ai-team roster: run squad upgrade --migrate-directory before init.');
+  }
+  const useRoles = options.roles || storage.existsSync(join(squadDir, '.init-roles'));
+  const swarm = existingTeam !== undefined ? isSwarmRoster(existingTeam) :
+    !options.linkedTeam && !options.agents && !useRoles &&
+    !['squad.config.ts', 'squad.config.json'].some(file => storage.existsSync(join(teamRoot, file)));
+  // Only fresh local teams get the default peers. Never resurrect removed peers,
+  // add charters to a linked project, or infer filesystem paths from roster text.
+  const agents = options.agents ?? (existingTeam !== undefined || options.linkedTeam ? [] :
+    swarm ? INITIAL_PEERS : SUPPORT_IDS.map(name => ({ name, role: name })));
+  const configOptions = { ...options, swarm, agents: options.agents ?? (existingTeam ? parseRoster(existingTeam) : agents) };
 
   // Get templates directory
   const templatesDir = getSDKTemplatesDir();
@@ -879,7 +907,6 @@ export async function initSquad(options: InitOptions, storage: StorageProvider =
   // Create .squad/ directory structure
   // -------------------------------------------------------------------------
 
-  const squadDir = join(teamRoot, '.squad');
   const directories = [
     ...(options.linkedTeam ? [] : [join(squadDir, 'agents'), join(squadDir, 'casting')]),
     join(squadDir, 'decisions'),
@@ -1167,10 +1194,10 @@ All findings logged to \`.squad/fact-checker/audit-trail.md\` (append-only, succ
     const configFileName = configFormat === 'sdk' ? 'squad.config.ts' :
                            configFormat === 'typescript' ? 'squad.config.ts' : 'squad.config.json';
     configPath = join(teamRoot, configFileName);
-    const configContent = (configFormat === 'sdk' && options.roles) ? generateSDKBuilderConfigWithRoles(options) :
-                          configFormat === 'sdk' ? generateSDKBuilderConfig(options) :
-                          configFormat === 'typescript' ? generateTypeScriptConfig(options) :
-                          generateJsonConfig(options);
+    const configContent = (configFormat === 'sdk' && useRoles && !swarm) ? generateSDKBuilderConfigWithRoles(configOptions) :
+                          configFormat === 'sdk' ? generateSDKBuilderConfig(configOptions) :
+                          configFormat === 'typescript' ? generateTypeScriptConfig(configOptions) :
+                          generateJsonConfig(configOptions);
 
     await writeIfNotExists(configPath, configContent);
   } else {
@@ -1199,8 +1226,8 @@ All findings logged to \`.squad/fact-checker/audit-trail.md\` (append-only, succ
       // day one of `squad init`, matching the behavior of `squad upgrade`'s
       // `ensureBuiltinAgents` path. See bradygaster/squad#1299.
       const charterPath = join(agentDir, 'charter.md');
-      let charterContent: string | null = null;
-      if (templatesDir) {
+      let charterContent: string | null = swarm && !options.agents ? SUPER_AGENT_CHARTER : null;
+      if (charterContent === null && templatesDir) {
         // Lookup priority: exact role / name first, then their lowercase
         // variants. This is needed because rich-charter files in `templates/`
         // are stored lowercase-hyphenated (`rai-charter.md`,
@@ -1279,8 +1306,14 @@ Reusable patterns and heuristics learned through work. NOT transcripts — each 
     // -------------------------------------------------------------------------
 
     const ceremoniesDest = join(squadDir, 'ceremonies.md');
-    if (templatesDir && storage.existsSync(join(templatesDir, 'ceremonies.md'))) {
-      await copyIfNotExists(join(templatesDir, 'ceremonies.md'), ceremoniesDest);
+    const ceremoniesTemplate = templatesDir && join(templatesDir, 'ceremonies.md');
+    if (ceremoniesTemplate && storage.existsSync(ceremoniesTemplate)) {
+      if (swarm) {
+        const ceremonies = (storage.readSync(ceremoniesTemplate) ?? '').replaceAll('| **Facilitator** | lead |', '| **Facilitator** | available non-author peer |');
+        await writeIfNotExists(ceremoniesDest, ceremonies);
+      } else {
+        await copyIfNotExists(ceremoniesTemplate, ceremoniesDest);
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -1307,10 +1340,11 @@ No decisions recorded yet.
     // Create team.md (required by shell lifecycle)
     // -------------------------------------------------------------------------
 
-    const teamPath = join(squadDir, 'team.md');
+    const roster = agents.filter(a => !SUPPORT_IDS.includes(a.name.toLowerCase()));
+    const cell = (s: string) => s.replace(/[\r\n|]/g, ' ');
     const teamContent = `# Squad Team
 
-> ${projectDescription || projectName}
+${swarm ? SWARM_ROSTER_MARKER + '\n\n' : ''}> ${cell(projectDescription || projectName)}
 
 ## Coordinator
 
@@ -1322,21 +1356,28 @@ No decisions recorded yet.
 
 | Name | Role | Charter | Status |
 |------|------|---------|--------|
+${roster.map(a => `| ${cell(a.name)} | ${cell(a.role)} | \`.squad/agents/${cell(a.name)}/charter.md\` | ✅ Active |`).join('\n')}
 
 ## Project Context
 
-- **Project:** ${projectName}
-${projectDescription ? `- **Description:** ${projectDescription}\n` : ''}- **Created:** ${new Date().toISOString().split('T')[0]}
+- **Project:** ${cell(projectName)}
+${projectDescription ? `- **Description:** ${cell(projectDescription)}\n` : ''}- **Created:** ${new Date().toISOString().split('T')[0]}
 `;
 
-    await writeIfNotExists(teamPath, teamContent);
+    if (existingTeam === undefined || options.agents) await writeIfNotExists(teamPath, teamContent);
+    else skippedFiles.push(toRelativePath(teamPath));
+    if (options.roles && !swarm && !parseRoster(existingTeam ?? teamContent).length) {
+      await writeIfNotExists(join(squadDir, '.init-roles'), '1');
+    }
 
     // -------------------------------------------------------------------------
     // Create routing.md
     // -------------------------------------------------------------------------
 
     const routingPath = join(squadDir, 'routing.md');
-    if (templatesDir && storage.existsSync(join(templatesDir, 'routing.md'))) {
+    if (swarm) {
+      await writeIfNotExists(routingPath, '# Swarm routing\n\nAll peers share one charter. Assign work by objective and availability, not by specialty. Respect project review and human approval requirements.\n');
+    } else if (templatesDir && storage.existsSync(join(templatesDir, 'routing.md'))) {
       await copyIfNotExists(join(templatesDir, 'routing.md'), routingPath);
     } else {
       const routingContent = `# Squad Routing
@@ -1500,7 +1541,8 @@ ${projectDescription ? `- **Description:** ${projectDescription}\n` : ''}- **Cre
     // No git remote — assume GitHub (default)
   }
 
-  const mcpServers = buildMcpServerSpecs(isGitHub, version);
+  const mcpServers = buildMcpServerSpecs(isGitHub, await options.resolveStateMcpLaunch?.() ??
+    { command: 'lemmings', args: ['state-mcp'] });
 
   // -------------------------------------------------------------------------
   // Create .github/agents/squad.agent.md

@@ -250,7 +250,7 @@ export function claudePermissionRules(launcherDir: string | null, plugin: boolea
   const launcher = dir && isPlainRelativeDir(dir) ? `node ${dir}/squad.mjs` : null;
   return [
     ...SQUAD_STATE_PERMISSION_TOOLS.map((t) => `${server}__${t}`),
-    ...SQUAD_BASH_SUBCOMMANDS.map((c) => `Bash(squad ${c}:*)`),
+    ...SQUAD_BASH_SUBCOMMANDS.map((c) => `Bash(lemmings ${c}:*)`),
     ...(launcher ? SQUAD_BASH_SUBCOMMANDS.map((c) => `Bash(${launcher} ${c}:*)`) : []),
   ];
 }
@@ -560,7 +560,7 @@ function inboxCount(projectAbs: string): number {
 function sessionContext(env: ClaudeHookEnv, now: number): { additionalContext?: string; systemMessage?: string } {
   const squadDir = path.relative(realish(env.root), realish(env.teamAbs)).split(path.sep).join('/') || '.';
   if (!fs.existsSync(path.join(env.teamAbs, 'team.md'))) {
-    return { systemMessage: `Squad: no team found at ${squadDir}/team.md. Run \`squad init\` to cast a team.` };
+    return { systemMessage: `Squad: no team found at ${squadDir}/team.md. Run \`lemmings init\` to create a team.` };
   }
   const lines = [
     `Squad session context (advisory hooks, squad CLI ${env.version}). Team root: \`${squadDir}\`. ` +

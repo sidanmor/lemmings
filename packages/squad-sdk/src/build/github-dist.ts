@@ -1,6 +1,6 @@
 /**
  * M4-3: Distribution configuration
- * Supports npm distribution (npm install -g @bradygaster/squad-cli).
+ * The private fork builds its CLI with its SDK from the checkout.
  */
 
 export interface GitHubDistConfig {
@@ -11,10 +11,10 @@ export interface GitHubDistConfig {
 }
 
 const DEFAULT_CONFIG: GitHubDistConfig = {
-  owner: 'github',
-  repo: 'squad',
-  binaryName: 'squad',
-  installCommandTemplate: 'npx @bradygaster/squad-cli',
+  owner: 'sidanmor',
+  repo: 'lemmings',
+  binaryName: 'lemmings',
+  installCommandTemplate: 'npm ci && npm run dev:link',
 };
 
 /**
@@ -22,19 +22,11 @@ const DEFAULT_CONFIG: GitHubDistConfig = {
  */
 export function generateInstallScript(config?: Partial<GitHubDistConfig>): string {
   const c = resolveConfig(config);
-  return `#!/usr/bin/env bash
-set -euo pipefail
-
-OWNER="${c.owner}"
-REPO="${c.repo}"
-BINARY="${c.binaryName}"
-
-# Detect latest version from GitHub API
-VERSION=\${1:-$(curl -sL "https://api.github.com/repos/\${OWNER}/\${REPO}/releases/latest" | grep '"tag_name"' | sed -E 's/.*"v?([^"]+)".*/\\1/')}
-
-echo "Installing \${BINARY} v\${VERSION}..."
-
-DOWNLOAD_URL="https://github.com/\${OWNER}/\${REPO}/releases/download/v\${VERSION}/\${BINARY}-\${VERSION}.tar.gz"
+  // The fork publishes per-platform bundles; its versioned installer selects and verifies the archive.
+  const install = c.binaryName === DEFAULT_CONFIG.binaryName
+    ? `curl -fsSL "https://raw.githubusercontent.com/\${OWNER}/\${REPO}/v\${VERSION}/scripts/install.sh" |
+  REPO="\${OWNER}/\${REPO}" VERSION="v\${VERSION}" PREFIX="\${PREFIX:-\${HOME}/.local}" sh`
+    : `DOWNLOAD_URL="https://github.com/\${OWNER}/\${REPO}/releases/download/v\${VERSION}/\${BINARY}-\${VERSION}.tar.gz"
 INSTALL_DIR="\${HOME}/.local/bin"
 
 mkdir -p "\${INSTALL_DIR}"
@@ -42,7 +34,19 @@ curl -sL "\${DOWNLOAD_URL}" | tar xz -C "\${INSTALL_DIR}"
 chmod +x "\${INSTALL_DIR}/\${BINARY}"
 
 echo "\${BINARY} v\${VERSION} installed to \${INSTALL_DIR}/\${BINARY}"
-echo "Make sure \${INSTALL_DIR} is in your PATH."
+echo "Make sure \${INSTALL_DIR} is in your PATH."`;
+  return `#!/usr/bin/env bash
+set -euo pipefail
+
+OWNER="${c.owner}"
+REPO="${c.repo}"
+BINARY="${c.binaryName}"
+
+VERSION=\${1:-$(curl -fsSL "https://api.github.com/repos/\${OWNER}/\${REPO}/releases/latest" | grep '"tag_name"' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\\1/')}
+VERSION=\${VERSION#v}
+
+echo "Installing \${BINARY} v\${VERSION}..."
+${install}
 `;
 }
 
@@ -58,10 +62,14 @@ export interface ReleaseValidationResult {
  */
 export function validateGitHubRelease(config: GitHubDistConfig, version: string): ReleaseValidationResult {
   const errors: string[] = [];
-  const expectedAssets = [
-    `${config.binaryName}-${version}.tar.gz`,
-    `${config.binaryName}-${version}.zip`,
-  ];
+  const expectedAssets = config.binaryName === DEFAULT_CONFIG.binaryName
+    ? [
+      ...['linux', 'darwin', 'win32'].flatMap(platform => ['x64', 'arm64'].map(
+        arch => `${config.binaryName}-${platform}-${arch}.${platform === 'win32' ? 'zip' : 'tar.gz'}`,
+      )),
+      'SHA256SUMS.txt',
+    ]
+    : [`${config.binaryName}-${version}.tar.gz`, `${config.binaryName}-${version}.zip`];
 
   if (!version || typeof version !== 'string') {
     errors.push('Version is required');
@@ -113,7 +121,7 @@ async function main() {
       await run();
     }
   } catch (err) {
-    console.error('squad: failed to start —', err instanceof Error ? err.message : err);
+    console.error('lemmings: failed to start —', err instanceof Error ? err.message : err);
     process.exit(1);
   }
 }

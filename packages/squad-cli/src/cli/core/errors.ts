@@ -23,7 +23,7 @@ export class SquadError extends Error {
  * (no `.squad/` from the current directory up to the repository root). Byte-identical
  * across commands; tests assert equality.
  */
-export const NO_SQUAD_MESSAGE = 'No squad in this directory. Run "squad init" first.';
+export const NO_SQUAD_MESSAGE = 'No squad in this directory. Run "lemmings init" first.';
 
 /** Fail with {@link NO_SQUAD_MESSAGE}. */
 export function fatalNoSquad(): never {

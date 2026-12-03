@@ -40,12 +40,12 @@ afterEach(() => {
 });
 
 describe('CLI runtime links', () => {
-  it('checkForUpdate links the release notes on github/squad', async () => {
+  it('checkForUpdate links releases on the Lemmings fork rather than upstream', async () => {
     setVersionFetcher(async () => '2.0.0');
 
     const info = await checkForUpdate('1.0.0');
 
-    expect(info?.releaseUrl).toBe(`${REPO_URL}/releases/tag/v2.0.0`);
+    expect(info?.releaseUrl).toBe('https://github.com/sidanmor/lemmings/releases/tag/v2.0.0');
   });
 
   it('the .ai-team/ deprecation notice links issue #101 on github/squad', { timeout: 60_000 }, async () => {

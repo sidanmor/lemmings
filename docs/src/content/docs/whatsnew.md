@@ -1,6 +1,6 @@
 # What's New
 
-Full release history for Squad — from beta through Squad 2.0. Jump to the version you're looking for, or read top-down to see how the project evolved.
+Release history for upstream Squad, from beta through Squad 2.0. These are not Lemmings releases. See the [installation guide](get-started/installation.md) to run the fork.
 
 ---
 

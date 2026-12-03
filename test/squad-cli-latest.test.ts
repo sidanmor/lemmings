@@ -31,17 +31,17 @@ function activationInput(name: string): string {
  * Every `uses: <owner>/<repo>/.github/actions/squad-init@<ref>` step in tracked docs, skills, templates,
  * workflows and YAML comments, with the `repository` its `with:` block passes.
  */
-function squadInitExamples(): { where: string; repository: string | null }[] {
+function squadInitExamples(): { where: string; actionRepo: string; repository: string | null }[] {
   const tracked = spawnSync('git', ['ls-files', '-z', '--', '*.md', '*.mdx', '*.yml', '*.yaml'], {
     cwd: process.cwd(),
     encoding: 'utf8',
   });
   expect(tracked.status, `git ls-files: ${tracked.stderr}`).toBe(0);
-  const examples: { where: string; repository: string | null }[] = [];
+  const examples: { where: string; actionRepo: string; repository: string | null }[] = [];
   for (const path of tracked.stdout.split('\0').filter(path => path && !path.startsWith('test/'))) {
     const lines = read(path).split('\n');
     lines.forEach((line, index) => {
-      const uses = /^(\s*#?)\s*(?:-\s+)?uses:\s*['"]?[\w.-]+\/[\w.-]+\/\.github\/actions\/squad-init@/.exec(line);
+      const uses = /^(\s*#?)\s*(?:-\s+)?uses:\s*['"]?([\w.-]+\/[\w.-]+)\/\.github\/actions\/squad-init@/.exec(line);
       if (!uses) return;
       // An example inside YAML comments keeps the same `#` prefix on every line.
       const comment = uses[1].endsWith('#') ? uses[1] : '';
@@ -61,7 +61,7 @@ function squadInitExamples(): { where: string; repository: string | null }[] {
         const value = inWith ? /^repository:\s*['"]?([^'"\s#]+)['"]?\s*(?:#.*)?$/.exec(text.trim()) : null;
         if (value) repository = value[1];
       }
-      examples.push({ where: `${path}:${index + 1}`, repository });
+      examples.push({ where: `${path}:${index + 1}`, actionRepo: uses[2]!, repository });
     });
   }
   return examples;
@@ -212,7 +212,7 @@ describe('Squad standalone activation latest-release default', () => {
     ).toBe('github/squad');
   });
 
-  it('passes repository: github/squad in every squad-init example a reader could pin to an older revision', () => {
+  it('pins each installer example to releases from the same repository as its action', () => {
     const examples = squadInitExamples();
     expect([...new Set(examples.map(({ where }) => where.replace(/:\d+$/, '')))], 'files with squad-init examples')
       .toEqual(expect.arrayContaining([
@@ -221,10 +221,9 @@ describe('Squad standalone activation latest-release default', () => {
         'workflows/shared/squad.md',
       ]));
     expect(
-      examples.filter(({ repository }) => repository !== 'github/squad')
+      examples.filter(({ repository, actionRepo }) => repository !== actionRepo)
         .map(({ where, repository }) => `${where}: repository ${repository ?? 'not passed'}`),
-      `squad-init examples without repository: github/squad; squad-init@${revision} defaults it to `
-        + `${action.inputs.repository.default}`,
+      'An example must not install a different fork, even if an older action revision had another default.',
     ).toEqual([]);
   });
 

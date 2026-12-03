@@ -2,6 +2,9 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   resolve: {
+    // Historical tests import the old CLI specifier; exercise the fork's real exports
+    // without installing upstream or registering an alias in consumers' node_modules.
+    alias: { '@bradygaster/squad-cli': '@sidanmor/lemmings-cli' },
     // Force vitest to resolve @bradygaster/squad-sdk from the workspace root,
     // not from a duplicate copy under packages/squad-cli/node_modules/.
     // Without this, vi.mock('@bradygaster/squad-sdk') targets the root copy

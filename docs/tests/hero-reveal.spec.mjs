@@ -21,14 +21,28 @@ async function firstRevealState(page) {
 }
 
 test('home reveal sections animate in on initial load', async ({ page }) => {
-  await page.goto('/squad/');
+  await page.goto('./');
   const section = await firstRevealState(page);
   await expect(section).toHaveClass(/visible/, { timeout: 5000 });
   await expect(section).toHaveCSS('opacity', '1');
 });
 
-test('home reveal sections still animate in after navigating away and back', async ({ page }) => {
-  await page.goto('/squad/');
+test('the install button copies the displayed fork checkout commands', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('./');
+  const commands = await page.locator('#install-commands').textContent();
+  expect(commands.split('\n')).toEqual([
+    'git clone https://github.com/sidanmor/lemmings.git',
+    'cd lemmings',
+    'npm ci',
+    'npm run dev:link',
+  ]);
+  await page.getByRole('button', { name: 'Copy install commands' }).click();
+  await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).split(/\r?\n/))).toEqual(commands.split('\n'));
+});
+
+test('home reveal sections still animate in after navigating away and back', async ({ page, baseURL }) => {
+  await page.goto('./');
   // Make sure the home page hero rendered.
   await expect(page.locator('h1')).toContainText('bring your ideas to life');
 
@@ -43,12 +57,12 @@ test('home reveal sections still animate in after navigating away and back', asy
   await firstResult.click();
 
   // We should now be on a docs page, not the home page.
-  await page.waitForURL((url) => url.pathname !== '/squad/' && url.pathname.startsWith('/squad/'), { timeout: 10000 });
+  await page.waitForURL((url) => url.href !== baseURL && url.href.startsWith(baseURL), { timeout: 10000 });
   await expect(page.locator('h1')).toBeVisible();
 
   // 3. Click the logo to navigate back to the home page.
-  await page.locator('header a[href="/squad/"]').first().click();
-  await page.waitForURL('**/squad/', { timeout: 10000 });
+  await page.getByRole('link', { name: 'Lemmings', exact: true }).click();
+  await page.waitForURL(baseURL, { timeout: 10000 });
   await expect(page.locator('h1')).toContainText('bring your ideas to life');
 
   // 4. Scroll the under-hero reveal section into view — it must become visible.
@@ -57,14 +71,14 @@ test('home reveal sections still animate in after navigating away and back', asy
   await expect(section).toHaveCSS('opacity', '1');
 });
 
-test('home reveal sections animate in when reaching home via View Transition', async ({ page }) => {
+test('home reveal sections animate in when reaching home via View Transition', async ({ page, baseURL }) => {
   // Start on a docs page (full load) so the home page script is only ever loaded
   // during the client-side View Transition to home — the trickiest timing path.
-  await page.goto('/squad/docs/get-started/installation/');
+  await page.goto('docs/get-started/installation/');
   await expect(page.locator('h1')).toBeVisible();
 
-  await page.locator('header a[href="/squad/"]').first().click();
-  await page.waitForURL('**/squad/', { timeout: 10000 });
+  await page.getByRole('link', { name: 'Lemmings', exact: true }).click();
+  await page.waitForURL(baseURL, { timeout: 10000 });
   await expect(page.locator('h1')).toContainText('bring your ideas to life');
 
   const section = await firstRevealState(page);

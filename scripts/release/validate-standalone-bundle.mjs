@@ -43,10 +43,10 @@ if (bundleInfo.target !== target || bundleInfo.nodeVersion !== expectedNode) {
 }
 
 const launcher = process.platform === 'win32'
-  ? path.join(bundleDir, 'squad.cmd')
-  : path.join(bundleDir, 'squad');
+  ? path.join(bundleDir, 'lemmings.cmd')
+  : path.join(bundleDir, 'lemmings');
 const runtimeCommand = process.platform === 'win32'
-  ? path.join(bundleDir, 'squad.exe')
+  ? path.join(bundleDir, 'lemmings.exe')
   : path.join(bundleDir, 'runtime', 'bin', 'node');
 const runtimeArgs = process.platform === 'win32'
   ? ['--standalone-runtime-version']
@@ -58,7 +58,7 @@ if (processVersion !== `v${expectedNode}`) {
   throw new Error(`${target} embedded process.version is ${processVersion}, expected v${expectedNode}`);
 }
 if (squadVersion !== expectedCli) {
-  throw new Error(`${target} squad --version is ${squadVersion}, expected ${expectedCli}`);
+  throw new Error(`${target} lemmings --version is ${squadVersion}, expected ${expectedCli}`);
 }
 
 const smokeId = randomBytes(4).toString('hex');
@@ -88,7 +88,7 @@ try {
   };
   if (process.platform === 'win32') {
     doctorExitCodes.cmd = verifyDoctorFailure(launcher, smokeRoot);
-    doctorExitCodes.powershell = verifyDoctorFailure(path.join(bundleDir, 'squad.ps1'), smokeRoot);
+    doctorExitCodes.powershell = verifyDoctorFailure(path.join(bundleDir, 'lemmings.ps1'), smokeRoot);
   }
   if (new Set(Object.values(doctorExitCodes)).size !== 1) {
     throw new Error(`Standalone doctor launchers returned different exit codes: ${JSON.stringify(doctorExitCodes)}`);
@@ -136,7 +136,7 @@ const report = {
 mkdirSync(path.dirname(outputPath), { recursive: true });
 writeFileSync(outputPath, `${JSON.stringify(report, null, 2)}\n`);
 console.log(
-  `EXECUTED ${target}: process.version=${processVersion}; squad --version=${squadVersion}; `
+  `EXECUTED ${target}: process.version=${processVersion}; lemmings --version=${squadVersion}; `
   + `bridge initialize/tools/list/EOF teardown=PASS; archive sha256=${archiveSha256}`,
 );
 

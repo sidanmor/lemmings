@@ -27,7 +27,7 @@ export const EXPECTED_TARGETS = [
 const ARCHIVE_BY_TARGET = Object.fromEntries(
   EXPECTED_TARGETS.map((target) => [
     target,
-    `squad-${target}.${target.startsWith('win32-') ? 'zip' : 'tar.gz'}`,
+    `lemmings-${target}.${target.startsWith('win32-') ? 'zip' : 'tar.gz'}`,
   ]),
 );
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -59,7 +59,7 @@ function parseChecksums(checksumsPath) {
 
   const entries = new Map();
   for (const line of lines) {
-    const match = line.match(/^([0-9a-f]{64})  (squad-[A-Za-z0-9._-]+\.(?:tar\.gz|zip))$/);
+    const match = line.match(/^([0-9a-f]{64})  (lemmings-[A-Za-z0-9._-]+\.(?:tar\.gz|zip))$/);
     if (!match) fail(`malformed SHA256SUMS line ${JSON.stringify(line)}`);
     const [, sha256, name] = match;
     if (entries.has(name)) fail(`duplicate SHA256SUMS entry for ${name}`);
@@ -118,11 +118,11 @@ export async function verifyStandaloneChecksums({
   if (!existsSync(resolvedChecksums)) fail(`missing SHA256SUMS file ${resolvedChecksums}`);
 
   const names = readdirSync(resolvedArtifacts);
-  const archiveNames = names.filter((name) => /^squad-.+\.(?:tar\.gz|zip)$/.test(name));
-  const validationNames = names.filter((name) => /^squad-.+-validation\.json$/.test(name));
+  const archiveNames = names.filter((name) => /^lemmings-.+\.(?:tar\.gz|zip)$/.test(name));
+  const validationNames = names.filter((name) => /^lemmings-.+-validation\.json$/.test(name));
   const expectedArchiveNames = Object.values(ARCHIVE_BY_TARGET);
   const expectedValidationNames = EXPECTED_TARGETS.map(
-    (target) => `squad-${target}-validation.json`,
+    (target) => `lemmings-${target}-validation.json`,
   );
   exactNames(archiveNames, expectedArchiveNames, 'archives');
   exactNames(validationNames, expectedValidationNames, 'validation records');
@@ -132,7 +132,7 @@ export async function verifyStandaloneChecksums({
   for (const target of EXPECTED_TARGETS) {
     const archiveName = ARCHIVE_BY_TARGET[target];
     const archivePath = path.join(resolvedArtifacts, archiveName);
-    const validationName = `squad-${target}-validation.json`;
+    const validationName = `lemmings-${target}-validation.json`;
     const validation = readValidation(path.join(resolvedArtifacts, validationName), target);
 
     if (validation.sourceSha !== expectedSourceSha) {

@@ -281,7 +281,7 @@ export async function runLoop(dest: string, options: LoopConfig): Promise<void> 
     : path.join(workTreeRoot, 'loop.md');
 
   if (!existsSync(loopFilePath)) {
-    console.log(`\n💤 No loop.md found. Create one with: ${BOLD}squad loop --init${RESET}`);
+    console.log(`\n💤 No loop.md found. Create one with: ${BOLD}lemmings loop --init${RESET}`);
     return;
   }
 

@@ -1,9 +1,8 @@
 /**
  * Docs site location guard.
  *
- * The repository moved from bradygaster/squad to github/squad. GitHub Pages does not redirect
- * after a transfer, so https://bradygaster.github.io/squad/ returns 404 and the docs site is
- * served from https://github.github.com/squad/. The contract lives in
+ * Fork builds target the Lemmings Pages path. Genuine upstream Squad citations
+ * retain their history. The contract lives in
  * scripts/docs-site-location.mjs: the site settings, the retired-site and old-repository link
  * patterns, the scanned files and the historical allowlist. docs/tests/astro-features.test.mjs
  * enforces the same module under `node --test`.
@@ -72,21 +71,21 @@ const CURRENT_FILES = [
   'docs/src/content/docs/guide/contributing.md',
 ];
 
-describe('docs site location (https://github.github.com/squad/)', () => {
-  it('the shared contract places the site at https://github.github.com/squad/ and the repository at github/squad', () => {
+describe('Lemmings docs build location', () => {
+  it('targets the fork repository and its default Pages URL', () => {
     const constants = { SITE, BASE, REPO_URL };
     expect(constants, JSON.stringify(constants)).toEqual({
-      SITE: 'https://github.github.com',
-      BASE: '/squad/',
-      REPO_URL: 'https://github.com/github/squad',
+      SITE: 'https://sidanmor.github.io',
+      BASE: '/lemmings/',
+      REPO_URL: 'https://github.com/sidanmor/lemmings',
     });
     const settings = Object.fromEntries(SITE_SETTINGS.map((setting) => [setting.name, `${setting.file} = ${setting.expected}`]));
     expect(settings, JSON.stringify(settings, null, 2)).toEqual({
-      'Astro site': 'docs/astro.config.mjs = https://github.github.com',
-      'Astro base': 'docs/astro.config.mjs = /squad/',
-      'RSS site fallback': 'docs/src/pages/rss.xml.js = https://github.github.com/squad/',
-      'robots.txt Sitemap': 'docs/public/robots.txt = https://github.github.com/squad/sitemap-index.xml',
-      '"Edit this page" URL': 'docs/src/layouts/DocsLayout.astro = https://github.com/github/squad/edit/dev/docs/src/content/docs/${currentSlug}.md',
+      'Astro site': 'docs/astro.config.mjs = https://sidanmor.github.io',
+      'Astro base': 'docs/astro.config.mjs = /lemmings/',
+      'RSS site fallback': 'docs/src/pages/rss.xml.js = https://sidanmor.github.io/lemmings/',
+      'robots.txt Sitemap': 'docs/public/robots.txt = https://sidanmor.github.io/lemmings/sitemap-index.xml',
+      '"Edit this page" URL': 'docs/src/layouts/DocsLayout.astro = https://github.com/sidanmor/lemmings/edit/dev/docs/src/content/docs/${currentSlug}.md',
     });
   });
 
@@ -108,11 +107,11 @@ describe('docs site location (https://github.github.com/squad/)', () => {
   it('nothing scanned links to the retired bradygaster.github.io/squad site', () => {
     const offenders = findLinks(scannedFiles(), RETIRED_SITE_LINK);
 
-    expect(offenders, `Links to the retired docs site; use https://github.github.com/squad/...:\n${offenders.join('\n')}`)
+    expect(offenders, `Links to the retired docs site; use relative documentation links:\n${offenders.join('\n')}`)
       .toEqual([]);
   });
 
-  it('everything scanned links to github/squad, apart from the historical records in HISTORICAL_REPO_LINKS', () => {
+  it('only documented history uses the retired upstream repository location', () => {
     const { offenders } = scanOldRepoLinks(scannedFiles());
 
     expect(offenders, [

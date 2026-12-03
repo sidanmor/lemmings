@@ -30,7 +30,7 @@ Use this skill when the user wants to reduce costs across an entire session or p
 |--------|-----|
 | Session phrase | "use economy mode", "save costs", "go cheap", "reduce costs" |
 | Persistent config | `"economyMode": true` or `"modelProfile": "economy"` in `.squad/config.json` |
-| CLI flag | `squad --economy` |
+| CLI flag | `lemmings --economy` |
 
 **Deactivation:** "turn off economy mode", "disable economy mode", or remove `economyMode` from `config.json`.
 

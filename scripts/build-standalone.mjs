@@ -2,11 +2,11 @@
 /**
  * Build a self-contained, npm-free Squad bundle for a single platform/arch.
  *
- * Produces a directory tree that runs `squad` with no Node.js and no npm
+ * Produces a directory tree that runs `lemmings` with no Node.js and no npm
  * present on the target machine:
  *
- *   squad-<platform>-<arch>/
- *     squad | squad.cmd      launcher
+ *   lemmings-<platform>-<arch>/
+ *     lemmings | lemmings.cmd    launcher
  *     runtime/               vendored Node.js runtime
  *     app/node_modules/...   squad-cli + squad-sdk + prod deps
  *
@@ -41,6 +41,7 @@ import {
 } from './release/node-security-floor.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const cliPackage = JSON.parse(readFileSync(path.join(REPO_ROOT, 'packages', 'squad-cli', 'package.json'), 'utf8'));
 
 /** Node.js runtime vendored into the bundle. Must satisfy squad's engines field (>=22.5.0). */
 const NODE_SECURITY_POLICY = loadNodeSecurityFloor();
@@ -88,7 +89,7 @@ function parseArgs(argv) {
 }
 
 function printUsage() {
-  console.log(`Build a self-contained Squad bundle.
+  console.log(`Build a self-contained Lemmings bundle.
 
 Options:
   --platform <p>       linux | darwin | win32   (default: host)
@@ -165,7 +166,7 @@ function installApp(appDir, tarballs, version, includeOptional) {
       private: true,
       type: 'module',
       dependencies: {
-        '@bradygaster/squad-cli': `file:${path.basename(tarballs['squad-cli'])}`,
+        [cliPackage.name]: `file:${path.basename(tarballs['squad-cli'])}`,
         '@bradygaster/squad-sdk': `file:${path.basename(tarballs['squad-sdk'])}`,
       },
     }, null, 2)}\n`,
@@ -314,10 +315,10 @@ function vendorRuntime(bundleDir, platform, arch, version, stagingDir) {
   return ext;
 }
 
-const CLI_ENTRY = 'app/node_modules/@bradygaster/squad-cli/dist/cli-entry.js';
+const CLI_ENTRY = `app/node_modules/${cliPackage.name}/${cliPackage.bin.lemmings}`;
 
 /**
- * Script embedded into the Windows `squad.exe` single executable.
+ * Script embedded into the Windows `lemmings.exe` single executable.
  *
  * It runs inside a SEA, so `require()` resolves builtins only — external code
  * has to be loaded with a dynamic import of a file URL. Because a SEA has no
@@ -354,14 +355,14 @@ function resolveRoot() {
 
 const root = resolveRoot();
 if (!root) {
-  console.error('Squad: could not locate the bundle from ' + process.execPath + '.');
-  console.error('The squad.exe launcher must stay alongside its app/ directory.');
+  console.error('Lemmings: could not locate the bundle from ' + process.execPath + '.');
+  console.error('The lemmings.exe launcher must stay alongside its app/ directory.');
   process.exit(1);
 }
 
 process.env.SQUAD_STANDALONE_HOME = root;
 import(pathToFileURL(path.join(root, ENTRY)).href).catch((error) => {
-  console.error('Squad: failed to start.', error && error.message ? error.message : error);
+  console.error('Lemmings: failed to start.', error && error.message ? error.message : error);
   process.exit(1);
 });
 `;
@@ -428,19 +429,19 @@ function resolveBlobBuilder(version, stagingDir) {
 }
 
 /**
- * Build a real `squad.exe` for Windows bundles using Node's single executable
+ * Build a real `lemmings.exe` for Windows bundles using Node's single executable
  * application support.
  *
  * This exists because winget's portable installer only accepts `.exe` targets —
  * `.cmd` and `.bat` are explicitly unsupported, so a manifest pointing at
- * `squad.cmd` would install something unusable. The SEA is produced from the
- * *vendored* runtime for the target architecture, so `squad.exe` replaces
+ * `lemmings.cmd` would install something unusable. The SEA is produced from the
+ * *vendored* runtime for the target architecture, so `lemmings.exe` replaces
  * `runtime/node.exe` entirely rather than adding to the bundle's size.
  */
 function buildWindowsExe(bundleDir, stagingDir, nodeVersion) {
   const runtimeExe = path.join(bundleDir, 'runtime', 'node.exe');
   if (!existsSync(runtimeExe)) {
-    throw new Error(`Cannot build squad.exe — vendored runtime missing at ${runtimeExe}`);
+    throw new Error(`Cannot build lemmings.exe — vendored runtime missing at ${runtimeExe}`);
   }
 
   const launcherPath = path.join(stagingDir, 'sea-launcher.js');
@@ -465,25 +466,25 @@ function buildWindowsExe(bundleDir, stagingDir, nodeVersion) {
   run(builder, ['--experimental-sea-config', configPath], stagingDir);
   if (!existsSync(blobPath)) throw new Error('SEA blob was not produced');
 
-  const exePath = path.join(bundleDir, 'squad.exe');
+  const exePath = path.join(bundleDir, 'lemmings.exe');
   cpSync(runtimeExe, exePath);
   run('npx', ['--yes', 'postject', exePath, 'NODE_SEA_BLOB', blobPath,
     '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2'], stagingDir);
 
-  // squad.exe *is* the runtime now — keeping node.exe would double the size.
+  // lemmings.exe *is* the runtime now — keeping node.exe would double the size.
   rmSync(path.join(bundleDir, 'runtime'), { recursive: true, force: true });
   return exePath;
 }
 
 function writeLaunchers(bundleDir, platform, skipRuntime) {
   if (platform === 'win32') {
-    // With a real squad.exe present the runtime lives inside it; the .cmd and
+    // With a real lemmings.exe present the runtime lives inside it; the .cmd and
     // .ps1 shims stay for people who unpack the archive and run it in place.
     const hasExe = !skipRuntime;
-    const nodeCmd = hasExe ? '"%~dp0squad.exe"' : 'node';
+    const nodeCmd = hasExe ? '"%~dp0lemmings.exe"' : 'node';
     const entryArg = hasExe ? '' : ` "%~dp0${CLI_ENTRY.replace(/\//g, '\\')}"`;
     writeFileSync(
-      path.join(bundleDir, 'squad.cmd'),
+      path.join(bundleDir, 'lemmings.cmd'),
       [
         '@echo off',
         'setlocal',
@@ -495,15 +496,15 @@ function writeLaunchers(bundleDir, platform, skipRuntime) {
         '',
       ].join('\r\n'),
     );
-    // PowerShell shim so `squad` resolves for users whose PATHEXT excludes .CMD.
+    // PowerShell shim so `lemmings` resolves for users whose PATHEXT excludes .CMD.
     writeFileSync(
-      path.join(bundleDir, 'squad.ps1'),
+      path.join(bundleDir, 'lemmings.ps1'),
       hasExe
         ? [
             '$ErrorActionPreference = "Stop"',
             '$root = Split-Path -Parent $MyInvocation.MyCommand.Path',
             '$env:SQUAD_STANDALONE_HOME = $root',
-            '& (Join-Path $root "squad.exe") @args',
+            '& (Join-Path $root "lemmings.exe") @args',
             'exit $LASTEXITCODE',
             '',
           ].join('\r\n')
@@ -520,7 +521,7 @@ function writeLaunchers(bundleDir, platform, skipRuntime) {
     return;
   }
 
-  const launcher = path.join(bundleDir, 'squad');
+  const launcher = path.join(bundleDir, 'lemmings');
   writeFileSync(
     launcher,
     [
@@ -562,15 +563,13 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
   assertNodeSecurityFloor(args.nodeVersion, NODE_SECURITY_POLICY);
   const target = `${args.platform}-${args.arch}`;
-  const version = JSON.parse(
-    readFileSync(path.join(REPO_ROOT, 'packages', 'squad-cli', 'package.json'), 'utf-8'),
-  ).version;
+  const { version } = cliPackage;
 
-  const bundleName = `squad-${target}`;
+  const bundleName = `lemmings-${target}`;
   const bundleDir = path.join(args.outDir, bundleName);
   const stagingDir = mkdtempSync(path.join(tmpdir(), 'squad-standalone-'));
 
-  console.log(`\nBuilding Squad ${version} standalone bundle for ${target}\n`);
+  console.log(`\nBuilding Lemmings ${version} standalone bundle for ${target}\n`);
 
   try {
     rmSync(bundleDir, { recursive: true, force: true });
@@ -587,8 +586,8 @@ function main() {
     } else {
       vendorRuntime(bundleDir, args.platform, args.arch, args.nodeVersion, stagingDir);
       if (args.platform === 'win32') {
-        // Must run before writeLaunchers so the shims know squad.exe exists.
-        step('Building squad.exe (single executable)');
+        // Must run before writeLaunchers so the shims know lemmings.exe exists.
+        step('Building lemmings.exe (single executable)');
         buildWindowsExe(bundleDir, stagingDir, args.nodeVersion);
       }
     }

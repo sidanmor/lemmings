@@ -1,9 +1,8 @@
 /**
  * Self-update check — Phase 1: background version check with notification.
  *
- * Non-blocking startup check that queries the npm registry for the latest
- * version of @bradygaster/squad-cli and displays a passive banner when
- * an update is available. Results are cached for 24 hours.
+ * The private fork has no public npm release channel. Only use its own
+ * cached status; never query upstream or suggest installing a CLI alone.
  *
  * Disable with: SQUAD_NO_UPDATE_CHECK=1
  *
@@ -18,10 +17,7 @@ const storage = new FSStorageProvider();
 import { compareVersions } from './upgrade.js';
 import { BOLD, RESET, DIM, YELLOW } from './core/output.js';
 
-const PACKAGE_NAME = '@bradygaster/squad-cli';
-const REGISTRY_URL = `https://registry.npmjs.org/${PACKAGE_NAME}`;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-const FETCH_TIMEOUT_MS = 3000; // 3 seconds
 
 export interface CacheData {
   latestVersion: string;
@@ -34,7 +30,7 @@ function getCacheDir(): string {
     ?? (process.platform === 'darwin'
       ? path.join(os.homedir(), 'Library', 'Application Support')
       : path.join(os.homedir(), '.config'));
-  return path.join(base, 'squad-cli');
+  return path.join(base, 'lemmings-cli');
 }
 
 /** Path to the update-check cache file (shared with `squad update-check`). */
@@ -68,23 +64,9 @@ export function writeCache(data: CacheData): void {
   }
 }
 
-/** Fetch latest version from npm registry with timeout. */
+/** There is no registry version to fetch for this private fork. */
 export async function fetchLatestVersion(): Promise<string | null> {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    const res = await fetch(REGISTRY_URL, {
-      headers: { Accept: 'application/vnd.npm.install-v1+json' },
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = await res.json() as { 'dist-tags'?: { latest?: string } };
-    return data['dist-tags']?.latest ?? null;
-  } catch {
-    // Network failure, timeout, or parse error — silently ignore
-    return null;
-  }
+  return null;
 }
 
 /**
@@ -102,22 +84,14 @@ export async function notifyIfUpdateAvailable(currentVersion: string): Promise<v
 
     // Check cache first
     const cached = readCache();
-    let latest: string;
-
-    if (cached) {
-      latest = cached.latestVersion;
-    } else {
-      const fetched = await fetchLatestVersion();
-      if (!fetched) return;
-      latest = fetched;
-      writeCache({ latestVersion: latest, checkedAt: Date.now() });
-    }
+    if (!cached) return;
+    const latest = cached.latestVersion;
 
     // Only notify if strictly newer
     if (compareVersions(latest, currentVersion) > 0) {
       console.log(
         `\n${YELLOW}⚡${RESET} ${BOLD}Squad v${latest}${RESET} available ${DIM}(you have v${currentVersion})${RESET}` +
-        `\n   Run: ${BOLD}npm install -g @bradygaster/squad-cli@latest${RESET}\n`,
+        `\n   Update the fork checkout, then run ${BOLD}npm ci && npm run dev:link${RESET} there.\n`,
       );
     }
   } catch {

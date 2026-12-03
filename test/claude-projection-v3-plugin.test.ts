@@ -323,7 +323,7 @@ describe('Claude projection v3: plugin mode install', () => {
       write('stub.cjs', 'process.stdout.write("started");\n');
       const run = () => spawnSync(process.execPath, [launcher, 'hook', 'claude', 'Stop', '--plugin'], {
         cwd: root, encoding: 'utf8',
-        env: { ...process.env, CLAUDE_PROJECT_DIR: root, SQUAD_CLI: abs('stub.cjs') },
+        env: { ...process.env, CLAUDE_PROJECT_DIR: root, LEMMINGS_CLI: abs('stub.cjs') },
       });
       expect(run().stdout).toBe('');
       setConfig({ version: 1, teamRoot: './remote' });
@@ -335,8 +335,8 @@ describe('Claude projection v3: plugin mode install', () => {
       const launcher = path.resolve(__dirname, '../plugins/squad/scripts/squad.mjs');
       const bin = path.resolve(__dirname, '../plugins/squad/bin');
       fs.symlinkSync(bin, abs('linked-bin'));
-      write('fallback/npx', '#!/bin/sh\nprintf fallback\n');
-      fs.chmodSync(abs('fallback/npx'), 0o755);
+      write('fallback/lemmings', '#!/bin/sh\nprintf fallback\n');
+      fs.chmodSync(abs('fallback/lemmings'), 0o755);
       const result = spawnSync(process.execPath, [launcher, 'status'], {
         cwd: root, encoding: 'utf8', timeout: 3000,
         env: { PATH: `${abs('linked-bin')}:${abs('fallback')}:/usr/bin:/bin`, CLAUDE_PROJECT_DIR: root, SQUAD_ALLOW_NPX: '1', SQUAD_HOME: abs('no-squad-home') },
@@ -352,8 +352,8 @@ describe('Claude projection v3: plugin mode install', () => {
       ));
       fs.mkdirSync(abs('bin'));
       fs.mkdirSync(abs('project'));
-      write('global/squad.CMD', 'this shim must not execute');
-      write('global/node_modules/@bradygaster/squad-cli/dist/cli-entry.js', 'console.log(JSON.stringify(process.argv.slice(2)))');
+      write('global/lemmings.CMD', 'this shim must not execute');
+      write('global/node_modules/@sidanmor/lemmings-cli/dist/cli-entry.js', 'console.log(JSON.stringify(process.argv.slice(2)))');
       const args = ['two words', 'literal&token', 'literal"quote'];
       const run = () => spawnSync(process.execPath, [abs('scripts/squad.mjs'), ...args], {
         cwd: root, encoding: 'utf8', env: { PATH: abs('global'), PATHEXT: '.CMD', CLAUDE_PROJECT_DIR: abs('project'), SQUAD_ALLOW_NPX: '1', SQUAD_HOME: abs('no-squad-home') },
@@ -361,12 +361,13 @@ describe('Claude projection v3: plugin mode install', () => {
       const global = run();
       expect(global.status, global.stderr).toBe(0);
       expect(JSON.parse(global.stdout)).toEqual(args);
-      fs.rmSync(abs('global/squad.CMD'));
+      fs.rmSync(abs('global/lemmings.CMD'));
       write('global/npx.CMD', 'this shim must not execute');
       write('global/node_modules/npm/bin/npx-cli.js', 'console.log(JSON.stringify(process.argv.slice(2)))');
       const fallback = run();
-      expect(fallback.status, fallback.stderr).toBe(0);
-      expect(JSON.parse(fallback.stdout).slice(-3)).toEqual(args);
+      expect(fallback.status).toBe(1);
+      expect(fallback.stdout).toBe('');
+      expect(fallback.stderr).toContain('npm ci && npm run dev:link');
     });
 
     it.skipIf(process.platform === 'win32')('passes mesh URLs and authorization as data without shell reparsing', () => {

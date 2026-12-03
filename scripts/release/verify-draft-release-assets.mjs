@@ -5,12 +5,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const STANDALONE_ASSETS = [
-  'squad-linux-x64.tar.gz',
-  'squad-linux-arm64.tar.gz',
-  'squad-darwin-x64.tar.gz',
-  'squad-darwin-arm64.tar.gz',
-  'squad-win32-x64.zip',
-  'squad-win32-arm64.zip',
+  'lemmings-linux-x64.tar.gz',
+  'lemmings-linux-arm64.tar.gz',
+  'lemmings-darwin-x64.tar.gz',
+  'lemmings-darwin-arm64.tar.gz',
+  'lemmings-win32-x64.zip',
+  'lemmings-win32-arm64.zip',
 ];
 export const DRAFT_RELEASE_ASSETS = ['SHA256SUMS.txt', ...STANDALONE_ASSETS];
 

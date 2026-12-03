@@ -50,8 +50,8 @@ function parsePromoteArgs(args: string[]): PromoteArgs {
 }
 
 function printPromoteHelp(): void {
-  console.log(`\n${BOLD}squad notes promote${RESET} — promote/archive flagged git-notes to permanent storage\n`);
-  console.log(`Usage: squad notes promote [options]\n`);
+  console.log(`\n${BOLD}lemmings notes promote${RESET} — promote/archive flagged git-notes to permanent storage\n`);
+  console.log(`Usage: lemmings notes promote [options]\n`);
   console.log(`Options:`);
   console.log(`  --ref <ref>    Restrict to a single notes ref (e.g. squad/picard)`);
   console.log(`  --all          Promote across all refs/notes/squad/* (default)`);
@@ -159,7 +159,7 @@ export async function runNotesPromote(cwd: string, args: string[]): Promise<numb
   const backend = resolveStateBackend(squadDir, repoRoot);
   if (!(backend instanceof TwoLayerBackend)) {
     console.log(`${YELLOW}⚠ stateBackend is '${backend.name}', not 'two-layer'. Nothing to promote.${RESET}`);
-    console.log(`${DIM}  Run 'squad upgrade --state-backend two-layer' to enable note promotion.${RESET}`);
+    console.log(`${DIM}  Run 'lemmings upgrade --state-backend two-layer' to enable note promotion.${RESET}`);
     return 0;
   }
 
@@ -233,10 +233,10 @@ export async function runNotesPromote(cwd: string, args: string[]): Promise<numb
 export async function runNotes(cwd: string, args: string[]): Promise<void> {
   const sub = args[0];
   if (!sub || sub === '--help' || sub === '-h' || sub === 'help') {
-    console.log(`\n${BOLD}squad notes${RESET} — manage squad git-notes state\n`);
+    console.log(`\n${BOLD}lemmings notes${RESET} — manage squad git-notes state\n`);
     console.log(`Subcommands:`);
     console.log(`  promote      Promote/archive flagged notes to permanent orphan storage`);
-    console.log(`\nRun 'squad notes <subcommand> --help' for details.\n`);
+    console.log(`\nRun 'lemmings notes <subcommand> --help' for details.\n`);
     return;
   }
   if (sub === 'promote') {
@@ -244,5 +244,5 @@ export async function runNotes(cwd: string, args: string[]): Promise<void> {
     if (code !== 0) process.exit(code);
     return;
   }
-  fatal(`Unknown 'squad notes' subcommand: ${sub}`);
+  fatal(`Unknown 'lemmings notes' subcommand: ${sub}`);
 }

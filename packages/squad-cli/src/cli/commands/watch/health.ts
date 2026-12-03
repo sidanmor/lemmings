@@ -127,7 +127,7 @@ export function getWatchHealth(teamRoot: string): string {
   const pidPath = getPidPath(teamRoot);
 
   if (!fs.existsSync(pidPath)) {
-    return '📋 No watch instance detected.\n   Start one with: squad watch --execute --interval 5';
+    return '📋 No watch instance detected.\n   Start one with: lemmings watch --execute --interval 5';
   }
 
   let info: WatchPidInfo;
@@ -146,7 +146,7 @@ export function getWatchHealth(teamRoot: string): string {
   if (!isProcessAlive(info.pid)) {
     // Stale PID file — process died without cleanup
     removePidFile(teamRoot);
-    return `⚠ Stale watch detected (PID ${info.pid} is dead). Cleaned up.\n   Restart with: squad watch --execute --interval 5`;
+    return `⚠ Stale watch detected (PID ${info.pid} is dead). Cleaned up.\n   Restart with: lemmings watch --execute --interval 5`;
   }
 
   // Process is alive — build status report

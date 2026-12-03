@@ -49,7 +49,7 @@ function parseArgs(args: string[]): CostArgs {
   const agentFilter = agentIdx !== -1 ? args[agentIdx + 1]?.trim() : undefined;
 
   if (agentIdx !== -1 && !agentFilter) {
-    fatal('Usage: squad cost [--all] [--agent <name>]');
+    fatal('Usage: lemmings cost [--all] [--agent <name>]');
   }
 
   return { showAll, agentFilter };

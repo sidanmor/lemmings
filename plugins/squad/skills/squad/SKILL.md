@@ -44,7 +44,7 @@ Proceed? (yes / no)
 - **intent:** upgrade squad, update squad, install latest version, get new version
 - **summary:** Upgrade Squad CLI to the latest version for your channel
 - **action:** shell
-- **command:** squad upgrade
+- **command:** lemmings upgrade
 - **args:**
   - `state-backend`: Which state backend? | choices: {worktree, git-notes, orphan, two-layer} | default: (keep current)
 - **confirm:** false
@@ -55,7 +55,7 @@ Proceed? (yes / no)
 - **intent:** set up squad, initialize squad, create team, start squad in this project
 - **summary:** Scaffold Squad in the current directory (idempotent)
 - **action:** shell
-- **command:** squad init
+- **command:** lemmings init
 - **args:** (none)
 - **confirm:** false
 - **platform_caveats:** Requires terminal. Recommend a standalone terminal for best results.
@@ -160,14 +160,14 @@ Proceed? (yes / no)
 
 ### Start Squad Watch
 
-- **intent:** start watch, squad watch, monitor issues, watch for issues, auto-triage
-- **summary:** Start squad watch to continuously poll and triage issues
+- **intent:** start watch, lemmings watch, monitor issues, watch for issues, auto-triage
+- **summary:** Start lemmings watch to continuously poll and triage issues
 - **action:** shell
-- **command:** squad watch
+- **command:** lemmings watch
 - **args:**
   - `interval`: Poll interval in minutes | default: 10
 - **confirm:** false
-- **platform_caveats:** CLI-only — long-running foreground process. Not viable in VS Code without an integrated terminal. Run: `squad watch --interval {n}` in your terminal.
+- **platform_caveats:** CLI-only — long-running foreground process. Not viable in VS Code without an integrated terminal. Run: `lemmings watch --interval {n}` in your terminal.
 
 ---
 
@@ -178,7 +178,7 @@ Proceed? (yes / no)
 - **intent:** browse plugins, explore plugins, what plugins are available, plugin marketplace
 - **summary:** Browse available plugins in the Squad marketplace
 - **action:** shell
-- **command:** squad plugin marketplace browse
+- **command:** lemmings plugin marketplace browse
 - **args:**
   - `name`: Plugin name to search for | default: (browse all)
 - **confirm:** false
@@ -188,7 +188,7 @@ Proceed? (yes / no)
 - **intent:** add plugin, install plugin, get plugin from marketplace
 - **summary:** Add a plugin from the marketplace to this Squad
 - **action:** shell
-- **command:** squad plugin marketplace add
+- **command:** lemmings plugin marketplace add
 - **args:**
   - `plugin`: Plugin owner/repo (e.g., owner/plugin-name)
 - **confirm:** false
@@ -198,7 +198,7 @@ Proceed? (yes / no)
 - **intent:** remove plugin, uninstall plugin, delete plugin
 - **summary:** Remove an installed marketplace plugin
 - **action:** shell
-- **command:** squad plugin marketplace remove
+- **command:** lemmings plugin marketplace remove
 - **args:**
   - `name`: Plugin name to remove
 - **confirm:** true
@@ -208,7 +208,7 @@ Proceed? (yes / no)
 - **intent:** list plugins, show installed plugins, what plugins do I have
 - **summary:** List all plugins registered in this Squad
 - **action:** shell
-- **command:** squad plugin marketplace list
+- **command:** lemmings plugin marketplace list
 - **args:** (none)
 - **confirm:** false
 

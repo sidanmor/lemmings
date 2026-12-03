@@ -37,14 +37,14 @@ export async function runSubSquads(cwd: string, args: string[]): Promise<void> {
   if (sub === 'activate') {
     const name = args[1];
     if (!name) {
-      console.error(`${RED}✗${RESET} Usage: squad subsquads activate <name>`);
+      console.error(`${RED}✗${RESET} Usage: lemmings subsquads activate <name>`);
       process.exit(1);
     }
     return activateSubSquad(cwd, name);
   }
 
   console.error(`${RED}✗${RESET} Unknown subsquads subcommand: ${sub}`);
-  console.log(`\nUsage: squad subsquads <list|status|activate <name>>`);
+  console.log(`\nUsage: lemmings subsquads <list|status|activate <name>>`);
   process.exit(1);
 }
 

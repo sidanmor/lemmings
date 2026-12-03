@@ -18,6 +18,7 @@ import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { BASE as sitePath } from '../../scripts/docs-site-location.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => {
@@ -39,20 +40,20 @@ const THEMES = ['light', 'dark'];
 
 // Each layout gets one representative URL. `before` prepares interactive states.
 const LAYOUTS = [
-  { id: 'home', title: 'Landing page', url: '/squad/' },
-  { id: 'blog-index', title: 'Blog index (hub)', url: '/squad/blog/' },
-  { id: 'blog-filtered', title: 'Blog index, filtered by category', url: '/squad/blog/?category=Release' },
-  { id: 'blog-empty', title: 'Blog index, empty search', url: '/squad/blog/?q=%40%40%40%40' },
-  { id: 'blog-post', title: 'Blog post', url: '/squad/blog/004-v020-release/' },
-  { id: 'docs-page', title: 'Docs page (sidebar section, breadcrumb, pager)', url: '/squad/docs/features/skills/' },
-  { id: 'docs-first', title: 'Docs page, first in section (single pager link)', url: '/squad/docs/get-started/five-minute-start/' },
-  { id: 'docs-root', title: 'Docs root page (no breadcrumb)', url: '/squad/docs/whatsnew/' },
-  { id: 'docs-reference', title: 'Docs reference (tables and code)', url: '/squad/docs/reference/cli/' },
-  { id: 'not-found', title: '404 page', url: '/squad/this-page-does-not-exist/' },
+  { id: 'home', title: 'Landing page', url: sitePath },
+  { id: 'blog-index', title: 'Blog index (hub)', url: `${sitePath}blog/` },
+  { id: 'blog-filtered', title: 'Blog index, filtered by category', url: `${sitePath}blog/?category=Release` },
+  { id: 'blog-empty', title: 'Blog index, empty search', url: `${sitePath}blog/?q=%40%40%40%40` },
+  { id: 'blog-post', title: 'Blog post', url: `${sitePath}blog/004-v020-release/` },
+  { id: 'docs-page', title: 'Docs page (sidebar section, breadcrumb, pager)', url: `${sitePath}docs/features/skills/` },
+  { id: 'docs-first', title: 'Docs page, first in section (single pager link)', url: `${sitePath}docs/get-started/five-minute-start/` },
+  { id: 'docs-root', title: 'Docs root page (no breadcrumb)', url: `${sitePath}docs/whatsnew/` },
+  { id: 'docs-reference', title: 'Docs reference (tables and code)', url: `${sitePath}docs/reference/cli/` },
+  { id: 'not-found', title: '404 page', url: `${sitePath}this-page-does-not-exist/` },
   {
     id: 'search-empty',
     title: 'Site search dialog, suggestions',
-    url: '/squad/',
+    url: sitePath,
     viewportOnly: true,
     before: async (page) => {
       await page.evaluate(() => document.getElementById('search-btn')?.click());
@@ -62,7 +63,7 @@ const LAYOUTS = [
   {
     id: 'search-results',
     title: 'Site search dialog, results',
-    url: '/squad/',
+    url: sitePath,
     viewportOnly: true,
     before: async (page) => {
       await page.evaluate(() => document.getElementById('search-btn')?.click());
@@ -73,7 +74,7 @@ const LAYOUTS = [
   {
     id: 'nav-drawer',
     title: 'Docs sidebar drawer (mobile and tablet)',
-    url: '/squad/docs/features/skills/',
+    url: `${sitePath}docs/features/skills/`,
     viewportOnly: true,
     devices: ['mobile', 'tablet'],
     before: async (page) => {
@@ -85,7 +86,7 @@ const LAYOUTS = [
 
 async function reachable(url) {
   try {
-    const r = await fetch(url + '/squad/');
+    const r = await fetch(url + sitePath);
     return r.ok;
   } catch {
     return false;

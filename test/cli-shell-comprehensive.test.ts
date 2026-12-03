@@ -728,7 +728,7 @@ describe('commands.ts — executeCommand', () => {
     it('shows status with no agents', () => {
       const result = executeCommand('status', [], context);
       expect(result.handled).toBe(true);
-      expect(result.output).toContain('Squad Status');
+      expect(result.output).toContain('Lemmings Status');
       expect(result.output).toContain('Team:     0');
     });
 
@@ -1109,7 +1109,7 @@ describe('Error hardening — user-friendly messages with remediation hints', ()
     try {
       await lc.initialize();
     } catch (err: unknown) {
-      expect((err as Error).message).toContain('squad init');
+      expect((err as Error).message).toContain('lemmings init');
       expect((err as Error).message).not.toContain('Error:');
     }
     cleanDir(tmpDir);
@@ -1126,7 +1126,7 @@ describe('Error hardening — user-friendly messages with remediation hints', ()
     try {
       await lc.initialize();
     } catch (err: unknown) {
-      expect((err as Error).message).toContain('squad init');
+      expect((err as Error).message).toContain('lemmings init');
       expect((err as Error).message).toContain('No team manifest found');
     }
     cleanDir(tmpDir);
@@ -1150,8 +1150,8 @@ describe('Error hardening — user-friendly messages with remediation hints', ()
       process.chdir(tmpDir);
       await loadAgentCharter('test');
     } catch (err: unknown) {
-      // Error may say "squad init" OR "charter.md exists" depending on resolveSquad()
-      expect((err as Error).message).toMatch(/squad init|charter\.md exists/);
+      // Error may say "lemmings init" OR "charter.md exists" depending on resolveSquad()
+      expect((err as Error).message).toMatch(/lemmings init|charter\.md exists/);
       expect((err as Error).message).not.toMatch(/^Error:/);
     } finally {
       process.chdir(originalCwd);
@@ -1161,9 +1161,9 @@ describe('Error hardening — user-friendly messages with remediation hints', ()
 
   // --- coordinator.ts ---
 
-  it('buildCoordinatorPrompt includes squad init hint in fallback text', async () => {
+  it('buildCoordinatorPrompt includes lemmings init hint in fallback text', async () => {
     const prompt = await buildCoordinatorPrompt({ teamRoot: '/nonexistent' });
-    expect(prompt).toContain('squad init');
+    expect(prompt).toContain('lemmings init');
   });
 
   // --- commands.ts ---
