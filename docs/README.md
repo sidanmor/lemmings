@@ -108,7 +108,9 @@ Blog posts are automatically discovered and listed on the blog index page.
 
 - UI is built from [Primer](https://primer.style/) classes and design tokens; site-specific rules live in `src/styles/site.css` and use tokens only (no raw colors).
 - Color mode uses Primer's `data-color-mode` (`auto` by default; the toggle stores `light`/`dark` in `localStorage`).
+- The homepage palette in `src/styles/lemmings-home.css` follows the same mode using `color-scheme` and `light-dark()`; only the original pixel landscape keeps its night-scene colors. Keep text and content surfaces theme-aware when updating it.
 - `npm run test:e2e` includes axe-core WCAG A/AA checks in light and dark mode (`tests/a11y.spec.mjs`). Start `npm run preview -- --port 4321` first. The API reference specs need generated TypeDoc pages.
+- With that production preview running, `npm run test:e2e -- tests/lemmings-home.spec.mjs` verifies rendered homepage palettes, system preferences, toggle persistence, documentation navigation, accessibility, and responsive layout.
 
 ## Visual review screenshots
 
