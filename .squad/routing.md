@@ -4,7 +4,10 @@ Dispatch ownership only. Team review gates and rejection mechanics live in
 `.squad/governance.md`; repository-wide merge requirements remain in
 `.github/PR_REQUIREMENTS.md`.
 
-## Routing Table
+## Experience Map (not exclusive routing)
+
+Every row records useful experience only. Any available working or support peer
+can own any authorized task. The shared baseline is `.squad/shared-instructions.md`.
 
 | Work Type | Route To | Examples |
 |-----------|----------|----------|
@@ -29,8 +32,17 @@ Dispatch ownership only. Team review gates and rejection mechanics live in
 
 ## Dispatch Rules
 
-1. Every work item has exactly one primary specialist from the table.
-2. Route mixed work by its main deliverable; split only when deliverables have different owners.
-3. Route unmatched work and ownership disputes to `architect`.
-4. `squad:{id}` labels must use an active specialist ID from the casting registry.
-5. Squad coordinates. Scribe, Ralph, Rai, Fact Checker, and `@copilot` are never routing destinations.
+1. Each concrete task has exactly one accountable owner selected by objective,
+   availability, evidence and explicit assignment authority, not permanent specialty.
+2. A `squad:{id}` label addresses an assignment, not a capability boundary. Confirm
+   the current owner and coordinate edit claims before taking over assigned work.
+3. Split only independently deliverable outcomes. Contributors may exchange evidence
+   and claim disjoint scopes without becoming additional owners of the same task.
+4. Use stable roster IDs and support handles; do not rewrite casting history.
+5. Coordination, Scribe, Ralph, RAI review and verification are temporary assignments.
+   `@copilot` is a distinct external asynchronous mechanism requiring authorization.
+6. Select an independent non-author reviewer. After rejection, authors cannot revise,
+   advise or pair on that artifact; the rejecting reviewer cannot implement the
+   immediate revision. Assign a different peer and obtain independent rereview.
+7. Resolve ownership conflicts through the current coordinator; escalate consequential
+   unresolved decisions to the user, not automatically to a permanent domain owner.

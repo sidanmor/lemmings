@@ -45,6 +45,40 @@ lemmings
 - **Other clients:** Copilot is the default. Choose a client with `lemmings init --client <name>`: `copilot`, `claude` (Claude Code), `kiro`, `opencode`, `cursor`, `codex` (OpenAI Codex), or `antigravity` (Google Antigravity). Use a comma-separated list such as `copilot,cursor,codex`, or `all`. See the [per-client launch and MCP setup guide](docs/src/content/docs/scenarios/using-squad-across-clients.md) for sign-in and model access.
 - **Role-based teams:** Existing specialist teams keep their roster. Use `lemmings init --roles` only if you want to create a new team with fixed roles rather than the default swarm.
 
+### Shared-peer safety
+
+In shared mode, names and experience do not limit capability. Coordination, decision
+curation, monitoring and review are temporary assignments; permissions and human
+approval gates still apply. The SDK swarm runner forwards the caller's permission
+handler, fails the objective on denial, and uses fresh peers for revisions after
+rejection so authors and the rejecting reviewer cannot revise the artifact.
+
+Swarm shell permissions use the same turn-scoped, hash-bound approval queue as
+the backend harnesses. Reply with the displayed `approve <id>` or `deny <id>`;
+denial fails the objective, and cancellation closes pending approvals.
+SDK lifecycle spawns accept assignment-scoped `sessionConstraints` with
+`availableTools`, `excludedTools`, `onPermissionRequest` and `onUserInputRequest`.
+Pass a read-only tool allowlist for investigations; shared instructions never
+widen these constraints or replace the caller's approval handler.
+
+Opt an existing **local** team into shared instructions explicitly:
+
+```bash
+lemmings upgrade --shared-agents --dry-run
+lemmings upgrade --shared-agents
+```
+
+The migration preserves stable IDs, casting, histories, custom charters and
+skills, and materializes the canonical `.squad/shared-instructions.md`.
+Repeating it is idempotent; ordinary upgrades do not opt legacy teams in.
+Linked/external teams and non-local state backends must be resolved at their
+authoritative root first. SDK callers can use `migrateTeamToShared(root, { dryRun })`.
+
+Project skills merge one level from `.squad`, `.github`, `.copilot`, `.claude`,
+then `.agents` (each under `skills/`): first normalized case-insensitive name wins.
+Reparse/symbolic-link paths are skipped. Custom skills survive migration and
+Claude projection; role affinity is advisory, never a capability restriction.
+
 ## Next steps
 
 - [First session guide](docs/src/content/docs/get-started/first-session.md) — working with your team.

@@ -2,6 +2,30 @@
 
 Squad ships as a Claude Code plugin. The plugin carries the coordinator, the `squad_state` MCP server, Squad's skills, its slash commands and its governance hooks, so a repository only needs its own team: the member subagents, the `CLAUDE.md` block and two settings.
 
+## Shared mode and plugin compatibility
+
+Use a plugin/CLI build that includes the shared contract for marked teams; an older
+published upstream installation does not prove parity with this fork's generated
+sources. `.squad-templates/` is the managed source, not the installed plugin output.
+Do not modify external host/plugin skill catalogs to force project behavior.
+
+Every working/support peer in shared mode receives the full identical materialized
+`SUPER_AGENT_CHARTER` from `.squad/shared-instructions.md`, even in lightweight prompts.
+Names are addresses, not jobs. Coordination, Scribe, Ralph, RAI review and verification
+are temporary assignments. Shared skills merge `.squad` > `.github` > `.copilot` >
+`.claude` > `.agents` using normalized case-insensitive names, non-reparse one-level
+traversal. Explicit legacy `--roles` / unmarked teams retain configured charters.
+
+One task has one accountable owner and independent non-author verification. Rejected
+artifact authors cannot revise, advise or pair; the rejecting reviewer cannot implement
+the immediate revision. Reassign and rereview. Permissions and human gates remain real;
+`@copilot` is external asynchronous GitHub execution, not a local peer.
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations. Local filesystem operations are valid
+for local state; required governed-state tools must not be invented when missing.
+
+The installation walkthrough below describes the published plugin mechanism.
+
 ```bash
 npm install -g @bradygaster/squad-cli
 claude plugin marketplace add github/squad

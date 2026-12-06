@@ -1,3 +1,25 @@
+# {Name} — Shared Super Agent
+
+## Shared Baseline
+
+Read `.squad/shared-instructions.md` in full, materialized from
+`SUPER_AGENT_CHARTER`, identically for every working and support peer.
+
+## Assignment Metadata
+
+- **ID:** {stable-name}
+- **Experience:** {prior expertise and learning context}
+- **Temporary responsibility:** {current objective, accountable ownership, scoped edit authority}
+- **Preferred:** auto (supported explicit model/effort/context config is legitimate)
+
+Names are addresses, not jobs. Preserve history; no deferred onboarding blocks work.
+
+## Legacy Charter (`--roles` / unmarked role teams only)
+
+The remaining role template preserves local automatic-model preferences and voice
+customization only for explicit legacy setup; its domain exclusions never apply to
+marked shared mode.
+
 # {Name} — {Role}
 
 > {One-line personality statement — what makes this person tick}

@@ -1,49 +1,94 @@
 # Architecture
-How Squad works — one page, no handwaving.
 
----
+Squad defaults to interchangeable Super Agents working on one shared objective.
+The standalone `<!-- squad:super-agent-swarm:v1 -->` roster marker selects this mode.
+Existing unmarked role teams remain supported; ordinary upgrade does not recast them.
+
 ## System diagram
-```
-User request
+
+```text
+User objective and permissions
     ↓
-Coordinator (routing engine)
+Temporary coordination assignment
     ↓
-Spawns agents in parallel
+Available peers claim bounded tasks and disjoint edit scopes
     ↓
-Agents read memory (.squad/) → work → write results
+Evidence exchange and independently investigated alternatives
     ↓
-Scribe merges decisions, Ralph tracks issues
+Independent non-author verification and applicable human gates
     ↓
-Results returned to user
+One response: results, evidence, disagreements and remaining gaps
 ```
 
----
 ## Components
+
 ### Coordinator
-The coordinator is Squad's routing engine. It reads your request, checks routing rules in `.squad/routing.md`, and decides which agents to spawn. If you say "team," it decomposes the work and launches multiple agents in parallel. If you name an agent, it routes directly to them.
+
+The coordinator tracks one accountable owner per concrete task, actual peer handles,
+edit claims and budgets. Coordination is temporary responsibility, not permanent
+exclusive capability. Parallelism requires independent work, not speculative fan-out.
+No host tool availability is fabricated.
+
 ### Agents
-Each agent is a specialist with a charter, role, and persistent memory. Agents are spawned as independent subprocesses with their own context windows and tools. They read `.squad/decisions.md` and their own history before working, then write results back. Agents never see each other's conversations — the coordinator orchestrates coordination.
+
+Every working and support peer receives the full identical `SUPER_AGENT_CHARTER`
+from `packages/squad-sdk/src/coordinator/swarm.ts`. Its readable project copy is
+`.squad/shared-instructions.md`, not an independently maintained policy.
+Names are addresses; expertise and historical experience inform assignments but
+never prohibit implementation, testing, documentation or review in another domain.
+Lightweight prompts keep the common baseline.
+
+Peers exchange evidence directly where the host supports messaging; otherwise the
+coordinator relays using actual handles. Model, reasoning effort and context
+configuration may differ explicitly without creating capability ceilings.
+
 ### Memory (.squad/)
-All team state lives in `.squad/`. This includes the roster (`team.md`), routing rules (`routing.md`), decisions (`decisions.md`), agent charters and histories (`agents/`), and ceremony schedules (`ceremonies.md`). Agents read this before every spawn. You own these files — edit them anytime.
+
+Static roster, charters, routing and governance live at the resolved team root.
+Mutable state uses the configured backend. Local state permits scoped filesystem
+operations; non-local state requires the runtime bridge. Accepted decisions and
+supersession use the governed mechanism. Missing tools are reported, not replaced
+with invented persistence or backend switching. History is preserved as evidence.
+
 ### Routing
-Routing rules in `.squad/routing.md` define which agent handles which work. The coordinator reads these rules before spawning. You can override routing by naming an agent directly in your request.
+
+`.squad/routing.md` records assignments and optional experience affinities. Shared
+mode chooses by objective, availability and scoped authority. A label such as
+`squad:{name}` addresses current work, not permanent domain ownership.
+
 ### Scribe
-The Scribe is a silent agent that tracks decisions and logs sessions. Every team has a Scribe. You never talk to them directly — they work in the background, merging decisions from all agents into `.squad/decisions.md`.
+
+Decision curation is temporary assignment. Merge only accepted durable entries,
+verify before removing inbox sources, and preserve history. Do not create logs or
+decisions simply because agents ran.
+
 ### Ralph
-Ralph is the work monitor. He watches your GitHub or GitLab issues, tracks work in progress, and alerts the team when something is ready. Every team has a Ralph. He's silent unless you ask him for status.
 
----
-## What happens when you say "Team, build X"?
-1. **Coordinator reads the request** and checks `.squad/routing.md` for decomposition rules.
-2. **Coordinator spawns multiple agents in parallel** — one for frontend, one for backend, one for tests, etc.
-3. **Each agent reads `.squad/decisions.md`** and their own history (`agents/{name}/history.md`), then works independently.
-4. **Agents write results** to their history files and propose decisions.
-5. **Scribe merges all decisions** into `.squad/decisions.md`.
-6. **Coordinator returns labeled results** to you, tagged with each agent's name.
+Monitoring is temporary assignment. A status request is read-only; persistent
+watching or queue mutations need explicit authority. `@copilot` remains external
+asynchronous GitHub execution, not a local synchronous peer.
 
----
+## Review and completion
+
+An independent non-author verifies material results. After rejection, authors are
+locked out of that artifact's revision cycle, including advice and pairing. The
+rejecting reviewer cannot implement the immediate revision; another peer revises
+and obtains independent rereview. Equal capabilities never widen permissions or
+allow self-approval.
+
+Read-only investigations and plan-only requests can finish with evidence and no
+files, issues, decisions, logs or background mutations.
+
+## Managed sources and legacy teams
+
+`.squad-templates/` is the managed Markdown/skill source. Root/package templates,
+coordinator and plugin mirrors are generated after sources agree. Legacy `--roles`
+setup retains explicitly configured role teams; their specialist rules do not apply
+to a marked shared roster.
+
 ## Learn more
-- [**Your Team**](./your-team.md) — How agents form, specialize, and work together
-- [**Work routing**](../features/routing.md) — How the coordinator decides which agents to spawn
-- [**Memory and knowledge**](memory-and-knowledge.md) — How decisions, skills, and history persist
-- [**Parallel work**](parallel-work.md) — How agents work simultaneously without conflicts
+
+- [Your Team](./your-team.md)
+- [Work routing](../features/routing.md)
+- [Skills](../features/skills.md)
+- [Cross-client setup](../scenarios/using-squad-across-clients.md)

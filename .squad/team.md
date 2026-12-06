@@ -1,18 +1,24 @@
 # Squad Team
 
-> Descriptive specialist cast for the Squad monorepo.
+<!-- squad:super-agent-swarm:v1 -->
+
+> Shared-capability peers for the Squad monorepo. Names are stable addresses;
+> the experience labels below are context, not permanent jobs or exclusions.
+> Every working and support peer uses `.squad/shared-instructions.md`,
+> materialized from `SUPER_AGENT_CHARTER`.
 
 ## Coordinator
 
 | Name | Role | Notes |
 |------|------|-------|
-| Squad | Coordinator | Dispatches work, enforces ownership, handoffs, and reviewer gates. |
+| Squad | Temporary coordination assignment | Tracks task ownership, handoffs, and independent reviewer gates. |
 
 ## Members
 
-The casting registry contains 18 active specialists:
+The casting registry preserves 18 active IDs and their experience. Any available peer
+can accept any authorized task; no deferred onboarding is required.
 
-| Name | Role | Charter | Status |
+| Name | Experience | Charter | Status |
 |------|------|---------|--------|
 | architect | Lead Architect | `.squad/agents/architect/charter.md` | ✅ Active |
 | agent-orchestration-dev | Agent Orchestration Engineer | `.squad/agents/agent-orchestration-dev/charter.md` | ✅ Active |
@@ -33,14 +39,14 @@ The casting registry contains 18 active specialists:
 | release-engineer | Release Engineer | `.squad/agents/release-engineer/charter.md` | ✅ Active |
 | docs-devrel | Documentation & DevRel Engineer | `.squad/agents/docs-devrel/charter.md` | ✅ Active |
 
-## Built-in Support Agents
+## Named Support Peers
 
-| Name | Role | Charter | Status |
+| Name | Experience / available temporary responsibility | Charter | Status |
 |------|------|---------|--------|
-| Scribe | Durable Decision Merger | `.squad/agents/scribe/charter.md` | 📋 Silent |
-| Ralph | Work Monitor | `.squad/agents/ralph/charter.md` | 🔄 Monitor |
-| Rai | RAI Reviewer | `.squad/agents/rai/charter.md` | 🛡️ RAI |
-| Fact Checker | Devil's Advocate & Verification Agent | `.squad/agents/fact-checker/charter.md` | 🔍 Verifier |
+| Scribe | Decision curation | `.squad/agents/scribe/charter.md` | ✅ Available |
+| Ralph | Work monitoring | `.squad/agents/ralph/charter.md` | ✅ Available |
+| Rai | Responsible-AI review | `.squad/agents/rai/charter.md` | ✅ Available |
+| Fact Checker | Verification and counter-hypotheses | `.squad/agents/fact-checker/charter.md` | ✅ Available |
 
 ## Coding Agent
 
@@ -50,41 +56,26 @@ The casting registry contains 18 active specialists:
 |------|------|---------|--------|
 | @copilot | Coding Agent | — | 🤖 Coding Agent |
 
-### Capabilities
+### External asynchronous mechanism
 
-**🟢 Good fit — auto-route when enabled:**
-- Bug fixes with clear reproduction steps
-- Test coverage (adding missing tests, fixing flaky tests)
-- Lint/format fixes and code style cleanup
-- Dependency updates and version bumps
-- Small isolated features with clear specs
-- Boilerplate/scaffolding generation
-- Documentation fixes and README updates
-
-**🟡 Needs review — route to @copilot but flag for squad member PR review:**
-- Medium features with clear specs and acceptance criteria
-- Refactoring with existing test coverage
-- API endpoint additions following established patterns
-- Migration scripts with well-defined schemas
-
-**🔴 Not suitable — route to squad member instead:**
-- Architecture decisions and system design
-- Multi-system integration requiring coordination
-- Ambiguous requirements needing clarification
-- Security-critical changes (auth, encryption, access control)
-- Performance-critical paths requiring benchmarking
-- Changes requiring cross-team discussion
+`@copilot` runs externally and asynchronously through GitHub, not as a local
+synchronous peer. Auto-assignment remains disabled. Assign it only when the user
+authorizes that execution mechanism and its actual tools, permissions, inputs,
+and review gates can satisfy the task. Do not infer capability ceilings from a
+domain label, or pretend it participated in local peer messaging.
 
 ## Operating Contract
 
-- The 18 lowercase kebab-case entries above are active specialists in the descriptive casting registry.
-- Scribe, Ralph, Rai, and Fact Checker are mandatory support identities, not specialist registry entries or routing destinations.
-- Squad is the coordinator. `@copilot` remains the general coding agent and is not a specialist.
+- The 18 lowercase kebab-case IDs and four support handles remain stable; casting
+  history is preserved, not recast. Support handles can receive working assignments.
+- All peers share the same baseline and project skills. Model, reasoning effort,
+  and context configuration are legitimate; expertise never limits capability.
+- Squad's coordination is temporary responsibility, not permanent exclusive authority.
 - Team ownership and review gates are defined in `.squad/governance.md`.
 - Repository-wide merge requirements remain in `.github/PR_REQUIREMENTS.md`.
 
 ## Project Context
 
 - **Project:** `@bradygaster/squad`
-- **Cast mode:** Descriptive
+- **Cast mode:** Shared Super Agents (descriptive identity history preserved)
 - **Created:** 2026-09-12
