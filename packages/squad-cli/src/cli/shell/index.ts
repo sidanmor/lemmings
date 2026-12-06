@@ -13,6 +13,7 @@ import { App } from './components/App.js';
 import type { ShellApi } from './components/App.js';
 import { ErrorBoundary } from './components/ErrorBoundary.js';
 import { SessionRegistry } from './sessions.js';
+import { swarmTurnPermissions } from './swarm-permissions.js';
 import { ShellRenderer } from './render.js';
 import { StreamBridge } from './stream-bridge.js';
 import { ShellLifecycle, loadWelcomeData } from './lifecycle.js';
@@ -312,7 +313,7 @@ export async function runShell(): Promise<void> {
   const agentSessions = new Map<string, SquadSession>();
   let coordinatorSession: SquadSession | null = null;
   let activeInitSession: SquadSession | null = null;
-  let activeSwarm: { controller: AbortController; done: Promise<void> } | undefined;
+  let activeSwarm: { controller: AbortController; done: Promise<void>; permissions: ReturnType<typeof swarmTurnPermissions> } | undefined;
   let pendingCastConfirmation: { proposal: CastProposal; parsed: ParsedInput } | null = null;
 
   streamingPipeline.onContextUtilization((snapshot: ContextUtilizationSnapshot) => {
@@ -1191,6 +1192,11 @@ export async function runShell(): Promise<void> {
   function dispatchToSwarm(objective: string, source: 'input' | 'init' | 'stored' = 'input'): Promise<void> {
     const controller = new AbortController();
     const { signal } = controller;
+    const permissions = swarmTurnPermissions(signal, request => {
+      shellApi?.addMessage({ role: 'system', timestamp: new Date(),
+        content: `Permission requested: ${request.action}\nReply "approve ${request.approvalId}" or "deny ${request.approvalId}".` });
+      shellApi?.setProcessing(false);
+    });
     let initialized = false;
     shellApi?.setProcessing(true);
     async function run(): Promise<void> {
@@ -1219,7 +1225,7 @@ export async function runShell(): Promise<void> {
       messageCount++;
       const answer = await runSuperAgentSwarm(objective, {
         client,
-        sessionConfig: { streaming: true, workingDirectory: teamRoot, onPermissionRequest: approveAllPermissions },
+        sessionConfig: { streaming: true, workingDirectory: teamRoot, onPermissionRequest: permissions.handler },
         signal, timeoutMs: replTimeoutMs, context,
       });
       if (!signal.aborted) shellApi?.addMessage({ role: 'agent', agentName: 'Lemmings', content: answer, timestamp: new Date() });
@@ -1230,6 +1236,7 @@ export async function runShell(): Promise<void> {
         shellApi?.addMessage({ role: 'system', content: `⚠ Lemmings failed: ${err instanceof Error ? err.message : String(err)}`, timestamp: new Date() });
       }
     }).finally(() => {
+      permissions.dispose();
       if (signal.aborted) shellApi?.addMessage({ role: 'system', content: 'Operation cancelled.', timestamp: new Date() });
       activeSwarm = undefined;
       shellApi?.setActivityHint(undefined);
@@ -1238,14 +1245,16 @@ export async function runShell(): Promise<void> {
         shellApi?.addMessage({ role: 'system', content: 'Your swarm is ready. Send it an objective.', timestamp: new Date() });
       }
     });
-    activeSwarm = { controller, done };
+    activeSwarm = { controller, done, permissions };
     return done;
   }
 
   /** Handle dispatching parsed input to agents or coordinator. */
   async function handleDispatch(parsed: ParsedInput): Promise<void> {
     if (activeSwarm) {
+      if (activeSwarm.permissions.answer(parsed.raw)) return activeSwarm.done;
       shellApi?.addMessage({ role: 'system', content: 'Lemmings is still working. Wait or cancel before sending another objective.', timestamp: new Date() });
+      shellApi?.setProcessing(false);
       return;
     }
     // P2: Handle pending cast confirmation before any other dispatch
@@ -1477,6 +1486,7 @@ export async function runShell(): Promise<void> {
         },
         onDispatch: handleDispatch,
         onCancel: handleCancel,
+        hasActiveOperation: () => activeSwarm !== undefined,
         onRestoreSession,
       }),
     ),

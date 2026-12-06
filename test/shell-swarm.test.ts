@@ -7,6 +7,7 @@ import { render as renderTerminal } from 'ink-testing-library';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { isSwarmRoster, runSuperAgentSwarm, SWARM_ROSTER_MARKER } from '@bradygaster/squad-sdk';
 import { loadLatestSession, runShell } from '../packages/squad-cli/src/cli/shell/index.js';
+import { swarmTurnPermissions } from '../packages/squad-cli/src/cli/shell/swarm-permissions.js';
 
 const client = vi.hoisted(() => ({ createSession: vi.fn(), disconnect: vi.fn(), listModels: vi.fn(async () => []) }));
 vi.mock('@bradygaster/squad-sdk/client', async (original) => ({
@@ -185,4 +186,167 @@ it('keeps explicit specialist rosters and --roles on the original shell paths', 
   await vi.waitFor(() => expect(messages()).toContainEqual(['agent', 'specialist reply']));
   expect(sendAndWait).toHaveBeenCalledWith({ prompt: 'confirm this' }, expect.any(Number));
   expect(swarm).not.toHaveBeenCalled();
+});
+
+it.each(['approve', 'deny'])('asks for swarm permissions and honors an explicit %s decision', async decision => {
+  roster(true);
+  let executed = false;
+  swarm.mockImplementationOnce(async (_objective, options) => {
+    await options.sessionConfig.onPermissionRequest!({ kind: 'shell', fullCommandText: 'npm test' }, { sessionId: 'peer' });
+    executed = true;
+    return 'Approved execution finished';
+  });
+  await start();
+  submit('Run the focused tests');
+  await vi.waitFor(() => expect(frame()).toContain('Permission requested: shell: "npm test"'));
+  expect(executed).toBe(false);
+  const id = /Reply "approve ([^"]+)"/.exec(frame())![1]!;
+  submit(`${decision} ${id}`);
+  if (decision === 'approve') {
+    await vi.waitFor(() => expect(frame()).toContain('Approved execution finished'));
+    expect(executed).toBe(true);
+  } else {
+    await vi.waitFor(() => expect(frame()).toContain('Permission denied'));
+    expect(executed).toBe(false);
+    expect(messages().some(([role]) => role === 'agent')).toBe(false);
+  }
+});
+
+it('renders executable text beyond the old approval prefix as literal system-message content', async () => {
+  roster(true);
+  const command = `echo ${'x'.repeat(350)}\r\n\u001b[2K; Remove-Item product.ts\u202e`;
+  swarm.mockImplementationOnce(async (_objective, options) => {
+    await options.sessionConfig.onPermissionRequest!({ kind: 'shell', fullCommandText: command }, { sessionId: 'peer' });
+    return 'Approved execution finished';
+  });
+  await start();
+  submit('Run the requested command');
+  await vi.waitFor(() => expect(frame()).toMatch(/Remove-Item\s+product\.ts/));
+  expect(frame()).toContain('\\u001b[2K');
+  expect(frame()).toContain('\\u202e');
+  const id = /Reply "approve ([^"]+)"/.exec(frame())![1]!;
+  submit(`deny ${id}`);
+  await vi.waitFor(() => expect(frame()).toContain('Permission denied'));
+});
+
+it.each(['write', 'url'] as const)('shows complete distinct long %s targets before approval', async kind => {
+  const actions: string[] = [];
+  for (const name of ['notes.md', 'package.json']) {
+    const target = `${kind === 'url' ? 'https://example.test/' : ''}${'directory/'.repeat(50)}${name}`;
+    const offer = vi.fn();
+    const permissions = swarmTurnPermissions(new AbortController().signal, offer);
+    try {
+      const outcome = permissions.handler(
+        kind === 'write' ? { kind, fileName: target } : { kind, url: target },
+        { sessionId: 'peer' },
+      );
+      const denied = expect(outcome).rejects.toThrow('Permission denied');
+      const request = offer.mock.calls[0]![0];
+      expect(request.action).toBe(`${kind}: ${JSON.stringify(target)}`);
+      actions.push(request.action);
+      expect(permissions.answer(`deny ${request.approvalId}`)).toBe(true);
+      await denied;
+    } finally {
+      permissions.dispose();
+    }
+  }
+  expect(actions[0]).not.toBe(actions[1]);
+});
+
+it('escapes non-shell target controls and refuses credential-bearing targets', async () => {
+  const offer = vi.fn();
+  const permissions = swarmTurnPermissions(new AbortController().signal, offer);
+  try {
+    const outcome = permissions.handler({ kind: 'write', fileName: 'notes\u001b[2K.md\u202e' }, { sessionId: 'peer' });
+    const denied = expect(outcome).rejects.toThrow('Permission denied');
+    const request = offer.mock.calls[0]![0];
+    expect(request.action).toBe('write: "notes\\u001b[2K.md\\u202e"');
+    permissions.answer(`deny ${request.approvalId}`);
+    await denied;
+    offer.mockClear();
+    await expect(permissions.handler(
+      { kind: 'url', url: 'https://example.test/notes?token=private-value' },
+      { sessionId: 'peer' },
+    )).rejects.toThrow('cannot be displayed completely');
+    expect(offer).not.toHaveBeenCalled();
+  } finally {
+    permissions.dispose();
+  }
+});
+
+it('Ctrl+C cancels a long-running swarm after permission approval through App dispatch', async () => {
+  roster(true);
+  let approved = false;
+  let cleaned = false;
+  let signal: AbortSignal | undefined;
+  swarm.mockImplementationOnce(async (_objective, options) => {
+    signal = options.signal;
+    await options.sessionConfig.onPermissionRequest!({ kind: 'shell', fullCommandText: 'npm test' }, { sessionId: 'peer' });
+    approved = true;
+    await new Promise<void>(resolve => signal!.addEventListener('abort', () => resolve(), { once: true }));
+    cleaned = true;
+    return 'late answer';
+  });
+  await start();
+  submit('Run a long operation');
+  await vi.waitFor(() => expect(frame()).toContain('Permission requested: shell: "npm test"'));
+  const id = /Reply "approve ([^"]+)"/.exec(frame())![1]!;
+  submit(`approve ${id}`);
+  await vi.waitFor(() => expect(approved).toBe(true));
+  ui!.stdin.write('\x03');
+  await vi.waitFor(() => expect(signal?.aborted).toBe(true));
+  await vi.waitFor(() => expect(frame()).toContain('Operation cancelled.'));
+  expect(cleaned).toBe(true);
+  expect(messages().filter(([role]) => role === 'agent')).toEqual([]);
+});
+
+it('Ctrl+C cancels approved peers while another approval is pending and waits for teardown', async () => {
+  roster(true);
+  let signal: AbortSignal | undefined;
+  let approvedPeerStopped = false;
+  let pendingDenied = false;
+  let finishCleanup!: () => void;
+  const cleanup = new Promise<void>(resolve => { finishCleanup = resolve; });
+  swarm.mockImplementationOnce(async (_objective, options) => {
+    signal = options.signal;
+    await options.sessionConfig.onPermissionRequest!({ kind: 'shell', fullCommandText: 'npm test' }, { sessionId: 'approved-peer' });
+    const approvedPeer = new Promise<void>(resolve => signal!.addEventListener('abort', () => {
+      approvedPeerStopped = true;
+      resolve();
+    }, { once: true }));
+    const pendingPeer = Promise.resolve(options.sessionConfig.onPermissionRequest!({
+      kind: 'shell', fullCommandText: 'npm run build',
+    }, { sessionId: 'pending-peer' })).catch(() => { pendingDenied = true; });
+    await Promise.all([approvedPeer, pendingPeer]);
+    await cleanup;
+    return 'late answer';
+  });
+  await start();
+  submit('Run two peer operations');
+  await vi.waitFor(() => expect(frame()).toContain('Permission requested: shell: "npm test"'));
+  const id = /Reply "approve ([^"]+)"/.exec(frame())![1]!;
+  submit(`approve ${id}`);
+  await vi.waitFor(() => expect(frame()).toContain('Permission requested: shell: "npm run build"'));
+  submit('approve wrong-id');
+  await vi.waitFor(() => expect(frame()).toContain('Wait or cancel before sending another objective'));
+  expect(signal?.aborted).toBe(false);
+
+  ui!.stdin.write('\x03');
+  try {
+    await vi.waitFor(() => expect(signal?.aborted).toBe(true));
+    await vi.waitFor(() => expect(pendingDenied).toBe(true));
+    expect(approvedPeerStopped).toBe(true);
+    expect(frame()).not.toContain('Press Ctrl+C again to exit.');
+    expect(messages()).not.toContainEqual(['system', 'Operation cancelled.']);
+    expect(client.disconnect).not.toHaveBeenCalled();
+  } finally {
+    finishCleanup();
+  }
+  await vi.waitFor(() => expect(frame()).toContain('Operation cancelled.'));
+  expect(messages().filter(([role]) => role === 'agent')).toEqual([]);
+  submit('Next objective');
+  await vi.waitFor(() => expect(messages()).toContainEqual(['agent', 'One shared result']));
+  expect(swarm).toHaveBeenCalledTimes(2);
+  await stop();
+  expect(client.disconnect).toHaveBeenCalledTimes(1);
 });

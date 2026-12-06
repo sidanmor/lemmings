@@ -1,4 +1,5 @@
 import { VALID_CONTEXT_TIERS, VALID_REASONING_EFFORTS } from '../config/models.js';
+import { SUPER_AGENT_CHARTER } from '../coordinator/swarm.js';
 import {
   scanCharterMarkdown,
   type CharterMarkdownField,
@@ -164,6 +165,10 @@ export function validateCharterMarkdown(
   markdown: string,
   options: CharterValidationOptions = {},
 ): CharterValidationResult {
+  if (markdown.trim() === SUPER_AGENT_CHARTER.trim() && (!options.profile || options.profile === CHARTER_PROFILE)) {
+    return { profile: CHARTER_PROFILE, conforms: false, accepted: true,
+      conformance: 'noncanonical-compatible', capabilities: [CHARTER_CAPABILITIES.runtime], diagnostics: [] };
+  }
   return validateCharter(markdown, options, false);
 }
 

@@ -343,8 +343,8 @@ function fileDigest(root, path) {
 }
 
 function splitWorkflow(content, path) {
-  const lines = content.split('\n');
-  if (lines[0] !== '---') return { frontmatter: '', body: content };
+  const lines = content.split(/\r?\n/);
+  if (lines[0] !== '---') return { frontmatter: '', body: lines.join('\n') };
   const end = lines.indexOf('---', 1);
   if (end < 0) throw new Error(`Workflow source has unterminated frontmatter: ${path}`);
   return {
@@ -365,7 +365,7 @@ function deepMerge(base, overlay) {
   return overlay;
 }
 
-function renderPackageWorkflow(root, name) {
+export function renderPackageWorkflow(root, name) {
   const require = createRequire(import.meta.url);
   const { parse, stringify } = require('yaml');
   const sourcePath = `workflows/${name}.md`;
@@ -679,7 +679,7 @@ function updateEmbeddedDigests(root) {
   writeFileSync(
     dispatcherPath,
     readFileSync(dispatcherPath, 'utf8').replace(
-      /(# BEGIN GENERATED RESOURCE DIGEST\n\s*validator_expected_sha256=")[0-9a-f]{64}("\n\s*# END GENERATED RESOURCE DIGEST)/,
+      /(# BEGIN GENERATED RESOURCE DIGEST\r?\n\s*validator_expected_sha256=")[0-9a-f]{64}("\r?\n\s*# END GENERATED RESOURCE DIGEST)/,
       `$1${digests.cast}$2`,
     ),
   );

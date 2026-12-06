@@ -9,6 +9,13 @@ allowedTools: []
 
 ## Menu Presentation Rules
 
+Choose roster mode first. Marked shared teams use the identical common
+`.squad/shared-instructions.md` baseline materialized from `SUPER_AGENT_CHARTER`.
+Names are addresses; coordination, Scribe, Ralph, RAI review and verification are
+temporary assignments. Explicit legacy `--roles` / unmarked teams retain role setup.
+Read-only status/help and plan-only requests finish with evidence and no files,
+issues, decisions, logs or background mutations. Commands never widen permissions.
+
 When the user triggers this skill (via `/squad` slash command, "squad commands", "help", "what can squad do", etc.):
 
 1. **Category-level menu first.** Present category names as an `ask_user` choice list:
@@ -53,7 +60,7 @@ Proceed? (yes / no)
 ### Initialize Squad
 
 - **intent:** set up squad, initialize squad, create team, start squad in this project
-- **summary:** Scaffold Squad in the current directory (idempotent)
+- **summary:** Scaffold shared peers by default; preserve existing teams (legacy role setup requires explicit --roles)
 - **action:** shell
 - **command:** lemmings init
 - **args:** (none)
@@ -82,29 +89,29 @@ Proceed? (yes / no)
 - **action:** coordinator
 - **command:** Add Team Member flow (Init Mode / Team Mode)
 - **args:**
-  - `role`: What role should this agent fill? (e.g., Frontend Dev, Backend Dev, QA Engineer)
+  - `assignment`: What current objective or experience should this peer start with? Legacy --roles only: collect a role.
   - `name`: Preferred name or casting universe? | default: (auto-cast from active universe)
 - **confirm:** false
 
 ### Remove Team Member
 
 - **intent:** remove team member, fire agent, delete agent, remove developer
-- **summary:** Remove an agent and delete their charter and history files
+- **summary:** Retire the selected address with authorization; preserve historic evidence and other peers' files
 - **action:** coordinator
 - **command:** Remove Team Member flow
 - **args:**
   - `member`: Which team member to remove? (name or role)
 - **confirm:** true
 
-### Reassign Roles
+### Reassign Work (legacy role edits explicitly scoped)
 
 - **intent:** reassign role, change role, swap roles, update team member role
-- **summary:** Update a team member's role in team.md and their charter
+- **summary:** Change temporary assignment/focus in shared mode; permanent role edits apply only to explicit legacy teams
 - **action:** coordinator
-- **command:** Update team.md roster + charter.md
+- **command:** Coordinate current task ownership and edit claims; update metadata only when authorized
 - **args:**
   - `member`: Which team member?
-  - `newRole`: New role?
+  - `assignment`: New objective and scoped authority? Legacy --roles only: new role?
 - **confirm:** false
 
 ### Show Roster
@@ -133,7 +140,7 @@ Proceed? (yes / no)
 ### Triage Issues
 
 - **intent:** triage issues, review issues, assign issues, label issues
-- **summary:** Run the Lead triage flow on open GitHub issues
+- **summary:** Assign triage to one available peer (Lead affinity is legacy-only)
 - **action:** coordinator
 - **command:** GitHub Issues Mode → Lead triage
 - **args:** (none)
@@ -215,9 +222,9 @@ Proceed? (yes / no)
 ### List Installed Skills
 
 - **intent:** list skills, show skills, what skills are installed, skill catalog
-- **summary:** List all skills installed in .squad/skills/ and .github/skills/
+- **summary:** List merged project skills: .squad > .github > .copilot > .claude > .agents
 - **action:** coordinator
-- **command:** Direct Mode — list .squad/skills/ and .github/skills/ directories
+- **command:** Direct Mode — traverse all five roots one level, skip symlinks/reparse points, normalize and deduplicate names case-insensitively
 - **args:** (none)
 - **confirm:** false
 

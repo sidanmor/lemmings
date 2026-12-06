@@ -21,7 +21,14 @@ source: "manual"
 
 ## Context
 
-Economy mode shifts Layer 3 (Task-Aware Auto-Selection) to lower-cost alternatives. It does NOT override persistent config (`defaultModel`, `agentModelOverrides`) or per-agent charter preferences — those represent explicit user intent and always take priority.
+Economy mode changes task-aware automatic model selection only. It does not override
+the current explicit request, current-session directive, saved model configuration
+or charter preference. Use the highest-precedence project model-selection skill:
+`.squad` > `.github` > `.copilot` > `.claude` > `.agents`, normalized case-insensitive
+name deduplication, one-level traversal without symlinks or reparse points.
+The common `.squad/shared-instructions.md` baseline is materialized from
+`SUPER_AGENT_CHARTER`; every working/support peer keeps it. Models, effort and context
+configuration never become permanent domain ceilings.
 
 Use this skill when the user wants to reduce costs across an entire session or permanently, without manually specifying models for each agent.
 
@@ -46,7 +53,7 @@ Economy mode is the opt-in `economy` quality profile. The default is `quality-fi
 | Docs, planning, triage, research | `claude-sonnet-5.5` (research: `claude-opus-5.5`) | `gpt-5.6-luna` |
 | Visual/design work requiring image analysis | `claude-opus-5.5` | `claude-sonnet-5.5` |
 | Architecture, code review, verification, security audits | `claude-opus-5.5` | `claude-sonnet-5.5` |
-| Scribe / logger / git / release / mechanical file ops | `claude-haiku-5.5` | `gpt-5.6-luna` |
+| Mechanical file tasks, including accepted decision curation | `claude-haiku-5.5` | `gpt-5.6-luna` |
 
 **Prefer `gpt-5.6-luna`** for all economy-mode tasks where cost is the priority. Cost ceilings (`maxCategory`) still apply. If the live model list does not include a mapped model, selection moves forward through its tier's fallback chain.
 
@@ -72,8 +79,8 @@ Economy mode is the opt-in `economy` quality profile. The default is `quality-fi
 
 ### On Every Agent Spawn (Economy Mode Active)
 
-1. CHECK Layer 0a/0b first (agentModelOverrides, defaultModel) — if set, use that. Economy mode does NOT override Layer 0.
-2. CHECK Layer 1 (session directive for a specific model) — if set, use that. Economy mode does NOT override explicit session directives.
+1. CHECK the current explicit per-spawn request, then current-session directive.
+2. CHECK agentModelOverrides, then defaultModel. Economy mode never overrides these.
 3. CHECK Layer 2 (charter preference) — if set, use that. Economy mode does NOT override charter preferences.
 4. APPLY economy table at Layer 3 instead of normal table.
 5. INCLUDE `💰` in spawn acknowledgment: `🔧 {Name} ({model} · 💰 economy) — {task}`

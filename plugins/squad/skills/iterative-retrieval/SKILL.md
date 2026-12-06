@@ -12,7 +12,10 @@ license: MIT
 Squad agents frequently spawn sub-agents to complete scoped work. Without structure, these
 handoffs become vague, cycles multiply, and outputs land without being checked. The
 **Iterative Retrieval Pattern** caps cycles at 3, mandates WHY context in every spawn, and
-requires the coordinator to validate agent output before closing an issue.
+requires validation against the actual requested outcome. Delegation must be authorized;
+this skill does not authorize recursive spawning outside the shared scheduler.
+For marked shared mode, include the full `.squad/shared-instructions.md` baseline
+materialized from `SUPER_AGENT_CHARTER` in every prompt, including lightweight work.
 
 ---
 
@@ -21,6 +24,9 @@ requires the coordinator to validate agent output before closing an issue.
 Every agent spawn must include the following four sections. Copy and fill in the template:
 
 ```
+## Shared baseline (marked shared mode)
+{full contents of .squad/shared-instructions.md, materialized from SUPER_AGENT_CHARTER}
+
 ## Task
 {What you need done — concrete and bounded}
 
@@ -32,14 +38,14 @@ Every agent spawn must include the following four sections. Copy and fill in the
 Example:
 - [ ] File X exists and contains Y
 - [ ] No regressions in existing tests
-- [ ] PR is open targeting main with description matching the issue
+- [ ] PR exists only if requested, with the authorized base and repository template
 
 ## Escalation path
 {What the agent should do if uncertain or stuck. "Stop and ask me" is valid.}
 Example:
-- If requirements are ambiguous → stop, comment on the issue, set label status:needs-decision
-- If blocked by a dependency → label status:blocked, explain in a comment
-- If 3 cycles exhausted without resolution → write a summary to inbox and surface to coordinator
+- If requirements are ambiguous → report the concrete decision to the coordinator
+- If blocked by a dependency → explain the dependency without unauthorized mutations
+- If 3 cycles exhausted → return evidence and remaining delta to the coordinator
 ```
 
 ---
@@ -58,8 +64,12 @@ Example:
    before accepting it or spawning the next cycle.
 2. **Objective context forward**: each subsequent spawn includes a summary of what was tried
    and what is still missing — not just a repeat of the original task.
-3. **Cycle 3 exhausted** → escalate: write a summary to `.squad/decisions/inbox/`, label the
-   issue `status:needs-decision`, and notify the user.
+3. **Cycle 3 exhausted** → return evidence, failed approaches and the remaining delta.
+   Tracker updates or governed decision writes require separate authorization.
+4. **Artifact rejection** → original authors are locked out of that artifact's revision
+   cycle, including advice and pairing. The rejecting reviewer cannot implement the
+   immediate revision. Use another peer and obtain independent non-author rereview.
+   The three-cycle budget never waives lockout or permits same-author revision.
 
 ---
 
@@ -68,7 +78,7 @@ Example:
 Before accepting agent output and closing an issue, the coordinator must check:
 
 - [ ] All success criteria from the spawn prompt are met
-- [ ] PR exists and description matches the issue (if code work)
+- [ ] Requested output exists; PR/template/base checks apply only when a PR was requested
 - [ ] No obvious regressions (grep for TODO/FIXME introduced, build passes)
 - [ ] Agent did not silently skip parts of the task
 - [ ] If the agent reported uncertainty — was it resolved or escalated?
@@ -109,18 +119,17 @@ gh issue list --search "<keywords from your issue title>" --state open
 
 ---
 
-## Mandatory Output Requirement (Research-Then-Execute)
+## Requested Outcome Is the Completion Contract
 
-Every research or analysis task completed under this protocol **MUST** end with at least one
-concrete action before the cycle is closed. Acceptable follow-up actions:
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations. Do not manufacture persistence,
+follow-up assignments or due dates to declare completion. For implementation, verify
+the authorized persistent deliverable and applicable gates; independent non-author
+review is required for material results.
 
-- GitHub issue created documenting the findings and next steps
-- PR opened implementing a recommendation
-- Decision recorded in `.squad/decisions/inbox/`
-- Documented recommendation with a named assignee and due date
-
-**Pure analysis reports without actionable follow-up will be rejected during triage.**
-If no action is warranted, the agent must explicitly state why and get coordinator sign-off.
+Use the configured governed mechanism for required state. Local filesystem operations
+are valid for local state; missing required governed tools are a reported limitation,
+not authority to switch backends or rewrite history.
 
 ---
 
@@ -132,7 +141,7 @@ If no action is warranted, the agent must explicitly state why and get coordinat
 - **Vague success criteria** — "looks good" is not a criterion. Use checkboxes.
 - **Forwarding WHAT without delta** — cycle 2+ prompts must include what cycle 1 got wrong.
 - **Creating issues without dedup check** — always search before creating.
-- **Research without action** — delivering analysis with no issue, PR, decision, or assignee is incomplete work.
+- **Manufactured side effects** — a read-only report is not incomplete merely because it creates no files or issues.
 
 ---
 

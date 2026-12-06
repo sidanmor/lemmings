@@ -1,35 +1,37 @@
-# Work Routing
+# Work Assignment
 
-How to decide who handles what.
+## Shared mode
+
+The standalone marker `<!-- squad:super-agent-swarm:v1 -->` in `team.md` selects
+shared mode. All working and support peers read the full identical
+`.squad/shared-instructions.md` materialized from `SUPER_AGENT_CHARTER`.
+
+1. Each concrete task has exactly one accountable owner chosen by objective,
+   availability, evidence and scoped authority, not permanent specialty.
+2. Names are addresses; prior experience is useful assignment context, not a job.
+3. Coordinate disjoint edit claims. Split only independent deliverables, not a single
+   artifact into multiple competing owners. No speculative or anticipatory fan-out.
+4. Coordination, Scribe, Ralph, RAI review and verification are temporary assignments.
+5. Use independent non-author review. Rejected authors cannot revise, advise or pair
+   on that artifact; the rejecting reviewer cannot implement the immediate revision.
+   Assign another peer and obtain independent rereview.
+6. Read-only investigations and plan-only requests finish with evidence and no files,
+   issues, decisions, logs or background mutations. Never require automatic curation.
+7. `@copilot` is external asynchronous GitHub execution, not a local synchronous peer.
+8. Preserve all user/project permission and review gates; labels identify assignments.
 
 ## Routing Table
 
 | Work Type | Route To | Examples |
 |-----------|----------|----------|
 
-Preset installation adds concrete routes for the configured team. Add or edit rows
-here only when their agent names also exist in the casting registry.
+In shared mode these rows are nonexclusive experience metadata. Use stable roster
+IDs/support handles and do not recast history to change assignments.
 
-## Issue Routing
+## Legacy role routing (`--roles` / unmarked role teams only)
 
-| Label | Action | Who |
-|-------|--------|-----|
-| `squad` | Triage: analyze issue, assign `squad:{member}` label | Lead |
-| `squad:{name}` | Pick up issue and complete the work | Named member |
-
-### How Issue Assignment Works
-
-1. When a GitHub issue gets the `squad` label, the **Lead** triages it — analyzing content, assigning the right `squad:{member}` label, and commenting with triage notes.
-2. When a `squad:{member}` label is applied, that member picks up the issue in their next session.
-3. Members can reassign by removing their label and adding another member's label.
-4. The `squad` label is the "inbox" — untriaged issues waiting for Lead review.
-
-## Rules
-
-1. **Eager by default** — spawn all agents who could usefully start work, including anticipatory downstream work.
-2. **Scribe always runs** after substantial work, always as `mode: "background"`. Never blocks.
-3. **Quick facts → coordinator answers directly.** Don't spawn an agent for "what port does the server run on?"
-4. **When two agents could handle it**, pick the one whose domain is the primary concern.
-5. **"Team, ..." → fan-out.** Spawn all relevant agents in parallel as `mode: "background"`.
-6. **Anticipate downstream work.** If a feature is being built, spawn the tester to write test cases from requirements simultaneously.
-7. **Issue-labeled work** — when a `squad:{member}` label is applied to an issue, route to that member. The Lead handles all `squad` (base label) triage.
+Preserve an existing explicit role team's configured routing on upgrade.
+Preset installation may add domain-affinity rows for registered active identities.
+The Lead may triage `squad` issues; `squad:{name}` addresses the configured member.
+Select one accountable owner, request bounded input and follow project review gates.
+Legacy role boundaries never apply to marked shared mode.

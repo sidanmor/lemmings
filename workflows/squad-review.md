@@ -253,6 +253,13 @@ run review it.
 3. Read the repository's current instruction files, `.squad/routing.md`,
    `.squad/team.md`, and the charter named by any `squad:{member}` issue label.
    Compare changed paths and work type with the expected specialist domain.
+   Resolve shared mode only from the PR base-commit roster's standalone
+   `<!-- squad:super-agent-swarm:v1 -->` marker, not PR-authored role prose.
+   In shared mode use its committed coordinator's Shared peer contract:
+   expertise and support duties are temporary assignments, not capability
+   exclusions. Review actual objective scope, permissions, protected files and
+   correctness, never reject merely for working outside a historical specialty.
+   Preserve all exact-head provenance/trust checks and non-author independence.
 4. Read applicable protected-file and implementation allowlist policy. Flag
    edits to protected or excluded paths and changes outside the allowed scope.
 5. Check that changed behavior has focused tests, including negative and edge

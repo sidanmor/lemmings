@@ -1174,6 +1174,13 @@ The remaining instructions apply only to `workflow_dispatch`.
    runs additionally apply the all-state, fail-closed duplicate guard above.
 5. Read `.squad/team.md` and `.squad/routing.md`. Route work to the member named
    by the `squad:{member}` label, or let the Lead choose specialists.
+   Resolve mode from the committed HEAD roster only. With its standalone
+   `<!-- squad:super-agent-swarm:v1 -->` marker, use the committed coordinator's
+   Shared peer contract in every dispatch, including lightweight work. Choose
+   capable active registry peers by objective and availability; historical roles
+   and support duties are temporary assignments, not capability exclusions.
+   This does not relax label/provenance validation, permissions, protected files
+   or independent author/reviewer separation. Unmarked teams retain legacy routing.
 6. Read the committed `.squad/casting/registry.json`. Select the accountable
    author's canonical active agent ID and a distinct active reviewer ID suited
    to this change. Commit `.squad-review.json` at the repository root with
@@ -1190,6 +1197,11 @@ The remaining instructions apply only to `workflow_dispatch`.
    every acceptance criterion.
 2. Use the routed Squad specialists for design, implementation, tests, and
    review. Keep delegation bounded to this issue.
+   In marked shared mode use general-purpose peers with the same baseline.
+   Cap six live peers and two revision rounds. After rejection exclude authors
+   from that artifact's revision, including advice/pairing, and exclude the
+   rejecting reviewer from immediate implementation. Plans and read-only work
+   must not manufacture writes to claim completion.
 3. Do not change `.github/workflows/`, `.github/agents/`, `.github/aw/`, or
    `.squad/`.
 4. Run the smallest existing build, test, and lint commands covering the change.

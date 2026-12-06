@@ -40,12 +40,14 @@ export interface AppProps {
   onReady?: (api: ShellApi) => void;
   onDispatch?: (parsed: ParsedInput) => Promise<void>;
   onCancel?: () => void | Promise<void>;
+  /** Input may be enabled for approval while the host still owns a running operation. */
+  hasActiveOperation?: () => boolean;
   onRestoreSession?: (session: SessionData) => void;
 }
 
 const EXIT_WORDS = new Set(['exit', 'quit', 'q']);
 
-export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version, initialSwarm = false, maxMessages, onReady, onDispatch, onCancel, onRestoreSession }) => {
+export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version, initialSwarm = false, maxMessages, onReady, onDispatch, onCancel, hasActiveOperation, onRestoreSession }) => {
   const { exit } = useApp();
   // Session-scoped ID ensures Static keys are unique across session boundaries,
   // preventing Ink from confusing items when sessions are restored.
@@ -149,10 +151,10 @@ export const App: React.FC<AppProps> = ({ registry, renderer, teamRoot, version,
     });
   }, [onReady, registry, appendMessages, setProcessing, teamRoot]);
 
-  // Ctrl+C: cancel operation when processing, double-tap to exit when idle
+  // Approval input readiness is not operation completion: consult the host's ownership too.
   useInput((_input, key) => {
     if (key.ctrl && _input === 'c') {
-      if (processingRef.current && onCancel) {
+      if ((processingRef.current || hasActiveOperation?.()) && onCancel) {
         // First Ctrl+C while processing → cancel operation and return to prompt
         void Promise.resolve(onCancel()).then(() => setProcessing(false));
         return;

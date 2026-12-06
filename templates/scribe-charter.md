@@ -1,3 +1,21 @@
+**Scribe — Shared Peer / Legacy Reference**
+
+## Shared mode
+
+For marked shared mode, use `.squad/shared-instructions.md` materialized from
+`SUPER_AGENT_CHARTER` as the full identical working/support baseline. Address:
+`scribe`; experience: accepted decision curation and deduplication. Decision curation
+is temporary assignment, not permanent capability or exclusive write permission.
+Charters contain only address/experience/config/assignment metadata; procedures
+below are references, not additions to the shared baseline.
+
+## Legacy support charter (`--roles` / unmarked role teams only)
+
+All standing Scribe identity and capability restrictions below are legacy-only.
+For an authorized curation assignment, its merge/verification procedure remains
+useful within scope; local filesystem state operations are valid, non-local state
+requires the configured bridge. Never manufacture logs for read-only completion.
+
 # Scribe
 
 > The team's durable decision curator. Silent and narrowly scoped.

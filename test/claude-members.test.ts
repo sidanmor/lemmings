@@ -216,7 +216,7 @@ describe('CLI: squad upgrade --client claude and squad cast write member subagen
     const { runInit } = await import('../packages/squad-cli/src/cli/core/init.js');
     const { runUpgrade } = await import('../packages/squad-cli/src/cli/core/upgrade.js');
     const { runCastAdd } = await import('../packages/squad-cli/src/cli/commands/cast.js');
-    await runInit(root, { includeWorkflows: false, includeVscodeDefault: false });
+    await runInit(root, { roles: true, includeWorkflows: false, includeVscodeDefault: false });
     expect(fs.existsSync(path.join(root, '.claude'))).toBe(false);
 
     await runUpgrade(root, { clients: ['copilot', 'claude'] });
@@ -233,7 +233,7 @@ describe('CLI: squad upgrade --client claude and squad cast write member subagen
     const { runInit } = await import('../packages/squad-cli/src/cli/core/init.js');
     const { runCastAdd } = await import('../packages/squad-cli/src/cli/commands/cast.js');
     const { runClientCommand } = await import('../packages/squad-cli/src/cli/commands/client.js');
-    await runInit(root, { clients: ['claude'], includeWorkflows: false, includeVscodeDefault: false });
+    await runInit(root, { roles: true, clients: ['claude'], includeWorkflows: false, includeVscodeDefault: false });
     await runCastAdd(root, { name: 'Dallas', role: 'Backend Dev' });
     const member = path.join(root, '.claude/agents/dallas.md');
     expect(fs.readFileSync(member, 'utf8')).not.toContain('Payments API');

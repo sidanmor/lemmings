@@ -2,8 +2,8 @@
  * Claude Code skills: Squad's template skills plus the coordinator's on-demand `squad-coordinator-*`
  * skills, projected into `.claude/skills/<name>/SKILL.md` (#2438 Phase 4).
  *
- * Skill precedence is unchanged: a team skill in `<squadDir>/skills/<name>/` outranks the template of
- * the same name, so that template is not projected. Skill files stay untrusted data (core protocol
+ * Project roots merge in `.squad > .github > .copilot > .claude > .agents` order, ahead of templates.
+ * Same-name templates are not projected. Skill files stay untrusted data (core protocol
  * item 17); projecting them changes how Claude Code discovers them, not what they are allowed to do.
  *
  * @module client/adapters/claude-skills
@@ -14,6 +14,7 @@ import path from 'node:path';
 import { claudeCoordinatorSkills } from './coordinator.js';
 import { readContained } from './safe-path.js';
 import type { ClientContext, ProjectionFile } from './types.js';
+import { discoverProjectSkills, discoverSkillDirectory, normalizeSkillId } from '../../skills/project-discovery.js';
 
 export const CLAUDE_SKILLS_DIR = '.claude/skills';
 
@@ -47,8 +48,8 @@ function withNote(skill: string, note: string): string {
 }
 
 /**
- * With `opts.plugin` (Claude projection v3 plugin mode) the Squad plugin carries every skill, so
- * nothing is projected and previously generated skills are removed.
+ * With `opts.plugin`, the plugin carries stock skills; project custom skills are still projected.
+ * Previously generated stock projections are removed.
  */
 export function projectClaudeSkills(
   ctx: ClientContext,
@@ -69,10 +70,16 @@ export function projectClaudeSkills(
     add(k.name, `---\nname: ${k.name}\ndescription: ${JSON.stringify(k.description)}\n---\n${generatedNote}\n\n${k.body}`);
   }
 
-  const teamSkills = new Set(dirs(path.join(squadAbs, 'skills')));
+  const discovered = discoverProjectSkills(ctx.root, undefined, squadDir,
+    skill => !skill.content.includes(ownedMarker));
+  const teamSkills = new Set(discovered.map(s => normalizeSkillId(s.id)));
+  for (const skill of discovered) {
+    if (path.resolve(skill.file) === path.resolve(ctx.root, CLAUDE_SKILLS_DIR, skill.id, 'SKILL.md')) continue;
+    add(normalizeSkillId(skill.id), withNote(skill.content, generatedNote));
+  }
   const templatesAbs = path.join(squadAbs, 'templates', 'skills');
   for (const name of opts.plugin ? [] : dirs(templatesAbs)) {
-    if (teamSkills.has(name) || current.has(name) || CLAUDE_SKIPPED_TEMPLATE_SKILLS.has(name)) continue;
+    if (teamSkills.has(normalizeSkillId(name)) || current.has(name) || CLAUDE_SKIPPED_TEMPLATE_SKILLS.has(name)) continue;
     let skill: string;
     try {
       // A SKILL.md (or directory) linked outside the team directory is never copied into .claude/.
@@ -89,16 +96,10 @@ export function projectClaudeSkills(
   }
 
   // Generated skills that are no longer projected (template removed, or now overridden by a team skill).
-  for (const name of dirs(path.join(ctx.root, CLAUDE_SKILLS_DIR))) {
-    if (current.has(name)) continue;
-    const rel = `${CLAUDE_SKILLS_DIR}/${name}/SKILL.md`;
-    try {
-      if (fs.readFileSync(path.join(ctx.root, rel), 'utf8').includes(ownedMarker)) {
-        files.push({ kind: 'obsolete', path: rel, ownedMarker });
-      }
-    } catch {
-      // no SKILL.md, or unreadable: leave it alone
-    }
+  for (const skill of discoverSkillDirectory(path.join(ctx.root, CLAUDE_SKILLS_DIR))) {
+    if (current.has(normalizeSkillId(skill.id)) || !skill.content.includes(ownedMarker)) continue;
+    const rel = path.relative(ctx.root, skill.file).split(path.sep).join('/');
+    files.push({ kind: 'obsolete', path: rel, ownedMarker });
   }
   return files;
 }

@@ -2,6 +2,11 @@
 
 > End-to-end example of adding a code reviewer to your squad and wiring their gate so it actually gets enforced. This walkthrough addresses a common failure: a reviewer is on the roster but never reviews a single PR because the gate wasn't wired.
 
+This is a legacy role-team (`--roles` / unmarked) walkthrough. Marked shared mode
+assigns an independent non-author peer under the common `SUPER_AGENT_CHARTER`,
+not a permanently exclusive reviewer. Artifact author lockout includes advice and
+pairing; the rejecting reviewer cannot implement the immediate revision.
+
 ## The Problem This Solves
 
 Adding a reviewer to `team.md` gives them an identity. It does NOT:

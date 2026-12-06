@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { FSStorageProvider, isSwarmRoster, stripTeamCapabilitiesBlock, syncTeamCapabilities } from '@bradygaster/squad-sdk';
+import { FSStorageProvider, isSwarmRoster, migrateTeamToShared, SUPER_AGENT_CHARTER, stripTeamCapabilitiesBlock, syncTeamCapabilities } from '@bradygaster/squad-sdk';
 import { clearResolveSquadCache, isRetiredProfileTeamRoot } from '@bradygaster/squad-sdk/resolution';
 import { squadRepoLauncherScript } from '@bradygaster/squad-sdk/client';
 import { detectPlatformFromUrl } from '@bradygaster/squad-sdk/platform';
@@ -175,6 +175,8 @@ export interface UpgradeOptions {
   insider?: boolean;
   /** Preview what upgrade would change without writing. */
   dryRun?: boolean;
+  /** Explicitly opt an existing local team into shared peer instruction semantics. */
+  sharedAgents?: boolean;
   /** Add these client hosts to the configured set; configured clients are always refreshed. */
   clients?: ClientId[];
   /** `--claude-plugin` (true) / `--no-claude-plugin` (false): Claude projection plugin mode. */
@@ -602,6 +604,13 @@ export function collectSquadOwnedCandidates(
   projectType: string,
 ): SquadOwnedCandidate[] {
   const candidates: SquadOwnedCandidate[] = [];
+  if (hasSwarmRoster(squadDir)) {
+    candidates.push({
+      src: path.join(templatesDir, 'squad.agent.md.template'),
+      absPath: path.join(squadDir, 'shared-instructions.md'),
+      content: SUPER_AGENT_CHARTER,
+    });
+  }
 
   for (const entry of TEMPLATE_MANIFEST) {
     if (!entry.overwriteOnUpgrade || entry.source === 'squad.agent.md.template') continue;
@@ -1603,6 +1612,10 @@ function reportCastingMigrationFailure(message: string | undefined): void {
 export async function runUpgrade(dest: string, options: UpgradeOptions = {}): Promise<UpdateInfo> {
   const cliVersion = getPackageVersion();
   const filesUpdated: string[] = [];
+  if (options.sharedAgents) {
+    const migration = migrateTeamToShared(dest, { dryRun: options.dryRun });
+    filesUpdated.push(...migration.files);
+  }
 
   // Detect squad directory
   const squadDirInfo = detectSquadDir(dest);
