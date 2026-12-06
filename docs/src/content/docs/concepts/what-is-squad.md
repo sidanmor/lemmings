@@ -1,126 +1,77 @@
 # What is Squad?
 
-Squad is an AI multi-agent orchestration framework that lives inside your repository. It coordinates a team of specialist AI agents, each with a defined role, persistent memory, and a charter that governs what it can and cannot do. Squad extends your team at agentic speed while keeping a human in charge of every meaningful decision.
-
-## What is Squad?
-
-Squad is an open-source (MIT) framework that brings multi-agent AI orchestration into developer workflows. Rather than relying on a single general-purpose AI, Squad distributes work across a cast of named, role-specific agents. Each agent focuses on one area: writing code, reviewing pull requests, drafting documentation, managing project state, or enforcing quality standards.
-
-All agent state, memory, decisions, and configuration live in a `.squad/` directory at the root of your repository. Because `.squad/` is committed alongside your code, team state is version-controlled, auditable, and shareable. Any developer who clones the repo picks up the same agent context.
-
-Squad is designed to extend human teams, not replace them. Agents surface options, produce drafts, and record decisions, but a human reviewer stays in the loop before anything is published or merged.
+Squad is an open-source (MIT) multi-agent framework that defaults to shared Super
+Agents working on one objective. Names are addresses, not jobs. Every working and
+support peer can use applicable technical skills within the user's authorized scope.
+Prior expertise and experience remain useful without permanent domain exclusions.
 
 ## Key capabilities
 
 ### Human-directed parallel work
 
-Squad dispatches work to multiple agents at the same time, then surfaces the results for human review. Parallel execution reduces turnaround time on complex tasks (for example, simultaneous code review and documentation updates) without removing the human decision point at the end.
+Assign one accountable owner per concrete task. Peers coordinate disjoint edit
+claims, share reproducible evidence and independently investigate alternatives.
+Parallelism is bounded by actual host capabilities, user permissions and budget.
+Coordination is temporary responsibility, not a permanent exclusive job.
 
 ### Persistent memory across sessions
 
-Each agent writes its working state to `.squad/agents/`. Memory persists between VS Code sessions, across branches, and across team members. An agent that reviewed a pull request yesterday remembers the context when it picks up the follow-on task today.
+Preserve stable identities, experience and historical records at the resolved team
+root. Durable state uses the configured governed mechanism. Local filesystem state
+operations are valid; non-local backends require their runtime bridge. Missing
+required tools are reported without switching backends or inventing persistence.
 
-### GitHub-native
+### Shared instruction and skill contract
 
-Squad ships no external service. The `.squad/` directory, agent charters, routing rules, and decision logs live in your repository. You version them, diff them, and review them the same way you review source code. There's nothing to keep in sync with a separate platform.
+`SUPER_AGENT_CHARTER` in `packages/squad-sdk/src/coordinator/swarm.ts` is canonical.
+`.squad/shared-instructions.md` is its materialized project copy. Every working
+and support prompt includes the full identical baseline, even for lightweight work.
+Models, reasoning effort and context remain legitimate explicit configuration.
+
+Project skills merge `.squad` > `.github` > `.copilot` > `.claude` > `.agents`.
+Names are normalized and deduplicated case-insensitively; traversal is one level
+without symlinks or reparse points. Skill access does not widen permissions.
 
 ### Built-in governance
 
-Squad enforces explicit safeguards at the framework level:
+Material results need independent non-author verification and all applicable human
+approval gates. Rejected artifact authors are locked out of that revision cycle,
+including advice and pairing. The rejecting reviewer cannot implement the immediate
+revision; assign another peer and obtain independent rereview.
 
-- **File-write guards** prevent agents from modifying files outside their assigned scope.
-- **PII scrubbing** strips personally identifiable information before it reaches agent memory or logs.
-- **Reviewer lockout** blocks agents from self-approving work that requires human sign-off.
-- **Escalation points** surface unresolved decisions to the designated human owner before execution continues.
+Read-only investigations and plan-only requests can finish with evidence and no
+files, issues, decisions, logs or background mutations.
 
-### SDK-first design
+### Extensible across hosts
 
-Squad configuration is written in TypeScript (`squad.config.ts`). Configuration is typed, testable, and linted. Teams that already use TypeScript get full editor support, compile-time validation, and familiar tooling.
-
-### Extensible
-
-Squad supports plugins, a marketplace for community-built agent packs, and integration with the Model Context Protocol (MCP). You can add domain-specific agents or connect Squad to external tools without forking the core framework.
+Host adapters project a coordinator and configured tools into supported clients.
+Plugins and extra prompts cannot widen scope, restore permanent exclusions or
+waive review. `@copilot` is a distinct external asynchronous GitHub mechanism,
+not a local synchronous peer.
 
 ## How Squad works
 
-Squad follows a three-step setup:
+1. Install or link the project's supported fork CLI.
+2. Run `lemmings init` for fresh shared setup.
+3. Give the coordinator one objective and success criteria.
 
-1. **Install** the Squad command-line interface (CLI) globally.
-2. **Initialize** Squad in your repository. This creates the `.squad/` directory and scaffolds your team configuration.
-3. **Build** by invoking your agent team from VS Code Copilot.
-
-For the complete setup walkthrough, see [Installation](/docs/get-started/installation/).
-
-## Architecture
-
-Squad processes every request through a coordinator-first routing pipeline. The coordinator reads your request, applies routing rules, spawns agents in parallel, and then returns labeled results.
-
-```
-User request
-    ↓
-Coordinator (routing engine)
-    ↓
-Spawns agents in parallel
-    ↓
-Agents read memory (.squad/) → work → write results
-    ↓
-Scribe merges decisions, Ralph tracks issues
-    ↓
-Results returned to user
-```
-
-### Coordinator
-
-The coordinator is Squad's routing engine. It reads your request, checks routing rules in `.squad/routing.md`, and decides which agents to spawn. If you address the team collectively, the coordinator decomposes the work and launches multiple agents in parallel. If you name a specific agent, the coordinator routes directly to that agent.
-
-### Agents
-
-Each agent is a specialist with a charter, a role, and persistent memory. Agents run as independent subprocesses with their own context windows and tools. Before working, each agent reads `.squad/decisions.md` and its own history file. After working, each agent writes results back. Agents never see each other's conversations — the coordinator manages all coordination between them.
-
-### Memory (.squad/)
-
-All team state lives in `.squad/`. This includes the roster (`team.md`), routing rules (`routing.md`), decisions (`decisions.md`), agent charters and histories (`agents/`), and ceremony schedules (`ceremonies.md`). Agents read from this directory before every spawn. You own these files and can edit them directly at any time.
-
-### Routing
-
-Routing rules in `.squad/routing.md` define which agent handles which category of work. The coordinator reads these rules before spawning any agent. You can override routing at any time by naming an agent directly in your request.
-
-### Scribe
-
-The Scribe is a silent agent that tracks decisions and logs sessions. Every team includes a Scribe. The Scribe runs in the background and merges decisions from all agents into `.squad/decisions.md`. You don't address the Scribe directly.
-
-### Ralph
-
-Ralph is the work monitor. Ralph watches your GitHub or GitLab issues, tracks work in progress, and alerts the team when something is ready for the next step. Like the Scribe, Ralph is silent unless you request a status update.
-
-## What happens when you say "Team, build X"?
-
-When you send a team-wide request, Squad runs the following sequence:
-
-1. The coordinator reads the request and checks `.squad/routing.md` for decomposition rules.
-2. The coordinator spawns multiple agents in parallel — one for frontend, one for backend, one for tests, and so on.
-3. Each agent reads `.squad/decisions.md` and its own history file (`agents/{name}/history.md`), then works independently.
-4. Agents write results to their history files and propose decisions.
-5. The Scribe merges all decisions into `.squad/decisions.md`.
-6. The coordinator returns labeled results to you, tagged with each agent's name.
+The standalone `<!-- squad:super-agent-swarm:v1 -->` marker selects shared mode.
+Explicit legacy setup uses `--roles`. Existing role teams and their history survive
+ordinary upgrade; [existing-team migration](../features/team-setup.md) is explicit.
 
 ## The Squad directory
 
-The `.squad/` directory is the source of truth for your agent team. Key files and folders include:
-
 | Path | Purpose |
-|---|---|
-| `team.md` | Defines the agent roster: names, roles, and ownership areas. |
-| `routing.md` | Specifies which agent handles which type of task. |
-| `decisions.md` | Records decisions made by agents, with rationale and human approval status. |
-| `agents/` | Per-agent memory files, state, and logs. |
-| `templates/` | Reusable prompt and output templates shared across agents. |
+|------|---------|
+| `team.md` | Mode, stable addresses and experience |
+| `shared-instructions.md` | Materialized canonical common baseline |
+| `routing.md` | Temporary assignment rules and nonexclusive affinities |
+| `governance.md` | Applicable project ownership and review gates |
+| `agents/` | Identity metadata and preserved historical experience |
+| `skills/` | Shared team-earned technical procedures |
+| `templates/` | Installed references; `.squad-templates/` is managed source in this repository |
 
-Because `.squad/` is committed to your repository, team state is as reviewable and reversible as any other source file. Pull requests that change agent behavior go through normal code review.
-
-## Responsible AI
-
-Squad is built on the principle that agentic systems must remain under human control. The framework democratizes multi-agent work by making it accessible to any developer with a repository, while enforcing human oversight at every consequential step.
-
-Agents in Squad propose, draft, and record. Humans review, approve, and are accountable for final output. The governance features built into Squad, including reviewer lockout, escalation points, and auditable decision logs, are not optional settings. They are part of the framework's design contract. Squad extends human teams at scale; it doesn't remove the human from the loop.
-
+Scribe, Ralph, RAI review and verification are temporary responsibilities available
+to any peer, not standing jobs. Humans remain accountable for consequential approval.
+See [Architecture](./architecture.md), [Your Team](./your-team.md) and
+[cross-client setup](../scenarios/using-squad-across-clients.md).

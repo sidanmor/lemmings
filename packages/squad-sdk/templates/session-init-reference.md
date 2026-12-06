@@ -1,5 +1,11 @@
 # Session Init Reference
 
+Choose roster mode before setup. Marked shared mode uses the full identical
+`.squad/shared-instructions.md` baseline materialized from `SUPER_AGENT_CHARTER`
+for working/support peers, including lightweight prompts. Fresh `lemmings init`
+defaults to shared peers; explicit legacy setup uses `--roles`. Ordinary upgrade
+and re-init preserve existing teams and history; migration requires explicit authorization.
+
 Greet the user with the locally stamped Squad version. The fork's CLI
 (`@sidanmor/lemmings-cli`) is private. Do not query npm dist-tags, read upstream's
 update cache, download a replacement, or announce that a release is available.

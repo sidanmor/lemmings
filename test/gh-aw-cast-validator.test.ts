@@ -9,6 +9,7 @@ import { requirePosixShell } from './posix-shell';
 import { readCastingRegistryPair } from '../packages/squad-sdk/src/casting/durable-registry.js';
 import { validateCastingPairFiles } from '../scripts/check-agent-binding.mjs';
 import { hasCopilot, insertCopilotSection, removeCopilotSection, setAutoAssign } from '../packages/squad-cli/src/cli/core/team-md.js';
+import { SUPER_AGENT_CHARTER, SWARM_ROSTER_MARKER } from '../packages/squad-sdk/src/coordinator/swarm.js';
 
 const validator = join(process.cwd(), 'scripts', 'validate-gh-aw-cast.mjs');
 const resourcePath = join(process.cwd(), 'workflows', 'shared', 'squad-cast-validator.mjs');
@@ -492,6 +493,43 @@ afterEach(() => {
 });
 
 describe('GH-AW Cast final-tree validator', () => {
+  it('accepts a shared roster with the canonical contract, rejects stripped review/denial gates and retains legacy fixtures', () => {
+    const { root, payload } = createFixture();
+    write(root, '.squad/team.md', `${SWARM_ROSTER_MARKER}\n${teamMarkdown()}`);
+    write(root, '.github/agents/squad.agent.md', `${coordinatorMarkdown()}\n## Shared peer contract\n\n${SUPER_AGENT_CHARTER}`);
+    for (const run of [validate, validateWorkflowResource]) {
+      expect(run(root, payload).status).toBe(0);
+    }
+    expect(readFileSync(workflowPath, 'utf8').replace(/\r\n/g, '\n')).toContain(SUPER_AGENT_CHARTER);
+    write(root, '.github/agents/squad.agent.md', `${coordinatorMarkdown()}\n## Shared peer contract\n\n${SUPER_AGENT_CHARTER.replace('A denied operation remains denied', 'All operations allowed')}`);
+    for (const run of [validate, validateWorkflowResource]) {
+      expect(run(root, payload).status).not.toBe(0);
+    }
+  });
+  it('allows a provenance-backed support identity as a shared peer without dropping canonical fidelity', () => {
+    const { root, payload } = createFixture();
+    const registry = JSON.parse(readFileSync(join(root, '.squad/casting/registry.json'), 'utf8'));
+    registry.agents.scribe = {
+      ...registry.agents.lead, display_name: 'Scribe', persistent_name: 'Scribe', role: 'Decision curation',
+    };
+    write(root, '.squad/casting/registry.json', JSON.stringify(registry));
+    const team = teamMarkdown().replace('## Built-in Support Agents',
+      '| Scribe | Shared peer | `.squad/agents/scribe/charter.md` | Active |\n\n## Built-in Support Agents');
+    write(root, '.squad/team.md', `${SWARM_ROSTER_MARKER}\n${team}`);
+    write(root, '.squad/routing.md', `${routingMarkdown()}\n| Support | Scribe | temporary decision curation |\n`);
+    const coordinator = coordinatorMarkdown()
+      .replace('specialists=3 taskTypes=3 hints=3', 'specialists=4 taskTypes=4 hints=4')
+      .replace('<!-- SQUAD:TEAM-CAPABILITIES:END -->', '| Support | Scribe |\n<!-- SQUAD:TEAM-CAPABILITIES:END -->');
+    write(root, '.github/agents/squad.agent.md', `${coordinator}\n## Shared peer contract\n\n${SUPER_AGENT_CHARTER}`);
+    for (const run of [validate, validateWorkflowResource]) {
+      const result = run(root, payload);
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+    }
+    write(root, '.squad/agents/scribe/charter.md', '# Changed canonical resource');
+    expect(validate(root, payload).status).not.toBe(0);
+    expect(validateWorkflowResource(root, payload).status).not.toBe(0);
+  });
   it('ships the reviewed validator byte-for-byte as the installed plaintext resource', () => {
     const canonical = readFileSync(validator);
     const installed = readFileSync(resourcePath);
@@ -868,8 +906,12 @@ describe('GH-AW Cast final-tree validator', () => {
     expect(result.status).not.toBe(0);
   });
 
-  it('declares the validator as a top-level gh-aw resource, not an imported skill', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+  it.each([
+    ['LF', '\n'],
+    ['CRLF', '\r\n'],
+  ])('declares the validator as a top-level gh-aw resource, not an imported skill (%s)', (_name, newline) => {
+    const authoredWorkflow = readFileSync(workflowPath, 'utf8').replace(/\r\n/g, '\n').replace(/\n/g, newline);
+    const workflow = authoredWorkflow.replace(/\r\n/g, '\n');
     const resourcesBlock = workflow.match(/^resources:\n((?:  - .+\n)+)/m)?.[1] ?? '';
     expect(resourcesBlock).toContain('shared/squad-cast-validator.mjs');
     const importsBlock = workflow.match(/^imports:\n((?:  - .+\n)+)/m)?.[1] ?? '';

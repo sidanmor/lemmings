@@ -76,17 +76,21 @@ When a PR applies a codebase-wide pattern change (e.g., "convert all `fs` calls 
 
 ### 5. Template Sync Awareness
 
-Template files exist in **four locations** and must stay consistent:
+The canonical template tree and its managed mirrors must stay consistent:
 
 ```
-templates/                          # Source of truth
-.squad-templates/                   # Local project templates
-packages/squad-cli/templates/       # CLI-bundled templates
-.github/workflows/                  # Workflow templates
+.squad-templates/                   # Canonical source
+templates/                          # Managed mirror
+packages/squad-cli/templates/       # CLI-bundled mirror
+packages/squad-sdk/templates/       # SDK-bundled mirror
+.github/agents/squad.agent.md       # Generated coordinator
 ```
 
-If a PR modifies a template in one location, check:
-- Was the change mirrored to other locations where the same template exists?
+If a PR modifies a template, check:
+- Was the canonical source edited and `npm run sync-templates` used to regenerate managed mirrors?
+- Was `plugins/squad/` regenerated with `node scripts/build-claude-plugin.mjs` when affected? Do not hand-maintain generated plugin copies.
+- Are local `.squad/templates/` customizations preserved rather than overwritten as managed mirrors?
+- Are permanent-role instructions restricted to explicit legacy mode, with the common Super Agent contract retained in shared mode?
 - Does `TEMPLATE_MANIFEST` in `templates.ts` still correctly map files to agents?
 - Were any new templates added to the manifest?
 
@@ -142,11 +146,11 @@ shared utility within the SDK package.
 
 **Example 3: Approve with note — Template change in one location**
 ```
-PR modifies templates/squad.agent.md but not .squad-templates/squad.agent.md
+PR modifies templates/squad.agent.md.template but not .squad-templates/squad.agent.md
 
-Finding: APPROVE with note — Template was updated in templates/ but the
-same file in .squad-templates/ was not synced. Verify whether .squad-templates/
-should match or if it intentionally diverges.
+Finding: REQUEST CHANGES — Only a managed mirror was edited. Update the
+canonical .squad-templates/squad.agent.md and regenerate mirrors with
+npm run sync-templates so the change survives the next synchronization.
 ```
 
 **Example 4: Reject — Sweeping refactor hits protected file**

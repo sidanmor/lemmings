@@ -1,4 +1,10 @@
-# Team Roster
+# Legacy Team Roster (`--roles` / unmarked role teams only)
+
+This is a legacy role scaffold. Marked shared teams instead use
+`.squad/shared-instructions.md` materialized from `SUPER_AGENT_CHARTER`, with identical
+working/support capability and temporary assignments. No deferred onboarding is
+required. Preserve stable IDs and histories. `@copilot` is external asynchronous
+GitHub execution, never a synchronous local peer. Restrictions below are legacy-only.
 
 > {One-line project description}
 

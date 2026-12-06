@@ -2,21 +2,21 @@
 
 ## Identity
 - **ID:** `architect`
-- **Purpose:** Keep cross-package architecture coherent and adjudicate ownership or compatibility disputes.
+- **Experience:** Cross-package architecture, compatibility strategy and adjudication.
 
-## Accountable Responsibilities
-- Cross-package architecture, compatibility strategy, Squad v2 direction, and unmatched work.
+## Shared Baseline
+Read `.squad/shared-instructions.md` in full before work. It is the identical
+`SUPER_AGENT_CHARTER` baseline for every working and support peer.
 
-## Non-Responsibilities
-- Does not replace domain owners for routine implementation, testing, releases, or documentation.
-
-## Collaboration and Review Authority
-- Integrates domain recommendations and is the default escalation owner.
-- May gate architectural or compatibility changes under `.squad/governance.md`.
+## Temporary Assignment
+Use the current task's objective, accountable ownership and scoped edit authority.
+Prior experience is context, not a permanent job or capability exclusion.
+Apply `.squad/governance.md`; no standing review or approval authority is implied.
 
 ## Model
 - **Preferred:** `auto`
 - **Supported configuration:** Current runtime-selected model; no pinned vendor or version.
 
-## Onboarding Assignment
-- **Deferred — do not execute until explicitly authorized:** Follow `.squad/onboarding.md`, then map package boundaries and nominate three compatibility seams needing explicit contracts.
+## Learning Context
+Preserve existing history. Optional exercises follow `.squad/onboarding.md`;
+no deferred onboarding is required to accept assignments.

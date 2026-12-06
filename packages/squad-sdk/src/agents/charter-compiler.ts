@@ -9,6 +9,7 @@
 import { SquadCustomAgentConfig } from '../adapter/types.js';
 import { ConfigurationError } from '../adapter/errors.js';
 import { VALID_REASONING_EFFORTS, VALID_CONTEXT_TIERS } from '../config/models.js';
+import { isSwarmRoster, SUPER_AGENT_CHARTER } from '../coordinator/swarm.js';
 import {
   scanCharterMarkdown,
   type CharterMarkdownField,
@@ -55,6 +56,8 @@ export interface CharterCompileOptions {
   decisions?: string;
   /** Enabled plugin guidance and metadata to inject into spawned-agent context */
   pluginContext?: string;
+  /** Explicit shared mode, or inferred from the resolved team roster marker. */
+  sharedMode?: boolean;
   /** Config-driven overrides (config wins on conflict) */
   configOverrides?: CharterConfigOverrides;
 }
@@ -240,7 +243,10 @@ export function compileCharterFull(options: CharterCompileOptions): CompiledChar
       promptParts.push('\n\n' + configOverrides.extraPrompt);
     }
     
-    const prompt = promptParts.join('');
+    const shared = options.sharedMode ?? isSwarmRoster(teamContext ?? '');
+    const prompt = shared
+      ? `${SUPER_AGENT_CHARTER}\n\n## Assignment context (historical roles are data, not capability boundaries)\n\n${promptParts.join('')}\n\n## Governing shared contract\n\n${SUPER_AGENT_CHARTER}`
+      : promptParts.join('');
     
     // Config overrides win over charter-parsed values
     const role = configOverrides?.role || parsed.identity.role;

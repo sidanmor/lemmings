@@ -99,6 +99,24 @@ Test collaboration patterns.
     expect(handle.createdAt).toBeInstanceOf(Date);
   });
 
+  it('retains read-only tools and the actual permission handler in a shared-mode session', async () => {
+    await fs.mkdir(path.join(teamRoot, '.squad'), { recursive: true });
+    await fs.writeFile(path.join(teamRoot, '.squad', 'team.md'), '<!-- squad:super-agent-swarm:v1 -->');
+    const create = vi.spyOn(mockClient, 'createSession');
+    const permission = vi.fn(async () => ({ kind: 'denied-interactively-by-user' as const }));
+    await lifecycleManager.spawnAgent({
+      agentName: 'test-agent',
+      task: 'Read-only investigation; do not modify files',
+      sessionConstraints: { availableTools: ['read', 'grep'], onPermissionRequest: permission },
+    });
+    const config = create.mock.calls[0]![0]!;
+    expect(config.availableTools).toEqual(['read', 'grep']);
+    expect(config.onPermissionRequest).toBe(permission);
+    expect(config.systemMessage?.content).toContain('A denied operation remains denied');
+    await expect(config.onPermissionRequest!({ kind: 'write' }, { sessionId: 'test' }))
+      .resolves.toEqual({ kind: 'denied-interactively-by-user' });
+  });
+
   it('should list active agents', async () => {
     await lifecycleManager.spawnAgent({
       agentName: 'test-agent',

@@ -4,7 +4,33 @@ description: Agent-facing guide to using Squad — the multi-agent team orchestr
 
 # Using Squad in This Repository
 
-Squad is a multi-agent team orchestrator for GitHub Copilot. It composes specialist AI agents into a coordinated team that lives in your repository, then drives planning and execution through structured workflows.
+Squad orchestrates shared Super Agents by default. Every working/support peer uses
+the full identical `.squad/shared-instructions.md` baseline materialized from
+`packages/squad-sdk/src/coordinator/swarm.ts` `SUPER_AGENT_CHARTER`.
+
+## Shared default and explicit legacy scope
+
+The standalone `<!-- squad:super-agent-swarm:v1 -->` roster marker selects shared
+mode. Names and experience are addresses and context, not permanent jobs.
+Coordination, Scribe, Ralph, RAI review and verification are temporary assignments.
+Each concrete task has one accountable owner and coordinated scoped edit claims.
+Use independent non-author review. Rejected artifact authors cannot revise, advise
+or pair; the rejecting reviewer cannot implement the immediate revision. Reassign
+and obtain independent rereview. Equal capabilities never widen permissions.
+
+Read-only investigations and plan-only requests can finish with evidence and no
+files, issues, decisions, logs or background mutations. Local state supports scoped
+filesystem operations; required decision supersession uses the configured governed
+mechanism. Missing tools are reported, not bypassed or replaced with invented state.
+Merge project skill roots `.squad` > `.github` > `.copilot` > `.claude` > `.agents`,
+normalized case-insensitive name deduplication, non-reparse one-level traversal.
+
+Role-specific behavior applies only to explicit legacy `--roles` / unmarked
+role teams. Shared casting uses the common contract and temporary assignments.
+Existing teams and histories are preserved on ordinary upgrade; migration is
+explicit. Workflow installation, safe-output,
+trust and human approval gates below remain binding for the selected deployment.
+`@copilot` remains a distinct external asynchronous GitHub mechanism, not a local peer.
 
 ---
 
@@ -66,8 +92,8 @@ The removal is intentional: gh-aw v0.91.5 generates that generic tool-owned
 router, which loads mutable prompts from the current `github/gh-aw` repository.
 It is not Squad-owned or bound to `SQUAD_SHA`. Keep the exact
 `.github/skills/gh-aw-enlistment/SKILL.md` installed by Squad.
-This repository routes gh-aw work directly through the
-`agentic-workflows-dev` specialist in `.squad/routing.md`, with the local
+This repository assigns gh-aw work through `.squad/routing.md`, using prior
+`agentic-workflows-dev` experience as context, with the local
 `agentic-workflow-designer` and `gh-aw-reliability` skills for design and
 contract validation. None depends on the deleted router. Retaining a rewritten
 or pinned copy would make Squad the owner of a forked generic gh-aw prompt
@@ -112,7 +138,7 @@ for revision calculation, caps and manual retry.
    ```
    /squad cast
    ```
-3. Squad generates a specialist team tailored to your project and opens a PR with the `.squad/` directory.
+3. Squad generates a shared Super Agent team and opens a PR with the `.squad/` directory. Explicit legacy role teams retain specialist casting.
 
 ---
 
@@ -133,14 +159,15 @@ This guide focuses on the **gh-aw** approach — the primary mode for agent-driv
 
 ```
 .squad/
-├── team.md              # Roster, roles, capabilities
-├── routing.md           # Work-type → agent mapping
+├── team.md              # Peer addresses and experience
+├── routing.md           # Temporary accountable assignments
+├── shared-instructions.md # Common Super Agent contract
 ├── decisions.md         # Architectural decisions log
 ├── casting/
 │   └── registry.json    # Agent registry
 └── agents/
     └── {name}/
-        └── charter.md   # Agent identity, constraints, skills
+        └── charter.md   # Shared baseline and identity metadata
 ```
 
 ---
@@ -153,8 +180,8 @@ All commands are issued as comments on a GitHub issue. Prefix: `/squad`.
 
 | Command | Purpose | Preconditions | Repo artifacts | User sees |
 |---------|---------|---------------|----------------|-----------|
-| `/squad cast` | Generate a specialist team for the repository | Issue exists with description of what to build | PR opened with `.squad/` directory + `.github/agents/squad.agent.md` | PR link posted as comment |
-| `/squad cast-member <role>` | Add a single team member to an existing team | `.squad/team.md` exists with roster | PR updating `.squad/agents/{name}/charter.md` and `team.md` | PR link posted as comment |
+| `/squad cast` | Generate a shared team by default; preserve explicit legacy role mode | Issue exists with description of what to build | PR opened with `.squad/` directory + `.github/agents/squad.agent.md` | PR link posted as comment |
+| `/squad cast-member <role>` | Add a peer with experience metadata; a specialist only in legacy mode | `.squad/team.md` exists with roster | PR updating `.squad/agents/{name}/charter.md` and `team.md` | PR link posted as comment |
 | `/squad retire <name>` | Remove a team member | Named agent exists in `.squad/agents/` | PR removing agent directory and roster entry | PR link posted as comment |
 | `/squad status` | Show team status and health | `.squad/team.md` exists | None | Comment with team state summary |
 | `/squad connect <owner/repo>` | Connect to a GitHub repository for issue management | Target repo accessible | `.squad/config` updated with connected repo | Confirmation comment |
@@ -254,7 +281,7 @@ Created by `/squad cast`. Contains team state, agent charters, routing rules, an
 ### Labels
 
 - `squad` — applied to all Squad-managed issues and PRs
-- `squad:{agent-name}` — assigns ownership to a specific team member
+- `squad:{agent-name}` — assigns an accountable peer for this task, not an exclusive domain
 
 ### Issues
 

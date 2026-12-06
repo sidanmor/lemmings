@@ -2,6 +2,19 @@
 
 On-demand reference for Squad's casting system. Loaded during Init Mode or when adding team members.
 
+## Mode boundary
+
+Fresh initialization defaults to shared peers using the identical
+`.squad/shared-instructions.md` materialized from `SUPER_AGENT_CHARTER`.
+Stable names are addresses and experience, not jobs. Do not recast an existing
+team or history merely to change temporary assignments. Support handles remain
+capable peers; curation, monitoring and review responsibilities are temporary.
+
+The role-based naming/proposal algorithms below are legacy `--roles` / unmarked
+role-team setup references only. Explicit shared migration preserves IDs and
+historical records. Registry/history changes must use `commitCastingRegistryPair`
+with its commit marker atomically; never edit one half of the pair.
+
 ## Universe Table
 
 | Universe | Capacity | Shape Tags | Resonance Signals |

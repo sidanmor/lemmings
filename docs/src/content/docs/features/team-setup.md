@@ -1,136 +1,96 @@
 # Team Setup & Init Mode
 
-**Try this to initialize for a specific stack:**
-```
-Set up a team for a React + Node.js API with PostgreSQL
-```
-
-**Try this to expand capabilities:**
-```
-Add a security specialist to the team
-```
-
-**Try this to view the roster:**
-```
-Show me the current team roster
-```
-
-Squad analyzes your project and proposes a team roster with 3-7 members tailored to your stack. You can accept as-is, customize during setup, or modify the team anytime after.
-
----
-
 ## How Init Works
 
-When you first run Squad in a repository, it doesn't impose a team — it proposes one. The init flow analyzes your project, suggests roles and members, waits for your confirmation, then creates the `.squad/` directory structure and installs the crew.
+After installing or linking the supported fork CLI, run:
 
-### Character Casting
+```bash
+lemmings init
+```
 
-By default, Squad uses the **CastingEngine** to assign agent names from fictional universes (The Usual Suspects, Ocean's Eleven, etc.). The LLM proposes roles and team composition; the engine allocates curated character names, personalities, and backstories from the selected universe. Use `squad init --roles` to opt into the base role catalog (Lead, Backend, Frontend, Tester) instead of universe casting.
+Fresh local setup defaults to shared Super Agents. The roster contains the standalone
+`<!-- squad:super-agent-swarm:v1 -->` marker. Every working/support prompt includes
+the full identical `.squad/shared-instructions.md` baseline materialized from
+`packages/squad-sdk/src/coordinator/swarm.ts` `SUPER_AGENT_CHARTER`.
 
-## How Init Works
-
-1. **Discovery** — Squad scans your repository: language distribution, file structure, test frameworks, dependencies, existing workflows.
-2. **Proposal** — Based on what it finds, Squad proposes a team roster with 3-7 members and their roles.
-3. **Confirmation** — You review the proposal and can accept as-is, add members, remove members, or change roles.
-4. **Creation** — Squad writes `.squad/team.md`, creates agent directories under `.squad/agents/{member}/`, and sets up the coordinator.
+Setup alone does not authorize executing a saved objective. A denied read is not
+absence; never create a local replacement for an unavailable linked team.
 
 ### File Structure Created
 
-```
+```text
 .squad/
-├── team.md                         # Team roster
-├── routing.md                      # Work routing rules
-├── decisions.md                    # Team memory (directives)
-├── decisions/inbox/                # Pending decision writes
-├── agents/
-│   ├── {member1}/
-│   │   ├── charter.md              # Role, skills, voice
-│   │   └── context.md              # Agent-specific notes
-│   ├── {member2}/
-│   │   └── charter.md
-│   └── ...
-├── skills/
-│   ├── {skill1}.md                 # Skill definitions
-│   └── ...
-├── log/                            # Execution logs
-├── orchestration-log/              # Coordinator state
-└── casting/                        # Universe assignments
+├── team.md                 # Mode and stable addresses
+├── shared-instructions.md  # Materialized common baseline
+├── routing.md              # Assignment rules
+├── agents/{name}/charter.md # Experience and assignment metadata
+└── config.json             # Backend and supported configuration
 ```
+
+## Existing-team migration
+
+With a CLI build that includes shared migration, explicitly opt an existing local
+team into the common contract:
+
+```bash
+lemmings upgrade --shared-agents --dry-run
+lemmings upgrade --shared-agents
+```
+
+Review the preview before applying. This is explicit migration, not ordinary
+upgrade or re-init. Preserve stable IDs, experience, history, casting records and
+intentional custom skills. Linked/external or non-local state must be resolved at
+its authoritative root; do not replace it with local state. Required decision
+supersession uses the configured governed mechanism, not a wholesale history rewrite.
+Restart the host to load refreshed projections after migration.
 
 ## Customizing During Init
 
-| What you say | What happens |
-|--------------|--------------|
-| "Accept" / "Looks good" | Creates team as proposed |
-| "Add a designer" | Adds a designer role to the roster |
-| "Remove the tester" | Drops tester from the team |
-| "Change backend to Rust specialist" | Adjusts role focus for that member |
-| "Make Fenster the frontend lead" | Assigns specific name to role |
+Shared setup does not require permanent roles. Choose the objective, edit scopes,
+budget, success criteria and applicable human review gates. Names are addresses;
+experience may inform assignment but never excludes other technical work.
 
 ## Customizing After Init
 
-You can modify `.squad/team.md` directly or ask the coordinator:
-
-> "Add a security specialist to the team"
-
-The coordinator will:
-1. Cast a new member from the universe
-2. Create their agent directory and charter
-3. Update `team.md` and `routing.md`
-
-> "Remove McManus from the team"
-
-The coordinator will:
-1. Remove the member from `team.md`
-2. Archive their agent directory (moves to `.squad/agents/.archived/{member}/`)
-3. Update routing rules
+Assign one accountable owner per concrete task and coordinate disjoint edit claims.
+Coordination, Scribe, Ralph, RAI review and verification are temporary responsibilities.
+All peers can use applicable project skills. Model, effort and context configuration
+may differ explicitly; none imposes permanent domain ceilings.
 
 ## Default Team Composition
 
-For most projects, Squad proposes:
+Fresh peers are interchangeable. Existing stable names and support handles persist
+on migration. No deferred onboarding blocks work. `@copilot` remains a distinct
+external asynchronous GitHub mechanism, not a synchronous local peer.
 
-| Role | When Included |
-|------|--------------|
-| **Lead** | Always — triages, reviews, unblocks |
-| **Core Dev** | Always — main implementation |
-| **Tester** | If tests exist or `package.json`/`pyproject.toml` has test deps |
-| **DevRel** | If README exists or docs/ present |
-| **Frontend** | If React/Vue/Svelte/Angular detected |
-| **Backend** | If API routes, database code, or server framework detected |
-| **Scribe** | Always — decision logger |
+## Legacy role setup (`--roles`)
+
+```bash
+lemmings init --roles
+```
+
+This explicit alternate mode retains role proposals, casting and confirmation.
+Unmarked existing role teams retain their configured charters on ordinary upgrade.
+Role-specific ownership/support restrictions never apply to marked shared mode.
 
 ## Upgrade vs. Init
 
-| Command | When to Use |
-|---------|------------|
-| `init` | First-time setup in a new repository |
-| `upgrade` | Existing `.squad/` — updates templates, adds new members, migrates config |
+| Command | Use |
+|---------|-----|
+| `lemmings init` | Fresh shared setup; preserve existing configured teams |
+| `lemmings init --roles` | Explicit legacy role setup |
+| `lemmings upgrade --dry-run` | Preview managed scaffolding refresh |
+| `lemmings upgrade --shared-agents --dry-run` | Preview explicit existing-local-team migration |
 
-Running `init` on an existing Squad repository prompts for upgrade mode automatically.
+`.squad-templates/` is this repository's managed source; root/package templates and
+host/plugin mirrors are generated, not independent policy. Do not overwrite local
+customizations by editing generated mirrors.
 
-## Sample Prompts
+## Review and completion
 
-```
-Start a new Squad team for this project
-```
-Triggers init mode. Squad analyzes the repository and proposes a team.
+An independent non-author verifies material work. Rejected artifact authors cannot
+revise, advise or pair; the rejecting reviewer cannot implement the immediate revision.
+Reassign and obtain independent rereview. Equal capabilities never widen permissions.
 
-```
-Add a database specialist to the team
-```
-Adds a new member post-init. Coordinator casts from universe, creates charter, updates routing.
-
-```
-Remove the designer role — we don't need it
-```
-Removes a team member. Archives their directory and updates team.md.
-
-```
-Show me the current team roster
-```
-Displays team.md with all members, roles, and capabilities.
-
-```
-Change the tester to focus on integration tests instead of unit tests
-```
-Updates the tester's charter to adjust their focus area and expertise.
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations. No fabricated persistence is required.

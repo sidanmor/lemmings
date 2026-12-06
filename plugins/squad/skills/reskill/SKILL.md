@@ -18,7 +18,17 @@ and decisions before preserving them.
 
 ## Process
 
+Marked shared teams retain the full `.squad/shared-instructions.md` baseline,
+materialized from `SUPER_AGENT_CHARTER`. Every working and support peer uses it.
+Preserve stable names, experience, existing history and explicit model/effort/context
+configuration; do not extract or reintroduce permanent capability exclusions.
+Read-only reskill audits and plan-only requests finish with evidence and no files,
+issues, decisions, logs or background mutations. Trimming requires edit authorization.
+
 ### Step 1: Audit
+Merge project skill roots `.squad` > `.github` > `.copilot` > `.claude` > `.agents`;
+normalize names (NFC, whitespace/zero-width trimming), deduplicate case-insensitively
+and scan one level only, skipping symlinks and all reparse points.
 Read all active agent charters and histories, then inventory existing skills. Measure byte sizes.
 Identify:
 
@@ -49,14 +59,15 @@ For each reconciled pattern:
 - Remove "When I'm unsure" boilerplate from Boundaries
 - Remove durable operating knowledge now covered by a skill — add a skill reference only when it
   helps the role activate the procedure
-- Keep: Identity, What I Own, unique How I Work patterns, Boundaries (domain list only)
+- Shared mode: keep address, experience, common baseline reference and temporary
+  assignment metadata. Scope boundaries are per assignment and permission, not domains.
+- Explicit legacy `--roles` / unmarked teams only: keep role identity and domain metadata.
 
 **Histories** — target ≤8KB per agent:
 - Apply history-hygiene only when a retained history would otherwise assert a materially false
   operational fact
 - Promote reusable current patterns even when found in one retiring charter or history
-- Summarize old entries into `## Core Context` section
-- Remove session-specific metadata (dates, branch names, requester names)
+- Preserve historical records unless a separately authorized governed archival operation applies.
 
 For a planned re-cast, avoid cosmetic history rewrites. Extract the reusable lesson, document
 stale or conflicting material in the reskill report, and leave archival cleanup to the re-cast.
@@ -71,7 +82,22 @@ Include totals and percentage reduction.
 
 ## Patterns
 
-### Minimal Charter Template (target format after reskill)
+### Shared Charter Template
+
+```text
+# {Name}
+## Identity
+- Address: {stable id}
+- Experience: {prior technical and working experience}
+## Shared Baseline
+Read .squad/shared-instructions.md in full (materialized SUPER_AGENT_CHARTER).
+## Temporary Assignment
+{current objective, accountable owner and scoped edit authority}
+## Model
+Preferred: {explicit preference or auto}
+```
+
+### Legacy Charter Template (`--roles` / unmarked role teams only)
 
 ```
 # {Name} — {Role}
@@ -98,8 +124,8 @@ Include totals and percentage reduction.
 ```
 
 ### Skill Extraction Threshold
-- **Normal maintenance:** extract repeated operational knowledge; retain genuinely role-specific
-  identity and working style.
+- **Normal maintenance:** extract repeated operational knowledge; preserve address,
+  experience and working style without permanent capability boundaries in shared mode.
 - **Before a re-cast:** extract every still-current reusable operating rule, even if it appears in
   a single retiring charter or history.
 
@@ -109,8 +135,9 @@ Include totals and percentage reduction.
 3. Decisions that remain applicable
 4. Charter and history records
 
-Do not preserve historical assignments, status reports, personality, ownership, stale version
-facts, or obsolete workarounds. Record intentionally discarded conflicts in the reskill report.
+Do not promote historical assignments, ownership, stale facts or obsolete workarounds
+into live capability policy. Preserve history itself and cite conflicts in the response.
+Superseding accepted decisions requires the configured governed state mechanism.
 
 ### Source and Mirror Discipline
 
@@ -125,4 +152,4 @@ separately and must not be treated as a generated mirror.
 - Don't merge unrelated patterns into a single mega-skill
 - Don't remove Model preference line (coordinator needs it for model selection)
 - Don't touch `.squad/decisions.md` during reskill
-- Don't remove the tagline blockquote — it's the charter's soul in one line
+- Don't treat historical expertise or personality as permission to narrow the common baseline

@@ -15,27 +15,27 @@
       "source": "workflows/package/squad.md",
       "destination": ".github/workflows/squad.md",
       "lock": ".github/workflows/squad.lock.yml",
-      "source_sha256": "f145131ddebed1f9e96d9d3f7b344b3137bbc4fc93c6c3aa5b60fce4d0393c38",
-      "lock_sha256": "9eb9a91fd119f3a9847d57856376e973031bfc38aea4a1df95b825a3de5cd663",
-      "package_lock_sha256": "2eaae88e8fc4ccc7c3a4dd12edd7e30e1cb63179bd085a18cb273e99a6bc963d"
+      "source_sha256": "575c83170c2e5b596bc574acadcc74587ed7f26a856b1703a44f891cbfd5590f",
+      "lock_sha256": "84b8cd0e7ff7f4cc15e6d6852b25e98111c2ec65de9e778b36788f8bb4b00c0a",
+      "package_lock_sha256": "9d5146c970ebaca2ed8b525f7ce52523fc9a5a783965662f6af2cd905ad525a5"
     },
     {
       "name": "squad-implement-worker",
       "source": "workflows/package/squad-implement-worker.md",
       "destination": ".github/workflows/squad-implement-worker.md",
       "lock": ".github/workflows/squad-implement-worker.lock.yml",
-      "source_sha256": "f95265bbca7cb7e5ffd2f0da8bf088186b268e9bf003877e5693566b42ebd0b8",
-      "lock_sha256": "a45525e04d183caee420286f45a192f86ec2d53e3cefd005669e9ab83fb09b18",
-      "package_lock_sha256": "4de77bd5b54f10ddc2ba5a90c96412feb042a99e3b20b52b5ab9fb9c046b5277"
+      "source_sha256": "ba65bb2895cacce62ce943e6afb5cb170707cc9eabaafb94065a0b7285e511f3",
+      "lock_sha256": "13d6b3e94a25de2fdfc0c8b8a0b5f96c5da4fc0c0c5af58cfa31eb84af01e5a3",
+      "package_lock_sha256": "20a0bec272853732fa66e59abdc736e418d6aeed349e9ea4c527870dd00129d9"
     },
     {
       "name": "squad-review",
       "source": "workflows/package/squad-review.md",
       "destination": ".github/workflows/squad-review.md",
       "lock": ".github/workflows/squad-review.lock.yml",
-      "source_sha256": "f620707fd8d117d235c8c3ea1b90fdb198ebbb99a9fe87363b5229674abebc57",
-      "lock_sha256": "888a1235f3bd917b7a6ed18dbbf1cb0063a422ff7284982b3b77cc2ac07ad90e",
-      "package_lock_sha256": "f5fa30aec22fe08985c544c741078ea8168cc69ca581b9aaaf95b08a75361f48"
+      "source_sha256": "11d899f4b3b0c19d30810b627ba41edf7db20d560ed5f854965d7e101cdc286b",
+      "lock_sha256": "e4787dbc26850ec28245f88ea0335f91803ace5a574a19a6883f4fc72a7dde6a",
+      "package_lock_sha256": "b9592c1677ce3081efa1b51577c2fed9fdd10d888a9d4a7cdd92f28d0d7d9932"
     },
     {
       "name": "squad-deps-worker",
@@ -69,9 +69,9 @@
       "source": "workflows/package/squad-bootstrap.md",
       "destination": ".github/workflows/squad-bootstrap.md",
       "lock": ".github/workflows/squad-bootstrap.lock.yml",
-      "source_sha256": "523360c80dc2d5b8fc49c80872f6d9c026a9ddc150fb5093572277679d59e749",
-      "lock_sha256": "5874e5c1ec3860957e7e8f7609af04b4f98b8b6fd44ac821346d709973cf2f0b",
-      "package_lock_sha256": "b51f771b2f394af4749e5de50a508229b5844a19d0f988317a79a0cea2bba36e"
+      "source_sha256": "7562887eaa4c71a53296777b2e551e1ef5b85fc4875daada75d46267a3c14aef",
+      "lock_sha256": "c4346a7b9bf213aeaaddb13da224d8f839855dd717e8400a9ab65e3b7cc8f14a",
+      "package_lock_sha256": "1426aab131f435cb998f1d096d21b69c57cbfdb856911b71d9a9ebc4a83036ce"
     },
     {
       "name": "squad-command-router",
@@ -89,18 +89,18 @@
       "workflows": [
         {
           "name": "squad",
-          "lock_sha256": "9eb9a91fd119f3a9847d57856376e973031bfc38aea4a1df95b825a3de5cd663",
-          "package_lock_sha256": "2eaae88e8fc4ccc7c3a4dd12edd7e30e1cb63179bd085a18cb273e99a6bc963d"
+          "lock_sha256": "84b8cd0e7ff7f4cc15e6d6852b25e98111c2ec65de9e778b36788f8bb4b00c0a",
+          "package_lock_sha256": "9d5146c970ebaca2ed8b525f7ce52523fc9a5a783965662f6af2cd905ad525a5"
         },
         {
           "name": "squad-implement-worker",
-          "lock_sha256": "83d3a3294e624f82c6581e32805a6e78cd9499c46ff9783e1b2935b625fcec92",
-          "package_lock_sha256": "469fa5f99f2de9321ec92f4dcf36968a80256ad97a65f6ed77affb9e47709471"
+          "lock_sha256": "926e775b91eae02721e4182a78f2dc0946bb89a8799745de5fb97bd7f209ac5a",
+          "package_lock_sha256": "32de1e50dd64ca4e782b0e5a51a7637fe29e8dffdbdd5ca854492d4ae1464a1a"
         },
         {
           "name": "squad-review",
-          "lock_sha256": "e1ac795472ca5bd737e4728c2b54668c4570b6cc2a7de262d172f04d8edd7927",
-          "package_lock_sha256": "01092b66488b090eb236f3182adf945057aaa451ab14b88551452378c378d5e4"
+          "lock_sha256": "ec2dee8097bd79096dde25b1a9b3fd5ee6c376f8f2e7da61902ce9776b6fd686",
+          "package_lock_sha256": "c726dc21991f052a207a561bd69a2209ad8061a6a1dd5929a54176c5970cbb4f"
         },
         {
           "name": "squad-deps-worker",
@@ -119,8 +119,8 @@
         },
         {
           "name": "squad-bootstrap",
-          "lock_sha256": "7bc5eceb66a2e1b8da43c2239476a6ca750de56ddeccbd689e94fc0a87da2b40",
-          "package_lock_sha256": "805a04d1e6e57ef814cbec83993d776c07f2f1bc6b39134daff7aac08087d500"
+          "lock_sha256": "a076260f1d6a3ee3b7be5a9999d2003d0c31d3d88a858e5cb6404b7a998a6558",
+          "package_lock_sha256": "73e39e73eb1b07dec2359159deb3f39480a22b1aa0122ad35f7ff373ddfa09d0"
         },
         {
           "name": "squad-command-router",
@@ -169,7 +169,7 @@
       "package_destination": ".github/workflows/shared/squad-install-verifier.mjs",
       "destination": ".github/workflows/shared/squad-install-verifier.mjs",
       "ownership": "manifest",
-      "sha256": "b3d02414a2b4daa5f868f881954317feee5266988e2930006aab8ddc69f7c69d"
+      "sha256": "8c31e71f6b62220a03a5355576b033b8a5864accd134e9b1e617961083ed8084"
     },
     {
       "path": "shared/squad-command-contract.mjs",
@@ -193,7 +193,7 @@
       "package_destination": ".github/workflows/shared/squad-cast-validator.mjs",
       "destination": ".github/workflows/shared/squad-cast-validator.mjs",
       "ownership": "manifest",
-      "sha256": "15f0d47917d269b5b967dc2a782a0eb761c39af7a92ddb64fed687a427070760"
+      "sha256": "98223dbc5619790f34d449c0fdd7a0d71303bf6e7cba729ad878a5f620b718dd"
     },
     {
       "path": "shared/squad-bootstrap-validator.mjs",
@@ -241,7 +241,7 @@
       "package_destination": ".github/aw/squad/runtime/shared/squad.md",
       "destination": ".github/workflows/shared/squad.md",
       "ownership": "manifest",
-      "sha256": "cc93d6596b0a88ad916397e1f1481afd16c625a85d38419d00ee44d6dbece031"
+      "sha256": "b6100e5b4380fdd38b60a518f0670defff29d5d448912260734b2ec24c779cd6"
     },
     {
       "path": "shared/squad-planning-ontology.md",
@@ -249,7 +249,7 @@
       "package_destination": ".github/aw/squad/runtime/shared/squad-planning-ontology.md",
       "destination": ".github/workflows/shared/squad-planning-ontology.md",
       "ownership": "manifest",
-      "sha256": "c9993711eb6c3c1cd99b306483fda1c5b4152b1b57f13478409f3b84040700a7"
+      "sha256": "8ef593af2b9af487505b15aa4fb31585463e251612ad1581a09325bb0673d2e1"
     },
     {
       "path": "shared/squad-planning-policy.md",
@@ -257,7 +257,7 @@
       "package_destination": ".github/aw/squad/runtime/shared/squad-planning-policy.md",
       "destination": ".github/workflows/shared/squad-planning-policy.md",
       "ownership": "manifest",
-      "sha256": "e5941906125d7f41d7c59458acc26b3168498e72c8fac8deb7cdb6b6e913e82f"
+      "sha256": "ddc4b5721ab32396a6a08c3ba29ddbe9e5f4736a463771d2220b27ae53cef589"
     },
     {
       "path": "shared/implementation-provenance-v1.schema.json",
@@ -265,7 +265,7 @@
       "package_destination": ".github/aw/squad/runtime/shared/implementation-provenance-v1.schema.json",
       "destination": ".github/workflows/shared/implementation-provenance-v1.schema.json",
       "ownership": "manifest",
-      "sha256": "c4ebb0a2b8fc2d0ee5e6bb77c28bee814cb8cd90acd4bda69cf0d8f23a614e7f"
+      "sha256": "9f0cbbd0929d3621e76420f516d3e448de2d77031f5fd8f7e2eb1bd443fa91a8"
     },
     {
       "path": "shared/builtins/scribe-charter.md",
@@ -273,7 +273,7 @@
       "package_destination": ".github/aw/squad/runtime/shared/builtins/scribe-charter.md",
       "destination": ".github/workflows/shared/builtins/scribe-charter.md",
       "ownership": "manifest",
-      "sha256": "01ab375efa4d03b48ddfc51b43374b24646b521c24ac1b881113789f89926044"
+      "sha256": "7856e425d7df2faf387003fcb52c711ea5ced29c9da35867580090ae3f14d7a8"
     },
     {
       "path": "shared/builtins/ralph-charter.md",
@@ -281,7 +281,7 @@
       "package_destination": ".github/aw/squad/runtime/shared/builtins/ralph-charter.md",
       "destination": ".github/workflows/shared/builtins/ralph-charter.md",
       "ownership": "manifest",
-      "sha256": "1937fc197f6a261b75a256dca1da4eec7e4602f8de3cab7e3b06f1e782caa1f0"
+      "sha256": "3eb570b0b2d2a2679ef2aa78ff06f2754cf3fab8be0776f42675235dd65fe28f"
     },
     {
       "path": "shared/builtins/rai-charter.md",
@@ -289,7 +289,7 @@
       "package_destination": ".github/aw/squad/runtime/shared/builtins/rai-charter.md",
       "destination": ".github/workflows/shared/builtins/rai-charter.md",
       "ownership": "manifest",
-      "sha256": "6d40c73cb6e797955358e29a804c18733991fa95fc0b8301cf0cdf80f3f19f58"
+      "sha256": "8f3bbb520d2f3e41a5602e3499682978465d985a993e2ed44d42aeb28aae8918"
     },
     {
       "path": "shared/builtins/fact-checker-charter.md",
@@ -297,7 +297,7 @@
       "package_destination": ".github/aw/squad/runtime/shared/builtins/fact-checker-charter.md",
       "destination": ".github/workflows/shared/builtins/fact-checker-charter.md",
       "ownership": "manifest",
-      "sha256": "66c38688ea60bb4808d4ae66eda3cbda5e54fb1e351d1be87985751e1fe849fa"
+      "sha256": "3a12ca33cd2fb23517c7f643bd1e973e550791873cf9d3310ab898da65fa4386"
     }
   ],
   "skills": [
@@ -305,7 +305,7 @@
       "name": "gh-aw-enlistment",
       "source": "workflows/skills/gh-aw-enlistment/SKILL.md",
       "destination": ".github/skills/gh-aw-enlistment/SKILL.md",
-      "sha256": "6fa7ef173f9b121a854e7e923ee11044890658d924bb09c963d8dc78a72a5abf"
+      "sha256": "159988fe83dacbbc3a536b420134d1f736bd12e9161bea536e145140da32fce8"
     }
   ],
   "bootstrap": {

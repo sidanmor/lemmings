@@ -11,6 +11,7 @@ export * from './agent-doc.js';
 export * from './team-capabilities.js';
 export * from './doc-sync.js';
 export * from './migration.js';
+export * from './migrate-shared.js';
 export * from './markdown-migration.js';
 export * from './legacy-fallback.js';
 export * from './feature-audit.js';

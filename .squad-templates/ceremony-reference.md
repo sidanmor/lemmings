@@ -2,6 +2,12 @@
 
 On-demand reference for ceremony configuration, facilitator spawn, and execution rules.
 
+For marked shared mode, every facilitator/participant receives the full common
+`.squad/shared-instructions.md` baseline materialized from `SUPER_AGENT_CHARTER`.
+Facilitation, coordination, Scribe, Ralph, RAI review and verification are temporary
+assignments. Choose available peers, not permanent role eligibility. Legacy `lead`
+defaults apply only to explicit `--roles` / unmarked role teams.
+
 ## Config Format
 
 Ceremonies are declared in `.squad/ceremonies.md`. Each ceremony is a section with a table of fields:
@@ -46,6 +52,8 @@ When a ceremony triggers, spawn the facilitator (sync) with this prompt structur
 
 ```
 You are {FacilitatorName}, facilitating the "{CeremonyName}" ceremony.
+SHARED BASELINE: {full materialized SUPER_AGENT_CHARTER for marked shared mode}
+TEMPORARY ASSIGNMENT: {agenda scope, accountable ownership and scoped authority}
 
 PARTICIPANTS: {participant list}
 TRIGGER CONDITION: {what triggered this ceremony}
@@ -54,7 +62,7 @@ AGENDA:
 
 RULES:
 - Follow the agenda in order.
-- For each agenda item, spawn relevant participants as sub-tasks to gather their input.
+- Request only bounded participant input through the coordinator's scheduler; no recursive spawning.
 - Synthesize participant input into clear decisions and action items.
 - Keep to the time budget: {focused|extended}.
 - Output a structured summary at the end.
@@ -73,10 +81,16 @@ TASK CONTEXT:
    - `all-relevant` → agents routed to the current task
    - `all-involved` → agents that participated in the completed batch
    - Named agents → spawn only those specific agents
-6. **Scribe integration:** Spawn Scribe (background) at ceremony start to record decisions and action items.
+6. **Curation:** Assign a curator only when accepted durable decisions require merging
+   through the configured governed mechanism. Read-only investigations and plan-only
+   ceremonies can finish with evidence and no files, issues, decisions, logs or background mutations.
 7. **Output format:**
    ```
    📋 {CeremonyName} completed — facilitated by {Facilitator}.
    Decisions: {count} | Action items: {count}.
    ```
 8. **Failure handling:** If the facilitator fails or times out, log a warning and proceed with work. Ceremonies must never block the pipeline indefinitely.
+
+Ceremonies never waive independent non-author review. Rejected artifact authors
+cannot revise, advise or pair; the rejecting reviewer cannot implement the immediate
+revision. Assign a different peer and obtain rereview.

@@ -9,6 +9,30 @@ Squad 2.0 is the version of Squad where the client host, the conversation backen
 
 That split is what makes one team portable across all 7 supported hosts — GitHub Copilot, Claude Code, Kiro, OpenCode, Cursor, OpenAI Codex, and Google Antigravity (`copilot|claude|kiro|opencode|cursor|codex|antigravity|all`) — while letting the backend stay local or connect to an external `/v1/conversations` server.
 
+## Shared peer contract
+
+Fresh setup defaults to shared Super Agents. Every working/support peer receives the
+full identical `.squad/shared-instructions.md` baseline materialized from
+`SUPER_AGENT_CHARTER`, including lightweight and cross-host prompts. Names are
+addresses, not jobs; prior expertise is context, not permanent exclusion.
+Coordination, Scribe, Ralph, RAI review and verification are temporary assignments.
+Use one accountable owner per task and independent non-author verification.
+Rejected artifact authors cannot revise, advise or pair; the rejecting reviewer
+cannot implement the immediate revision. Reassign and obtain independent rereview.
+
+Equal capabilities do not widen permissions, negotiate unavailable host tools or
+waive human gates. `@copilot` remains external asynchronous GitHub execution.
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations. Local filesystem state operations
+are valid; non-local state and decision supersession use the configured governed
+mechanism. Missing required tools are reported, not replaced with invented persistence.
+
+Project skills merge `.squad` > `.github` > `.copilot` > `.claude` > `.agents`,
+normalized case-insensitive name deduplication and non-reparse one-level traversal.
+`.squad-templates/` is managed source; host/plugin projections are generated.
+Existing unmarked role teams remain explicit legacy mode (`--roles`) and survive
+ordinary upgrades; [migration](../features/team-setup.md) is separately authorized.
+
 ## Why Squad 2.0 exists
 
 Squad 2.0 separates three concerns that were coupled in Squad 1.x:
@@ -53,7 +77,7 @@ The client plane lives in `@bradygaster/squad-sdk/client` (with `@bradygaster/sq
 | Kiro (`kiro`) | `.kiro/steering/squad.md` (`inclusion: manual`), `.kiro/agents/squad.json`, `.kiro/settings/mcp.json` | Kiro `squad` agent referencing `../steering/squad.md` |
 | OpenCode (`opencode`) | `.opencode/agent/squad.md`, `opencode.json` | OpenCode `@agent` / `task` primitive |
 | Cursor (`cursor`) | `.cursor/agents/squad.md`, `.cursor/rules/squad.mdc` (`alwaysApply: false`), `.cursor/mcp.json` | Cursor subagents or inline charter turn |
-| OpenAI Codex (`codex`) | `.codex/agents/squad.toml` (Codex custom agent with `developer_instructions`), `AGENTS.md` (short pointer block), `.codex/config.toml` (`[mcp_servers.squad_state]`) | Codex multi-agent specialist spawn |
+| OpenAI Codex (`codex`) | `.codex/agents/squad.toml` (Codex custom agent with `developer_instructions`), `AGENTS.md` (short pointer block), `.codex/config.toml` (`[mcp_servers.squad_state]`) | Codex scoped peer spawn |
 | Google Antigravity (`antigravity`) | `.agents/agents/squad.md` (with `squad_state` MCP server in frontmatter), `GEMINI.md` (pointer block) | Antigravity `invoke_subagent` |
 
 #### Host capability matrix (`CAPABILITY_TOKENS_BY_HOST`)

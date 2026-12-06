@@ -11,7 +11,10 @@ source: "extracted from charter boilerplate — identical content in 18+ agent c
 
 Every agent on the team follows identical collaboration patterns for worktree awareness, decision recording, and cross-agent communication. These were previously duplicated in every charter's Collaboration section (~300 bytes × 18 agents = ~5.4KB of redundant context). Now centralized here.
 
-The coordinator's spawn prompt already instructs agents to read decisions.md and their history.md. This skill adds the patterns for WRITING decisions and requesting help.
+For marked shared mode, every prompt includes the full common contract from
+`.squad/shared-instructions.md`, materialized from `SUPER_AGENT_CHARTER`.
+Names and experience are metadata. Coordination, Scribe, Ralph, RAI review and
+verification are temporary assignments; all peers can use applicable skills.
 
 ## Patterns
 
@@ -19,8 +22,12 @@ The coordinator's spawn prompt already instructs agents to read decisions.md and
 Use the `TEAM ROOT` path provided in your spawn prompt. All `.squad/` paths are relative to this root. If TEAM ROOT is not provided (rare), run `git rev-parse --show-toplevel` as fallback. Never assume CWD is the repo root.
 
 ### Decision Recording
-After making a decision that affects other team members, write it to:
-`.squad/decisions/inbox/{your-name}-{brief-slug}.md`
+Record accepted durable decisions only when authorized, using the configured governed
+state mechanism. Local filesystem operations are valid for local state; non-local
+backends require runtime tools. Missing governed tools must be reported, not bypassed.
+An authorized inbox entry uses `.squad/decisions/inbox/{your-name}-{brief-slug}.md`.
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations.
 
 Format:
 ```
@@ -31,13 +38,20 @@ Format:
 ```
 
 ### Cross-Agent Communication
-If you need another team member's input, say so in your response. The coordinator will bring them in. Don't try to do work outside your domain.
+Exchange evidence directly using actual peer handles, or ask the coordinator to relay
+when the host cannot message peers. Each concrete task has one accountable owner;
+coordinate disjoint edit claims. Stay within temporary assignment authority, not
+historical domain boundaries. Never recursively spawn outside the scheduler.
 
 ### Reviewer Protocol
-If you have reviewer authority and reject work: the original author is locked out from revising that artifact. A different agent must own the revision. State who should revise in your rejection response.
+An independent non-author verifies material results. After rejection, authors are
+locked out of that artifact's revision cycle, including advice and pairing. The rejecting
+reviewer must not implement the immediate revision. A different peer owns it and obtains
+independent rereview; equal capabilities never authorize self-approval.
 
 ## Anti-Patterns
 - Don't read all agent charters — you only need your own context + decisions.md
-- Don't write directly to `.squad/decisions.md` — always use the inbox drop-box
-- Don't modify other agents' history.md files — that's Scribe's job
+- Don't bypass the configured governed state mechanism; an authorized local inbox
+  drop-box is valid, but missing required tools never justify a backend switch
+- Don't modify histories without a scoped authorized assignment; preserve historical evidence
 - Don't assume CWD is the repo root — always use TEAM ROOT

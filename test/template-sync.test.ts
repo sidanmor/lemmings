@@ -19,6 +19,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import { parseAgentProvenanceRegistry } from '@bradygaster/squad-sdk/casting';
+import { isSwarmRoster, SUPER_AGENT_CHARTER } from '../packages/squad-sdk/src/coordinator/swarm.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -162,29 +163,55 @@ describe('built-in audit evidence instructions (#2084)', () => {
     ];
     for (const location of locations) {
       const content = readFile(location);
+      expect(content).toContain('Legacy support charter (`--roles` / unmarked role teams only)');
       expect(content).toContain(`.squad/${agent}/audit-trail.md`);
       expect(content).toContain('squad_state_append');
       expect(content).toMatch(/Never overwrite or delete prior\s+entries/);
       expect(content).not.toMatch(/does not create audit logs|do not create histories, audit trails/i);
     }
+  });
 
+  it.each(['rai', 'fact-checker'])('%s installed support follows the active roster mode and scoped persistence', (agent) => {
     const installedCharter = `.squad/agents/${agent}/charter.md`;
     const installedPolicy = `.squad/${agent}/policy.md`;
     if (fileExists(installedCharter) || fileExists(installedPolicy)) {
       expect(fileExists(installedCharter), `${installedCharter} should exist`).toBe(true);
       expect(fileExists(installedPolicy), `${installedPolicy} should exist`).toBe(true);
 
-      const charter = readFile(installedCharter);
-      expect(charter).toContain(`.squad/${agent}/audit-trail.md`);
-      expect(charter).toContain('squad_state_append');
-      expect(charter).toMatch(/Never overwrite or delete prior\s+entries/);
-      expect(charter).not.toMatch(/does not create audit logs|do not create histories, audit trails/i);
-
       const policy = readFile(installedPolicy);
       expect(policy).toContain(`.squad/${agent}/audit-trail.md`);
       expect(policy).toContain('squad_state_append');
       expect(policy).toContain('Never overwrite');
-      expect(policy).not.toMatch(/do not create audit trails|do not create histories, audit trails/i);
+      expect(policy).toMatch(/Never overwrite\s+or delete prior\s+entries/);
+      expect(policy).not.toMatch(/do not create audit trails/i);
+
+      const charter = readFile(installedCharter).replace(/\r\n/g, '\n');
+      if (isSwarmRoster(readFile('.squad/team.md'))) {
+        const shared = readFile('.squad/shared-instructions.md').replace(/\r\n/g, '\n');
+        expect(shared.replace(/^<!--[\s\S]*?-->\s*/, '').trim()).toBe(SUPER_AGENT_CHARTER);
+        expect(charter).toContain(`**ID:** \`${agent}\``);
+        const baseline = charter.split('## Shared Baseline')[1];
+        expect(baseline).toBeDefined();
+        expect(baseline).toBe(
+          readFile('.squad/agents/unit-contract-tester/charter.md').replace(/\r\n/g, '\n').split('## Shared Baseline')[1],
+        );
+        expect(baseline).toContain('SUPER_AGENT_CHARTER');
+        expect(baseline).toContain("Use the current task's objective, accountable ownership and scoped edit authority.");
+        expect(baseline).toContain('no standing review or approval authority is implied');
+        expect(charter).not.toMatch(/audit-trail\.md|squad_state_append/);
+        expect(shared).toContain('Read-only investigations and plan-only requests can finish with evidence and no files, issues,');
+        expect(shared).toContain('decisions, logs or background mutations.');
+        expect(policy).toMatch(/In marked shared mode, any working\/support peer (?:can|may) receive this temporary/);
+        expect(policy).toContain('.squad/shared-instructions.md');
+        expect(policy).toMatch(/Read-only investigations and plan-only requests can finish with evidence and no files,\s+issues, decisions, logs or background mutations\./);
+        expect(policy).toMatch(/Only when an authorized state contract\s+requires (?:it|persistence),[\s\S]*?append[\s\S]*?audit-trail\.md/);
+      } else {
+        expect(charter).toContain(`.squad/${agent}/audit-trail.md`);
+        expect(charter).toContain('squad_state_append');
+        expect(charter).toMatch(/Never overwrite or delete prior\s+entries/);
+        expect(charter).not.toMatch(/does not create audit logs|do not create histories, audit trails/i);
+        expect(policy).not.toMatch(/do not create histories, audit trails/i);
+      }
     }
   });
 });

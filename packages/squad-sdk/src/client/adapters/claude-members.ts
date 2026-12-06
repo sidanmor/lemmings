@@ -14,6 +14,7 @@ import { parseCharterMarkdown } from '../../agents/charter-compiler.js';
 import { VALID_REASONING_EFFORTS } from '../../config/models.js';
 import type { ClientContext, ProjectionFile } from './types.js';
 import { readContained } from './safe-path.js';
+import { isSwarmRoster, SUPER_AGENT_CHARTER } from '../../coordinator/swarm.js';
 
 /** Charter extension heading (charter §8: namespace `squad`, name `host-claude`). */
 export const CLAUDE_HOST_EXTENSION = 'X-squad-host-claude';
@@ -138,6 +139,7 @@ export function renderClaudeMember(
   /** `squad_state` tool-name prefix: `mcp__squad_state__` (project `.mcp.json`) or the plugin's. */
   mcpPrefix = 'mcp__squad_state__',
   linked = false,
+  shared = false,
 ): string {
   const parsed = parseCharterMarkdown(charter);
   const host = parseClaudeHostSettings(charter);
@@ -147,7 +149,7 @@ export function renderClaudeMember(
 
   const routed = routing.filter((r) => r.routeTo === id).map((r) => r.workType);
   const summary = parsed.identity.purpose ?? (role ? `${name}, ${role.replace(/[.\s]+$/, '')}.` : `${name}, Squad team member.`);
-  const description = oneLine(
+  const description = shared ? `${id}, general-purpose shared peer. Expertise and support duties are temporary assignments.` : oneLine(
     `${summary}${routed.length > 0 ? ` Owns: ${routed.join('; ')}.` : ''} Spawned by the Squad coordinator.`,
   );
 
@@ -199,7 +201,8 @@ export function renderClaudeMember(
     `${generatedNote}\n${notesBlock}\n` +
     `You are **${name}**${role ? `, ${role},` : ''} on this project's Squad team.\n\n` +
     readCharter +
-    `Your charter is authoritative: follow its responsibilities and boundaries, and the task in the spawn prompt.\n\n` +
+    (shared ? `${SUPER_AGENT_CHARTER}\n\nYour retained charter and routing describe expertise and prior assignments, not capability exclusions. Preserve project safety and permission gates.\n\n` :
+      `Your charter is authoritative: follow its responsibilities and boundaries, and the task in the spawn prompt.\n\n`) +
     `Squad dispatches specialists only from the coordinator: do not spawn subagents of your own. ` +
     `Read and write shared team state through the \`squad_state\` MCP tools (\`${mcpPrefix}*\`) when they are available.\n` +
     linkedCharter
@@ -222,6 +225,8 @@ export function projectClaudeMembers(
   const squadAbs = linked ? path.resolve(ctx.teamDir!) : path.resolve(ctx.root, squadDir);
   const agentsAbs = path.join(squadAbs, 'agents');
   const routing = readRouting(squadAbs);
+  let shared = false;
+  try { shared = isSwarmRoster(readContained(squadAbs, 'team.md')); } catch { /* absent roster: legacy projection */ }
   const ids = memberIds(agentsAbs);
   // Effort overrides are this project's own settings, even when the team is linked.
   const effortConfig = readEffortConfig(path.resolve(ctx.root, squadDir));
@@ -238,7 +243,7 @@ export function projectClaudeMembers(
       kind: 'managed',
       path: `${CLAUDE_AGENTS_DIR}/${id}.md`,
       ownedMarker,
-      content: renderClaudeMember(id, charter, routing, squadDir, generatedNote, effortConfig(id), mcpPrefix, linked),
+      content: renderClaudeMember(id, charter, routing, squadDir, generatedNote, effortConfig(id), mcpPrefix, linked, shared),
     });
   }
 

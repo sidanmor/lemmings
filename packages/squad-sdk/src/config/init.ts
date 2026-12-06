@@ -1364,6 +1364,7 @@ ${roster.map(a => `| ${cell(a.name)} | ${cell(a.role)} | \`.squad/agents/${cell(
 ${projectDescription ? `- **Description:** ${cell(projectDescription)}\n` : ''}- **Created:** ${new Date().toISOString().split('T')[0]}
 `;
 
+    if (swarm) await writeIfNotExists(join(squadDir, 'shared-instructions.md'), SUPER_AGENT_CHARTER);
     if (existingTeam === undefined || options.agents) await writeIfNotExists(teamPath, teamContent);
     else skippedFiles.push(toRelativePath(teamPath));
     if (options.roles && !swarm && !parseRoster(existingTeam ?? teamContent).length) {

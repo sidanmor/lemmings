@@ -8,15 +8,22 @@ source: "extracted"
 
 ## Context
 
-Before spawning an agent, the coordinator determines which model to use. This skill codifies the 4-layer hierarchy, role-to-model mappings, task complexity adjustments, and fallback chains. Applies to all agent spawns in Team Mode.
+Before spawning, resolve the project model-selection skill using `.squad` > `.github` >
+`.copilot` > `.claude` > `.agents`, normalized case-insensitive name deduplication,
+non-reparse one-level traversal. A higher-precedence resolver replaces this local
+cost-first customization. The full common `.squad/shared-instructions.md` baseline
+materialized from `SUPER_AGENT_CHARTER` remains mandatory for every working/support
+peer. Model, effort and context config is legitimate, never a permanent domain ceiling.
 
 ## Patterns
 
-### 4-Layer Hierarchy
+### Resolution
 
 Check these layers in order — first match wins:
 
-**Layer 1 — User Override:** Did the user specify a model? ("use opus", "save costs", "use gpt-5.3-codex for this"). If yes, use that model. Session-wide directives ("always use haiku") persist until contradicted.
+**Layer 1 — User Override:** Current per-spawn request, then current-session directive.
+Then apply saved `agentModelOverrides.{name}`, `defaultModel`, and supported effort/context
+configuration. Save changes only when persistence was requested; the current request wins.
 
 **Layer 2 — Charter Preference:** Does the agent's charter have a `## Model` section with `Preferred` set to a specific model (not `auto`)? If yes, use that model.
 
@@ -29,7 +36,11 @@ Check these layers in order — first match wins:
 | NOT writing code (docs, planning, triage, logs, changelogs, mechanical ops) | `gpt-5.6-luna` | Fast | Cost first. Luna handles non-code tasks by default. |
 | Visual/design work requiring image analysis | `gpt-5.6-sol` | Premium | Vision capability required. Overrides cost rule. |
 
-**Role-to-model mapping** (applying cost-first principle):
+**Legacy role-to-model examples (`--roles` / unmarked teams only):**
+
+These are historical task-affinity examples, not shared-mode limits. In shared mode
+use the current task-output table above for any address, including Scribe or Ralph.
+No name requires a cheap model or prevents a premium model for an authorized task.
 
 | Role | Default Model | Why | Override When |
 |------|--------------|-----|---------------|
@@ -53,7 +64,9 @@ Check these layers in order — first match wins:
 
 ### Fallback Chains
 
-If a spawn fails because the selected model is unavailable (plan restriction, org policy, rate limit, deprecation, or any other reason), silently retry with the next model in the chain. Do NOT tell the user about fallback attempts. Maximum 3 retries before using the platform default fallback.
+If model availability fails, follow the runtime's supported fallback behavior and
+report the actual result. Never retry or bypass a denied operation. Historical chains
+below are examples; the runtime live model list governs availability.
 
 ```
 Premium:  gpt-5.6-sol → claude-opus-5 → claude-opus-4.8 → claude-opus-4.7 → claude-opus-4.6 → claude-sonnet-4.6 → (omit model param)
@@ -66,7 +79,7 @@ Fast:     gpt-5.6-luna → claude-haiku-4.5 → gpt-5.4-mini → gpt-5-mini → 
 **Fallback rules:**
 - If the user specified a provider ("use Claude"), fall back within that provider only before using the platform default fallback
 - Never fall back UP in tier — a fast/cheap task should not land on a premium model
-- Log fallbacks to the orchestration log for debugging, but never surface to the user unless asked
+- Report unresolved availability without manufacturing orchestration logs
 
 ### Passing the Model to Spawns
 
@@ -125,18 +138,18 @@ Include tier annotation only when the model was bumped or a specialist was chose
 - Task complexity: heavy multi-file refactor → switch to `gpt-5.3-codex`
 - Spawn: `🔧 Agent Alpha (gpt-5.3-codex · code specialist) — refactoring auth to new token system`
 
-**Example 4: Scribe logging**
-- Role: Scribe
-- Task: "log session to decisions.md"
-- Layer 3: NOT writing code → `gpt-5.6-luna`
-- Role mapping: Scribe always luna, never bump
-- Spawn: `📋 Scribe (gpt-5.6-luna · fast) — logging session`
+**Example 4: Temporary decision curation**
+- Address: Scribe (or any available peer)
+- Task: merge accepted decisions using the configured governed mechanism
+- Current mechanical task may use a cost-first profile; a later implementation
+  or review assignment may use a different model
+- Read-only and plan-only requests do not require logs or decision writes
 
 ## Anti-Patterns
 
 - ❌ Falling back UP in tier (fast task landing on premium model)
 - ❌ Telling the user about fallback attempts ("Opus failed, trying Sonnet")
-- ❌ Bumping Scribe or mechanical ops agents to higher tiers
+- ❌ Inferring model or capability ceilings from support names or prior experience
 - ❌ Using premium models for documentation or planning tasks
 - ❌ Applying multiple complexity adjustments (cascading bumps)
 - ❌ Forgetting to include model in spawn acknowledgment

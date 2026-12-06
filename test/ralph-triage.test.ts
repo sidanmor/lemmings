@@ -11,6 +11,7 @@ import {
   type ModuleOwnership,
 } from '../packages/squad-sdk/src/ralph/triage.js';
 import type { GhIssue, GhPullRequest } from '../packages/squad-cli/src/cli/core/gh-cli.js';
+import { SWARM_ROSTER_MARKER } from '../packages/squad-sdk/src/coordinator/swarm.js';
 
 const TEAM_MD = [
   '# Team',
@@ -113,6 +114,22 @@ describe('ralph triage parser helpers', () => {
       const roster = parseRoster(TEAM_MD);
       expect(roster.some((member) => member.name === 'Scribe')).toBe(false);
       expect(roster.some((member) => member.name === 'Ralph')).toBe(false);
+    });
+
+    it('keeps all legacy support exclusions and ignores the named support section in role mode', () => {
+      const legacy = `${TEAM_MD}\n| Rai | Responsible AI |\n| Fact Checker | Verification |\n| fact-checker | Verification |\n\n## Named Support Peers\n| Name | Role |\n| --- | --- |\n| Helper | Decision curation |`;
+      expect(parseRoster(legacy).map(member => member.name)).toEqual([
+        'Team Lead', 'Runtime Engineer', 'Quality Engineer', 'Experience Engineer',
+      ]);
+      expect(triageIssue(issue('Unmatched work'), [], [], parseRoster(legacy))?.agent.name).toBe('Team Lead');
+    });
+
+    it('retains Role-column compatibility but lifts support exclusions only with an exact shared marker', () => {
+      const shared = `${SWARM_ROSTER_MARKER}\n${TEAM_MD}`;
+      expect(parseRoster(shared).map(member => member.name)).toEqual([
+        'Team Lead', 'Runtime Engineer', 'Quality Engineer', 'Experience Engineer', 'Scribe', 'Ralph',
+      ]);
+      expect(parseRoster(`Quoted ${SWARM_ROSTER_MARKER}\n${TEAM_MD}`)).toEqual(parseRoster(TEAM_MD));
     });
 
     it('returns empty array for empty roster', () => {

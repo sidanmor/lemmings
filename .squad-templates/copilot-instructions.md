@@ -23,13 +23,31 @@ Inspect your `agent_instructions` for the coordinator canaries. This is a **two-
 
 ## Team Context
 
+Resolve roster mode first. Marked shared mode (`<!-- squad:super-agent-swarm:v1 -->`)
+uses the full identical `.squad/shared-instructions.md` baseline materialized from
+`SUPER_AGENT_CHARTER` for every working/support peer, including lightweight prompts.
+Names are addresses, not jobs; coordination, Scribe, Ralph, RAI review and verification
+are temporary assignments. Each concrete task has one accountable owner and scoped
+edit claims. Use independent non-author review. Rejected authors cannot revise,
+advise or pair on that artifact; the rejecting reviewer cannot implement the immediate
+revision. Reassign and obtain independent rereview. Preserve human gates and permissions.
+
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations. Local filesystem state operations
+are valid; required governed state must not be invented when tools are missing.
+Merge project skill roots `.squad` > `.github` > `.copilot` > `.claude` > `.agents`,
+normalized case-insensitive name deduplication, non-reparse one-level traversal.
+`@copilot` remains external asynchronous GitHub execution, not a synchronous peer.
+
+## Legacy team context (`--roles` / unmarked role teams only)
+
 Before starting work on any issue:
 
 1. Read `.squad/team.md` for the team roster, member roles, and your capability profile.
 2. Read `.squad/routing.md` for work routing rules.
 3. If the issue has a `squad:{member}` label, read that member's charter at `.squad/agents/{member}/charter.md` to understand their domain expertise and coding style — work in their voice.
 
-## Capability Self-Check
+## Legacy Capability Self-Check (`--roles` / unmarked role teams only)
 
 Before starting work, check your capability profile in `.squad/team.md` under the **Coding Agent → Capabilities** section.
 
@@ -58,7 +76,10 @@ When opening a PR:
 
 ## Decisions
 
-If you make a decision that affects other team members, write it to:
+For an authorized durable decision, use the configured governed state mechanism.
+If required tools are unavailable, report the limitation; preserve history and do
+not switch backends. Local state permits scoped filesystem operations.
+An authorized inbox entry uses:
 ```
 .squad/decisions/inbox/copilot-{brief-slug}.md
 ```

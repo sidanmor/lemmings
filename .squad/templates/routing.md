@@ -1,36 +1,33 @@
-# Work Routing
+# Work Assignment
 
-How to decide who handles what.
+## Shared mode
 
-## Routing Table
+All working and support peers use `.squad/shared-instructions.md`, materialized
+from `SUPER_AGENT_CHARTER`. Names are addresses, not permanent domains.
+Each concrete task has exactly one accountable owner; select by objective,
+availability, evidence and scoped authority. Coordinate disjoint edit claims.
+Split only independent deliverables; do not launch speculative fan-out.
+
+Coordination, Scribe, Ralph, RAI review and verification are temporary assignments.
+An independent non-author verifies material work. Rejected authors cannot revise,
+advise or pair on that artifact; the rejecting reviewer cannot implement its
+immediate revision. Assign another peer and obtain independent rereview.
+
+Read-only investigations and plan-only requests can finish with evidence and no
+files, issues, decisions, logs or background mutations. Local state permits scoped
+filesystem operations; required decision supersession uses governed state tools.
+`@copilot` is external asynchronous GitHub execution, not a local synchronous peer.
+
+## Experience map
 
 | Work Type | Route To | Examples |
 |-----------|----------|----------|
 
-Preset installation adds concrete routes for the configured team. Add or edit rows
-here only when their agent names also exist in the casting registry.
+Rows are optional nonexclusive experience metadata, not capability restrictions.
 
-## Issue Routing
+## Legacy role routing (`--roles` / unmarked role teams only)
 
-| Label | Action | Who |
-|-------|--------|-----|
-| `squad` | Triage: analyze issue, assign `squad:{member}` label | Lead |
-| `squad:{name}` | Pick up issue and complete the work | Named member |
-
-### How Issue Assignment Works
-
-1. When a GitHub issue gets the `squad` label, the **Lead** triages it — analyzing content, assigning the right `squad:{member}` label, and commenting with triage notes.
-2. When a `squad:{member}` label is applied, that member picks up the issue in their next session.
-3. Members can reassign by removing their label and adding another member's label.
-4. The `squad` label is the "inbox" — untriaged issues waiting for Lead review.
-
-## Rules
-
-1. **One accountable owner** — select exactly one primary specialist for each work item.
-2. **Bounded collaboration** — request input only from specialists whose domain is materially needed.
-3. **Quick facts → coordinator answers directly.** Don't spawn an agent for "what port does the server run on?"
-4. **When two agents could handle it**, pick the one whose domain is the primary deliverable.
-5. **Split only independent deliverables.** Do not fan out multiple owners over the same artifact.
-6. **Scribe is decision-only.** Spawn Scribe only when accepted durable decisions require merging.
-7. **Issue-labeled work** — when a `squad:{member}` label is applied to an issue, route to that member. The Lead handles all `squad` (base label) triage.
-8. **Review and escalation** — follow `.squad/governance.md`.
+Preserve configured domain routing and the local bounded-collaboration policy.
+Select one primary owner by deliverable, ask for materially needed bounded input,
+split only independent outcomes, and follow `.squad/governance.md`.
+Lead triage and standing Scribe decision-only behavior are legacy-only.

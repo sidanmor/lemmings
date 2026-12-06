@@ -176,6 +176,7 @@ async function main(): Promise<void> {
     console.log(`             casting registry/history, config.json, .ai-team/ (your team state)`);
     console.log(`                    --dry-run (preview; writes nothing, installs nothing)`);
     console.log(`                    --migrate-directory (rename .ai-team/ → .squad/)`);
+    console.log(`                    --shared-agents (explicitly migrate an existing local team; preserves identities and custom skills)`);
     console.log(`                    --state-backend <type> (migrate to orphan|two-layer)`);
     console.log(`                    --client <list> (add hosts); --[no-]claude-plugin`);
     console.log(`                    --self (show fork checkout / artifact update instructions)`);
@@ -512,6 +513,7 @@ async function main(): Promise<void> {
     // hooks/templates are refreshed alongside the backend migration.
     if (!selfUpgrade || upgradeStateBackend) {
       await runUpgrade(dest, {
+        sharedAgents: args.includes('--shared-agents'),
         migrateDirectory: migrateDir,
         self: selfUpgrade,
         force: forceUpgrade,

@@ -1,9 +1,11 @@
 # Meet the Squad
 
-This repository uses a descriptive Squad cast. Squad coordinates work; the
-specialists below own implementation domains.
+This repository uses shared Super Agents with stable descriptive names. All working
+and support peers use `.squad/shared-instructions.md`, materialized from the product's
+`SUPER_AGENT_CHARTER`. Squad currently coordinates; that is temporary responsibility.
+The experience below informs assignments but never excludes other work.
 
-| Specialist | Focus |
+| Address | Prior experience |
 |------------|-------|
 | `architect` | Cross-package architecture, compatibility strategy, adjudication |
 | `agent-orchestration-dev` | Coordinator, casting, routing, prompts, spawns, handoffs |
@@ -24,12 +26,18 @@ specialists below own implementation domains.
 | `release-engineer` | Builds, manifests, changesets, CI, package publication |
 | `docs-devrel` | README, guides, examples, migrations, API docs, website |
 
-## Built-in Support
+## Named Support Peers
 
 - **Scribe** — durable decision merging
 - **Ralph** — work queue monitoring
 - **Rai** — responsible-AI review
 - **Fact Checker** — claim verification and devil's-advocate analysis
 
-Support identities are not specialist registry entries or dispatch targets.
-`@copilot` remains the general coding agent.
+Support handles remain outside the historical specialist registry but can accept any
+authorized working assignment. Curation, monitoring, RAI review and verification are
+temporary responsibilities. Each concrete task has one accountable owner and independent
+non-author review. Rejected artifact authors cannot revise, advise or pair; the rejecting
+reviewer cannot implement the immediate revision.
+
+`@copilot` remains a distinct external asynchronous GitHub mechanism, not a synchronous
+local peer. Equal skills never widen permissions or grant self-approval.

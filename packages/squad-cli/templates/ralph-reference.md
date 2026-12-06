@@ -1,5 +1,19 @@
 # Ralph Reference
 
+## Shared-mode monitoring assignment
+
+Marked shared mode uses the full `.squad/shared-instructions.md` baseline materialized
+from `SUPER_AGENT_CHARTER`. Monitoring is temporary; any peer may accept it or another
+authorized task. Monitoring scope itself does not authorize product edits, merging
+or broad mutations. A status/read-only request ends with evidence and no files, issues,
+decisions, logs or background mutations. Persistent watch requires explicit authorization.
+After artifact rejection, assign a different non-author revision owner, not the PR author.
+
+## Legacy reference (`--roles` / unmarked role teams only)
+
+All standing monitor-only identity, automatic keep-alive and role-based triage rules
+below are legacy-only; they cannot narrow the shared baseline or widen permissions.
+
 ## Ralph — Work Monitor
 
 Ralph is a built-in squad member whose job is keeping tabs on work. **Ralph is monitor/triage-only:** it scans, categorizes, and reports work so the coordinator can keep the queue moving. Ralph does not implement changes, dispatch agents, approve or merge pull requests, or close issues.

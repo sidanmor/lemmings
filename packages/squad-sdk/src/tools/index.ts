@@ -11,6 +11,7 @@
  */
 
 import * as path from 'node:path';
+import { discoverProjectSkills, normalizeSkillId } from '../skills/project-discovery.js';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import type { SquadTool, SquadToolResult } from '../adapter/types.js';
@@ -1367,23 +1368,15 @@ export class ToolRegistry {
           // since #1126/#1304). The legacy locations are read-only fallbacks so users
           // who haven't migrated yet can still read existing skills via this tool.
           const githubSkillDir = path.join(projectRoot, '.github', 'skills', args.skillName);
-          const copilotSkillDir = path.join(projectRoot, '.copilot', 'skills', args.skillName);
-          const legacySkillDir = path.join(this.squadRoot, 'skills', args.skillName);
-
-          let skillDir: string;
-          if (args.operation === 'write') {
-            skillDir = githubSkillDir;
-          } else if (this.storage.existsSync(path.join(githubSkillDir, 'SKILL.md'))) {
-            skillDir = githubSkillDir;
-          } else if (this.storage.existsSync(path.join(copilotSkillDir, 'SKILL.md'))) {
-            skillDir = copilotSkillDir;
-          } else {
-            skillDir = legacySkillDir;
-          }
-          const skillFile = path.join(skillDir, 'SKILL.md');
+          const entry = discoverProjectSkills(projectRoot, this.storage, path.basename(this.squadRoot))
+            .find(s => normalizeSkillId(s.id) === normalizeSkillId(args.skillName));
+          const skillDir = githubSkillDir;
+          const skillFile = args.operation === 'read'
+            ? entry?.file ?? path.join(skillDir, 'SKILL.md')
+            : path.join(skillDir, 'SKILL.md');
 
           if (args.operation === 'read') {
-            const content = this.storage.readSync(skillFile);
+            const content = entry?.content;
             if (content === undefined) {
               return {
                 textResultForLlm: `Skill not found: ${args.skillName}`,

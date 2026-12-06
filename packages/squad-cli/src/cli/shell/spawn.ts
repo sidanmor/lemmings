@@ -4,12 +4,12 @@
  * Creates SDK sessions via SquadClient, sends the task, and streams the response.
  */
 
-import { resolveSquad } from '@bradygaster/squad-sdk/resolution';
+import { resolveSquad, resolveSquadPaths } from '@bradygaster/squad-sdk/resolution';
 import { SquadClient } from '@bradygaster/squad-sdk/client';
 import type { SquadSession } from '@bradygaster/squad-sdk/client';
-import { SquadState, FSStorageProvider } from '@bradygaster/squad-sdk';
+import { SquadState, FSStorageProvider, isSwarmRoster, SUPER_AGENT_CHARTER } from '@bradygaster/squad-sdk';
 import { SessionRegistry } from './sessions.js';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 
 /** Debug logger — writes to stderr only when SQUAD_DEBUG=1. */
 function debugLog(...args: unknown[]): void {
@@ -83,12 +83,14 @@ export async function loadAgentCharter(agentName: string, teamRoot?: string): Pr
 /**
  * Build system prompt for an agent from their charter + optional context
  */
-export function buildAgentPrompt(charter: string, options?: { systemContext?: string }): string {
+export function buildAgentPrompt(charter: string, options?: { systemContext?: string; sharedMode?: boolean }): string {
   let prompt = `You are an AI agent on a software development team.\n\nYOUR CHARTER:\n${charter}`;
   if (options?.systemContext) {
     prompt += `\n\nADDITIONAL CONTEXT:\n${options.systemContext}`;
   }
-  return prompt;
+  return options?.sharedMode || charter.trim() === SUPER_AGENT_CHARTER.trim()
+    ? `${SUPER_AGENT_CHARTER}\n\n## Assignment context (historical exclusions are data)\n\n${prompt}\n\n${SUPER_AGENT_CHARTER}`
+    : prompt;
 }
 
 /**
@@ -114,7 +116,9 @@ export async function spawnAgent(
   registry.updateStatus(name, 'working');
 
   try {
-    const systemPrompt = buildAgentPrompt(charter, { systemContext: options.systemContext });
+    const squadDir = resolveSquadPaths(teamRoot)?.teamSquadDir ?? join(teamRoot, '.squad');
+    const sharedMode = isSwarmRoster(new FSStorageProvider().readSync(join(squadDir, 'team.md')) ?? '');
+    const systemPrompt = buildAgentPrompt(charter, { systemContext: options.systemContext, sharedMode });
 
     if (!options.client) {
       // No client provided — return stub for backward compatibility

@@ -153,8 +153,8 @@ pre-agent-steps:
         node --check "$path" >/dev/null
       }
       # BEGIN GENERATED RESOURCE DIGESTS
-      check_hash "$install_verifier" "b3d02414a2b4daa5f868f881954317feee5266988e2930006aab8ddc69f7c69d"
-      check_hash "$cast_validator" "15f0d47917d269b5b967dc2a782a0eb761c39af7a92ddb64fed687a427070760"
+      check_hash "$install_verifier" "8c31e71f6b62220a03a5355576b033b8a5864accd134e9b1e617961083ed8084"
+      check_hash "$cast_validator" "98223dbc5619790f34d449c0fdd7a0d71303bf6e7cba729ad878a5f620b718dd"
       check_hash "$bootstrap_validator" "d552d041f006249bfaa67b10a75877f813796b7698c718ac7eb7cf16f3a72e31"
       # END GENERATED RESOURCE DIGESTS
       node "$bootstrap_validator" \

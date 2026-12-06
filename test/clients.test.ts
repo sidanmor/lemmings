@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import {
   CLIENT_IDS,
   CLIENT_ADAPTERS,
@@ -1289,6 +1290,8 @@ describe('PR #2251 review threads & reviewer gate regressions', () => {
   });
 
   it('Thread 6: plain runInit and runUpgrade pipelines only bootstrap Copilot and make zero non-Copilot client changes', async () => {
+    // Repository-local fixtures must not resolve the enclosing project's team.
+    execFileSync('git', ['init', '--quiet', root]);
     const prevNonInteractive = process.env['SQUAD_NONINTERACTIVE'];
     const prevNoColor = process.env['NO_COLOR'];
     const prevStandalone = process.env['SQUAD_STANDALONE_HOME'];

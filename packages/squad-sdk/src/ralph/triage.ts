@@ -1,5 +1,6 @@
 import { normalizeEol } from '../utils/normalize-eol.js';
 import { slugify } from '../utils/slugify.js';
+import { isSwarmRoster } from '../coordinator/swarm.js';
 
 export { slugify } from '../utils/slugify.js';
 
@@ -110,26 +111,38 @@ export function parseRoster(teamMd: string): TeamMember[] {
 
   if (!table) return [];
 
-  const nameIndex = findColumnIndex(table.headers, ['name']);
-  const roleIndex = findColumnIndex(table.headers, ['role']);
-  if (nameIndex < 0 || roleIndex < 0) return [];
+  const shared = isSwarmRoster(teamMd);
+  const tables = [table];
+  if (shared) {
+    const support = parseTableSection(teamMd, /^##\s*named\s*support\s*peers\b/i);
+    if (support) tables.push(support);
+  }
 
-  // Built-in support agents are never triage targets or advertised specialists.
-  // Compared after `toLowerCase()`, so the keys must be lowercase too (`Rai` never matched).
+  // Historical support exclusions apply only to unmarked role-based teams.
   const excluded = new Set(['scribe', 'ralph', 'rai', 'fact checker', 'fact-checker']);
   const members: TeamMember[] = [];
 
-  for (const row of table.rows) {
-    const name = cleanCell(row[nameIndex] ?? '');
-    const role = cleanCell(row[roleIndex] ?? '');
-    if (!name || !role) continue;
-    if (excluded.has(name.toLowerCase())) continue;
+  for (const current of tables) {
+    const nameIndex = findColumnIndex(current.headers, ['name']);
+    const roleIndex = findColumnIndex(current.headers, shared ? ['experience', 'role'] : ['role']);
+    if (nameIndex < 0 || roleIndex < 0) {
+      if (current === table) return [];
+      continue;
+    }
 
-    members.push({
-      name,
-      role,
-      label: `squad:${slugify(name)}`,
-    });
+    for (const row of current.rows) {
+      const name = cleanCell(row[nameIndex] ?? '');
+      const role = cleanCell(row[roleIndex] ?? '');
+      if (!name || !role) continue;
+      if (!shared && excluded.has(name.toLowerCase())) continue;
+
+      members.push({
+        name,
+        role,
+        label: `squad:${slugify(name)}`,
+      });
+    }
+    if (current === table && !members.length) return [];
   }
 
   return members;
