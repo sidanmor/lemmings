@@ -24,7 +24,7 @@ standalone options that require published fork artifacts.
 
 | Command | Description | Requires `.squad/` |
 |---------|-------------|:------------------:|
-| `lemmings` | Enter the fork's interactive shell (no arguments). For native Copilot, use `copilot --agent squad`. | No |
+| `lemmings` | Enter the fork's interactive shell (no arguments). For native Copilot, use `copilot --agent lemmings`. | No |
 | `lemmings init` | Initialize Squad in the current repo (idempotent — safe to run multiple times) | No |
 | `lemmings init --state-backend <type>` | Initialize with a specific state backend (`local`, `orphan`, `two-layer`) | No |
 | `lemmings init --client <list>` | Also project Squad into other AI hosts: comma-separated `copilot`, `claude`, `kiro`, `opencode`, `cursor`, `codex`, `antigravity`, or `all`; persisted in `.squad/config.json` `clients[]` | No |
@@ -60,7 +60,7 @@ standalone options that require published fork artifacts.
 | `lemmings watch --max-duration D` | Stop after a duration such as `8h` (ms, s, m, h, d) | Yes |
 | `lemmings watch --claims <none\|git-ref>` | Claim issues before dispatch so several watchers never pick the same one (default: `none`; config: `watch.claims`) | Yes |
 | `lemmings watch --copilot-flags "..."` | Extra flags for Copilot CLI | Yes |
-| `lemmings shell` | **Deprecated** — Launch interactive shell explicitly. Use `copilot --agent squad` instead. | No |
+| `lemmings shell` | **Deprecated** — Launch interactive shell explicitly. Use `copilot --agent lemmings` instead. | No |
 | `lemmings copilot` | Add the @copilot coding agent to the team | Yes |
 | `lemmings copilot --off` | Remove @copilot from the team | Yes |
 | `lemmings copilot --auto-assign` | Enable auto-assignment for @copilot | Yes |
@@ -73,7 +73,7 @@ standalone options that require published fork artifacts.
 | `lemmings aspire --docker` | Force Docker mode for Aspire | No |
 | `lemmings dashboard` | Live local page of the team's Claude Code sessions on 127.0.0.1 (`stop`, `status`, `--detach`, `--open`, `--session <id>`, `--stream <file>`); see [Claude Code plugin](../features/claude-code-plugin.md#team-dashboard) | No |
 | `lemmings upstream add\|remove\|list\|sync` | Manage upstream Squad sources | Yes |
-| `copilot --agent squad` | Launch the native Copilot coordinator in an initialized project | Yes |
+| `copilot --agent lemmings` | Launch the native Copilot coordinator in an initialized project (or use `/agent lemmings` in Copilot CLI) | Yes |
 | `lemmings nap` | Context hygiene (compress, prune, archive .squad/ state) | Yes |
 | `lemmings nap --deep` | Same as `lemmings nap`, but keeps only the last 3 `##` history sections (default 5) | Yes |
 | `lemmings nap --dry-run` | Preview cleanup actions without changes | Yes |

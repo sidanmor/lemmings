@@ -597,7 +597,7 @@ describe('coordinator spawn guidance contract (#1720)', () => {
     '### Per-Agent Context Tier',
     '### How to Spawn an Agent',
   ];
-  const AGENT_FILES = ['.squad-templates/squad.agent.md', '.github/agents/squad.agent.md'];
+  const AGENT_FILES = ['.squad-templates/squad.agent.md', '.github/agents/lemmings.agent.md'];
   const REFERENCE_FILE = '.squad-templates/model-selection-reference.md';
   const SPAWN_REFERENCE_FILE = '.squad-templates/spawn-reference.md';
 

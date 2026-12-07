@@ -170,7 +170,7 @@ async function main(): Promise<void> {
     console.log(`             Creates .squad/config.json pointing to an external team root`);
     console.log(`  ${BOLD}upgrade${RESET}    Update Squad-owned files to latest version`);
     console.log(`             Overwrites (content-compared, customized copies backed up to`);
-    console.log(`             <file>.local-backup first): .github/agents/squad.agent.md,`);
+    console.log(`             <file>.local-backup first): .github/agents/lemmings.agent.md,`);
     console.log(`             .github/skills/*, .github/workflows/squad-*.yml, .squad/templates/`);
     console.log(`             Never touches: team.md, routing.md, decisions, agents/*/history.md,`);
     console.log(`             casting registry/history, config.json, .ai-team/ (your team state)`);

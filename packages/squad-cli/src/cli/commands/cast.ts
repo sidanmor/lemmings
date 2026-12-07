@@ -63,7 +63,7 @@ function assertCastTargetsConfined(squadDir: string, teamRoot: string, agentDir:
       path.join(squadDir, 'team.md'), path.join(squadDir, 'routing.md'), castingDir, ...castingEntries]
       .map((t): [string, string] => [squadDir, t]),
     [teamRoot, path.join(teamRoot, 'squad.config.ts')],
-    [teamRoot, path.join(teamRoot, '.github', 'agents', 'squad.agent.md')],
+    [teamRoot, path.join(teamRoot, '.github', 'agents', 'lemmings.agent.md')],
   ];
   for (const [root, target] of targets) {
     const link = symlinkUnder(root, target);
@@ -418,7 +418,7 @@ export async function runCastAdd(cwd: string, options: CastAddOptions): Promise<
   try {
     syncTeamCapabilities({
       squadDir,
-      agentFile: path.join(teamRoot, '.github', 'agents', 'squad.agent.md'),
+      agentFile: path.join(teamRoot, '.github', 'agents', 'lemmings.agent.md'),
       storage,
     });
   } catch {

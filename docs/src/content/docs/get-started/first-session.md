@@ -1,7 +1,7 @@
 # Your First Session
 ## Start a Super Agent Swarm
 
-From your project directory, run `lemmings init`. Open `lemmings` for the interactive shell, or `copilot --agent squad` for the native Copilot coordinator. Describe an outcome you can check, for example:
+From your project directory, run `lemmings init`. Open `lemmings` for the interactive shell, or `copilot --agent lemmings` for the native Copilot coordinator. Describe an outcome you can check, for example:
 
 ```text
 Add ingredient search to the recipe list without changing the existing API.
@@ -34,9 +34,9 @@ lemmings init --roles
 You'll see:
 ```
 ✅ Squad installed.
-   .github/agents/squad.agent.md — coordinator agent
+   .github/agents/lemmings.agent.md — coordinator agent
    .squad/templates/ — 11 template files
-Open GitHub Copilot and select Squad from the agent list.
+Open GitHub Copilot and select Lemmings from the agent list.
 ```
 
 ---
@@ -45,7 +45,7 @@ Start the Copilot CLI:
 ```bash
 copilot
 ```
-Select **Squad** from the `/agent` list (CLI) or `/agents` (VS Code). Squad greets you by name:
+Use `/agent lemmings` in Copilot CLI or select **Lemmings** in VS Code's agent picker. Squad greets you by name:
 ```
 Hey Brady, what are you building?
 ```

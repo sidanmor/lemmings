@@ -76,7 +76,7 @@ export async function listClients(dest: string): Promise<ClientListResult> {
       if (id === 'copilot') {
         // The coordinator file is bootstrapped by init/upgrade rather than projected, but it is
         // what the Copilot host actually loads — report it alongside .mcp.json.
-        const coordinator = '.github/agents/squad.agent.md';
+        const coordinator = '.github/agents/lemmings.agent.md';
         if (!files.some((f) => f.path === coordinator)) {
           files.unshift({ path: coordinator, present: fs.existsSync(path.join(dest, coordinator)) });
         }
@@ -150,6 +150,7 @@ export async function runClientCommand(dest: string, args: string[]): Promise<nu
         return 0;
       }
       reportClientResults(synced.results);
+      if (synced.results.some((r) => r.action === 'error')) return 1;
       console.log(`${GREEN}✓${RESET} clients configured: ${synced.clients.join(', ')}`);
       return 0;
     } catch (err) {
@@ -163,7 +164,8 @@ export async function runClientCommand(dest: string, args: string[]): Promise<nu
     // subagent descriptions are built from it. Only Squad-managed files are rewritten.
     try {
       const squadDir = detectSquadDir(dest).path;
-      const synced = await syncClients(dest, squadDir, { dryRun, warn: (m) => console.warn(m) });
+      const configured = readConfiguredClients(squadDir);
+      const synced = await syncClients(dest, squadDir, { clients: configured.length ? configured : ['copilot'], dryRun, warn: (m) => console.warn(m) });
       if (synced.clients.length === 0) {
         console.log('No client hosts configured in .squad/config.json; nothing to sync. Add one with: lemmings client add <list>');
         return 0;

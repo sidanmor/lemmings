@@ -919,7 +919,7 @@ describe('downloaded session replay regressions', () => {
       '.squad-templates/spawn-reference.md',
       '.squad-templates/after-agent-reference.md',
       '.squad-templates/scribe-charter.md',
-      '.github/agents/squad.agent.md',
+      '.github/agents/lemmings.agent.md',
       'templates/squad.agent.md.template',
       '.squad-templates/squad.agent.md',
       'packages/squad-cli/templates/squad.agent.md.template',

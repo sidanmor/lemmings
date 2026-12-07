@@ -104,7 +104,7 @@ describe('upgrade portability and destination newlines', () => {
     if (project === 'npm') write('package.json', '{"name":"example-project","private":true}');
     else write('pyproject.toml', '[project]\nname = "example-project"\n');
     await runInit(root);
-    const agent = path.join('.github', 'agents', 'squad.agent.md');
+    const agent = path.join('.github', 'agents', 'lemmings.agent.md');
     const existingAgent = readFileSync(path.join(root, agent), 'utf8')
       .replace(/<!-- version: [^>]+ -->/, `<!-- version: ${version === 'old' ? '0.13.0' : getPackageVersion()} -->`);
     // A genuine local edit (not just version stamps / CRLF) so the upgrade must take a backup (UM-F2).

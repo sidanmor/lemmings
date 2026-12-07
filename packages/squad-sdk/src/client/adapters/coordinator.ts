@@ -2,7 +2,7 @@
  * Host-agnostic coordinator protocol plus per-client dispatch sections.
  *
  * Shared source: `.squad-templates/squad.agent.md`, which also renders GitHub
- * Copilot's `.github/agents/squad.agent.md`. This module derives the compact
+ * Copilot's `.github/agents/lemmings.agent.md`. This module derives the compact
  * host-agnostic digest (within Antigravity's 24 KB limit) that every other host
  * gets. Each digest is self-sufficient: it never depends on, or tells the model
  * to read, Copilot's file in the workspace (ADR-003 option C, #2487).
@@ -25,10 +25,10 @@ import { SWARM_ROSTER_MARKER, SUPER_AGENT_CHARTER } from '../../coordinator/swar
 export const COORDINATOR_SQUAD_VERSION: string =
   (createRequire(import.meta.url)('../../../package.json') as { version?: string }).version ?? 'unknown';
 
-export const CANONICAL_COORDINATOR_AGENT_PATH = '.github/agents/squad.agent.md';
+export const CANONICAL_COORDINATOR_AGENT_PATH = '.github/agents/lemmings.agent.md';
 
 /**
- * Core protocol headings defined in the canonical `.github/agents/squad.agent.md`
+ * Core protocol headings defined in the canonical `.github/agents/lemmings.agent.md`
  * specification that this coordinator digest must stay synchronized with.
  */
 export const CANONICAL_COORDINATOR_HEADINGS = [
@@ -80,27 +80,29 @@ export interface CanonicalCoordinatorSourceInfo {
 }
 
 /**
- * Inspect `.github/agents/squad.agent.md` in `repoRoot` when available, deriving
+ * Inspect `.github/agents/lemmings.agent.md` (legacy read fallback: squad.agent.md), deriving
  * its version stamp and core section headings directly from the canonical file.
  */
 export function resolveCanonicalCoordinatorSource(repoRoot?: string): CanonicalCoordinatorSourceInfo {
   if (repoRoot) {
-    const candidate = path.join(repoRoot, CANONICAL_COORDINATOR_AGENT_PATH);
-    try {
-      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-        const raw = fs.readFileSync(candidate, 'utf8');
-        const verMatch = /<!--\s*version:\s*([^\s-]+(?:-[^\s>]*)?)\s*-->/.exec(raw);
-        const extracted = extractCanonicalCoordinatorHeadings(raw);
-        const matched = CANONICAL_COORDINATOR_HEADINGS.filter((h) => extracted.includes(h));
-        return {
-          path: CANONICAL_COORDINATOR_AGENT_PATH,
-          exists: true,
-          ...(verMatch ? { version: verMatch[1]! } : {}),
-          headings: matched.length > 0 ? [...matched] : [...CANONICAL_COORDINATOR_HEADINGS],
-        };
+    for (const relativePath of [CANONICAL_COORDINATOR_AGENT_PATH, '.github/agents/squad.agent.md']) {
+      const candidate = path.join(repoRoot, relativePath);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          const raw = fs.readFileSync(candidate, 'utf8');
+          const verMatch = /<!--\s*version:\s*([^\s-]+(?:-[^\s>]*)?)\s*-->/.exec(raw);
+          const extracted = extractCanonicalCoordinatorHeadings(raw);
+          const matched = CANONICAL_COORDINATOR_HEADINGS.filter((h) => extracted.includes(h));
+          return {
+            path: relativePath,
+            exists: true,
+            ...(verMatch ? { version: verMatch[1]! } : {}),
+            headings: matched.length > 0 ? [...matched] : [...CANONICAL_COORDINATOR_HEADINGS],
+          };
+        }
+      } catch {
+        // Legacy read fallback is migration-only, never a generated discovery target.
       }
-    } catch {
-      // Fall back to canonical heading catalog when unreadable
     }
   }
   return {

@@ -41,7 +41,7 @@ lemmings
 
 ## Other ways to work with your team
 
-- **Native Copilot:** In the initialized project, run `copilot --agent squad` or select **Squad** in VS Code's Copilot Chat. The fork's CLI is `lemmings`; the agent name `squad` and the shared state directory `.squad/` are unchanged.
+- **Native Copilot:** Both the fork's CLI and its public Copilot agent are `lemmings`. In the initialized project, run `copilot --agent lemmings`, use `/agent lemmings` in Copilot CLI, or select **Lemmings** in VS Code's Copilot Chat. The generated entry is `.github/agents/lemmings.agent.md`; shared state stays in `.squad/`.
 - **Other clients:** Copilot is the default. Choose a client with `lemmings init --client <name>`: `copilot`, `claude` (Claude Code), `kiro`, `opencode`, `cursor`, `codex` (OpenAI Codex), or `antigravity` (Google Antigravity). Use a comma-separated list such as `copilot,cursor,codex`, or `all`. See the [per-client launch and MCP setup guide](docs/src/content/docs/scenarios/using-squad-across-clients.md) for sign-in and model access.
 - **Role-based teams:** Existing specialist teams keep their roster. Use `lemmings init --roles` only if you want to create a new team with fixed roles rather than the default swarm.
 

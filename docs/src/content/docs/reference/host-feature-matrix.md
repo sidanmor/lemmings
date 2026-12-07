@@ -53,7 +53,7 @@ Each matrix cell shows **capability validation** (for example `✅ 🧪` = suppo
 
 | Host | CLI | Coordinator file | MCP config | Subagents | Background | Per-spawn model | Subagents inherit MCP |
 |------|-----|------------------|------------|-----------|------------|-----------------|-----------------------|
-| **GitHub Copilot (CLI / app / VS Code)** (`copilot`) | `copilot` | .github/agents/squad.agent.md (canonical) | .mcp.json | yes | yes | yes | yes |
+| **GitHub Copilot (CLI / app / VS Code)** (`copilot`) | `copilot` | .github/agents/lemmings.agent.md (canonical) | .mcp.json | yes | yes | yes | yes |
 | **Claude Code** (`claude`) | `claude` | .claude/agents/squad.md (digest) + CLAUDE.md block | .mcp.json | yes | yes | yes | yes |
 | **Kiro CLI** (`kiro`) | `kiro-cli` | .kiro/agents/squad.json + .kiro/steering/squad.md (manual) | .kiro/settings/mcp.json | yes | no | no | yes |
 | **OpenCode** (`opencode`) | `opencode` | .opencode/agents/squad.md (primary) | opencode.json (mcp.squad_state) | yes | yes | no | yes |

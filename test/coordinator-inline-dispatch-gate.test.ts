@@ -48,7 +48,7 @@ const CANONICAL = '.squad-templates/squad.agent.md';
 const SQUAD_AGENT_LOCATIONS = [
   CANONICAL,
   'templates/squad.agent.md.template',
-  '.github/agents/squad.agent.md',
+  '.github/agents/lemmings.agent.md',
   'packages/squad-cli/templates/squad.agent.md.template',
   'packages/squad-sdk/templates/squad.agent.md.template',
 ] as const;

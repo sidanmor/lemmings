@@ -1,6 +1,6 @@
 /**
  * ADR-003 option C (#2487): every non-Copilot coordinator is self-sufficient. Its digest never
- * names GitHub Copilot's `.github/agents/squad.agent.md` as an authority, never tells the model to
+ * names GitHub Copilot's `.github/agents/lemmings.agent.md` as an authority, never tells the model to
  * read it, and is the same whether that file is absent, stock or customized.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -15,7 +15,7 @@ import {
 import { CANONICAL_COORDINATOR_HEADINGS, COORDINATOR_SQUAD_VERSION } from '../packages/squad-sdk/src/client/adapters/coordinator.js';
 import sdkPkg from '../packages/squad-sdk/package.json' with { type: 'json' };
 
-const COPILOT_FILE = '.github/agents/squad.agent.md';
+const COPILOT_FILE = '.github/agents/lemmings.agent.md';
 const NON_COPILOT = CLIENT_IDS.filter((id) => id !== 'copilot');
 const MCP = { command: 'squad', args: ['state-mcp'] };
 
@@ -34,7 +34,7 @@ function project(): Record<string, string> {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const abs = path.join(dir, e.name);
       const rel = path.relative(root, abs).split(path.sep).join('/');
-      if (rel === '.github/agents/squad.agent.md' || rel.startsWith('.squad')) continue;
+      if (rel === '.github/agents/lemmings.agent.md' || rel.startsWith('.squad')) continue;
       if (e.isDirectory()) walk(abs);
       else out[rel] = fs.readFileSync(abs, 'utf8');
     }

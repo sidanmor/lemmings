@@ -8,6 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SQUAD_STATE_KEY, getHostProjection } from './adapters.js';
 import type { ApplyResult, ClientContext, ClientId, ProjectionFile } from './types.js';
+import { writeCopilotAgent } from '../../config/copilot-agent.js';
+import { FSStorageProvider } from '../../storage/fs-storage-provider.js';
 
 export const BLOCK_BEGIN = '<!-- squad:begin (managed by Squad; do not edit between markers) -->';
 export const BLOCK_END = '<!-- squad:end -->';
@@ -729,7 +731,11 @@ export function applyProjection(root: string, files: readonly ProjectionFile[]):
     try {
       const abs = resolveInsideRoot(root, f.path);
       const original = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : undefined;
-      if (original !== undefined && !original.includes(f.ownedMarker!)) {
+      if (f.kind === 'managed' && f.path === '.github/agents/lemmings.agent.md') {
+        resolveInsideRoot(root, '.github/agents/squad.agent.md');
+        writeCopilotAgent(abs, f.content, new FSStorageProvider());
+        results.push({ path: f.path, action: original === undefined ? 'created' : toLf(original) === toLf(f.content) ? 'unchanged' : 'updated' });
+      } else if (original !== undefined && !original.includes(f.ownedMarker!)) {
         results.push({ path: f.path, action: 'skipped', error: USER_AUTHORED });
       } else if (f.kind === 'obsolete') {
         if (original === undefined) continue;

@@ -1,7 +1,7 @@
 /**
  * Tests for VS Code default chat session mode injection (feat(init): #vscode-default).
  *
- * Verifies that `runInit()` writes `"chat.newSession.defaultMode": "Squad"` to
+ * Verifies that `runInit()` writes `"chat.newSession.defaultMode": "Lemmings"` to
  * `.vscode/settings.json` with JSONC-safe, idempotent, and opt-out semantics.
  *
  * Cases:
@@ -78,7 +78,7 @@ describe('runInit — VS Code default chat session mode', () => {
 
     const content = fs.readFileSync(sp, 'utf-8');
     const parsed = JSON.parse(content);
-    expect(parsed[KEY]).toBe('Squad');
+    expect(parsed[KEY]).toBe('Lemmings');
   });
 
   // ── Case 2: existing file without the key ─────────────────────────────
@@ -96,17 +96,17 @@ describe('runInit — VS Code default chat session mode', () => {
     const content = fs.readFileSync(sp, 'utf-8');
     const parsed = JSON.parse(content);
 
-    expect(parsed[KEY]).toBe('Squad');
+    expect(parsed[KEY]).toBe('Lemmings');
     expect(parsed['editor.tabSize']).toBe(2);
     expect(parsed['files.autoSave']).toBe('off');
   });
 
   // ── Case 3: key already set to a different value ───────────────────────
-  it('does not overwrite an existing chat.newSession.defaultMode value', async () => {
+  it.each(['Custom', 'Squad'])('does not overwrite an existing default mode: %s', async (mode) => {
     const vsDir = path.join(tmpDir, '.vscode');
     fs.mkdirSync(vsDir, { recursive: true });
     fs.writeFileSync(path.join(vsDir, 'settings.json'), JSON.stringify({
-      [KEY]: 'Custom',
+      [KEY]: mode,
     }, null, 2) + '\n', 'utf-8');
 
     await runInit(tmpDir, INIT_OPTS);
@@ -114,7 +114,7 @@ describe('runInit — VS Code default chat session mode', () => {
     const sp = settingsPath(tmpDir);
     const content = fs.readFileSync(sp, 'utf-8');
     const parsed = JSON.parse(content);
-    expect(parsed[KEY]).toBe('Custom');
+    expect(parsed[KEY]).toBe(mode);
   });
 
   // ── Case 4: file has JSONC comments and trailing commas ────────────────
@@ -139,7 +139,7 @@ describe('runInit — VS Code default chat session mode', () => {
 
     // The new key must be present
     expect(updatedContent).toContain(`"${KEY}"`);
-    expect(updatedContent).toContain('"Squad"');
+    expect(updatedContent).toContain('"Lemmings"');
 
     // Original keys must still be present
     expect(updatedContent).toContain('"editor.tabSize"');

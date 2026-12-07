@@ -88,6 +88,8 @@ public sealed class SquadAgentOptions
     /// flag. Defaults to <c>"squad"</c>, which selects <c>.github/agents/squad.agent.md</c>
     /// — the Squad coordinator system prompt that drives eager execution, parallel fan-out,
     /// and dispatch through the <c>task</c> tool.
+    /// For compatibility this public default is unchanged. If that legacy entry is absent
+    /// and <c>.github/agents/lemmings.agent.md</c> exists, it selects <c>lemmings</c> instead.
     /// </summary>
     /// <remarks>
     /// <para>

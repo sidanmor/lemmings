@@ -70,6 +70,31 @@ public class SquadAgentDefaultAgentFlagTests : IDisposable
     }
 
     [Fact]
+    public void AddSquadAgent_SelectsLemmings_WhenOnlyMigratedDiscoveryEntryExists()
+    {
+        ScaffoldAgentFile("lemmings");
+        var agent = CreateAgent(opts =>
+        {
+            opts.SquadFolderPath = _tempRoot;
+            opts.Cwd = _tempRoot;
+        });
+        AssertContainsAgent(GetConnectionArgs(agent), "lemmings");
+    }
+
+    [Fact]
+    public void AddSquadAgent_KeepsLegacySelector_WhenBothEntriesExist()
+    {
+        ScaffoldAgentFile("squad");
+        ScaffoldAgentFile("lemmings");
+        var agent = CreateAgent(opts =>
+        {
+            opts.SquadFolderPath = _tempRoot;
+            opts.Cwd = _tempRoot;
+        });
+        AssertContainsAgent(GetConnectionArgs(agent), "squad");
+    }
+
+    [Fact]
     public void AddSquadAgent_DoesNotInjectAgent_WhenAgentFileMissing()
     {
         // No .github/agents/squad.agent.md scaffolded — the SDK should NOT

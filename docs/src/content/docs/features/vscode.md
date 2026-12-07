@@ -27,11 +27,11 @@ Then run this in the project you want to open in VS Code:
 lemmings init --client copilot
 ```
 
-Creates `.github/agents/squad.agent.md` and `.squad/templates/`. Then open VS Code and select **Squad** from the agent picker.
+Creates `.github/agents/lemmings.agent.md` and `.squad/templates/`. Then open VS Code and select **Lemmings** from the agent picker.
 
 **Option B: Open an initialized repository**
 
-If the repository already contains `.github/agents/squad.agent.md` and `.squad/`, open it in VS Code and select **Squad** in Copilot Chat.
+If the repository already contains `.github/agents/lemmings.agent.md` and `.squad/`, open it in VS Code and select **Lemmings** in Copilot Chat.
 
 ---
 
@@ -114,12 +114,12 @@ See [Getting Started](../get-started/first-session.md) for your first VS Code se
 
 ## Default Chat Session Mode
 
-When you run `squad init`, Squad automatically configures VS Code to open new chat
-sessions in Squad mode by adding the following to `.vscode/settings.json`:
+When you run `lemmings init`, Lemmings automatically configures VS Code to open new chat
+sessions in Lemmings mode by adding the following to `.vscode/settings.json`:
 
 ```json
 {
-  "chat.newSession.defaultMode": "Squad"
+  "chat.newSession.defaultMode": "Lemmings"
 }
 ```
 
@@ -131,14 +131,14 @@ sessions in Squad mode by adding the following to `.vscode/settings.json`:
   while preserving all existing settings, comments, and formatting (JSONC-safe edit).
 - If `chat.newSession.defaultMode` already has **any** value, Squad leaves it untouched —
   your setting always takes precedence.
-- The operation is **idempotent**: running `squad init` again produces no changes.
+- The operation is **idempotent**: running `lemmings init` again produces no changes.
 
 **Opt out:**
 
 Pass `--no-vscode-default` to skip this step entirely:
 
 ```bash
-squad init --no-vscode-default
+lemmings init --no-vscode-default
 ```
 
 With this flag, Squad will not create or modify `.vscode/settings.json` at all.

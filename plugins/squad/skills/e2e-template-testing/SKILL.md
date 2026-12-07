@@ -139,13 +139,13 @@ tool calls (including file writes) prompt for confirmation and block.
 
 ```powershell
 # PowerShell (Windows)
-copilot --agent squad --allow-all-tools -p "Lead, decide what testing framework to use. Write your decision." `
+copilot --agent lemmings --allow-all-tools -p "Lead, decide what testing framework to use. Write your decision." `
   2>&1 | Tee-Object evidence/session-task.log
 ```
 
 ```bash
 # Bash (macOS/Linux)
-copilot --agent squad --allow-all-tools -p "Lead, decide what testing framework to use. Write your decision." \
+copilot --agent lemmings --allow-all-tools -p "Lead, decide what testing framework to use. Write your decision." \
   2>&1 | tee evidence/session-task.log
 ```
 
@@ -154,10 +154,10 @@ Alternatively, set the `COPILOT_ALLOW_ALL=1` environment variable instead of the
 For multi-turn workflows, run sequential sessions:
 ```powershell
 # Session A: give the team a task
-copilot --agent squad --allow-all-tools -p "prompt A" 2>&1 | Tee-Object evidence/session-A.log
+copilot --agent lemmings --allow-all-tools -p "prompt A" 2>&1 | Tee-Object evidence/session-A.log
 
 # Session B: verify state persisted
-copilot --agent squad --allow-all-tools -p "What decisions has the team made?" 2>&1 | Tee-Object evidence/session-B.log
+copilot --agent lemmings --allow-all-tools -p "What decisions has the team made?" 2>&1 | Tee-Object evidence/session-B.log
 ```
 
 ### Step 5 — Verify the outcome
@@ -386,10 +386,10 @@ when the agent has been running too long.
 |---|---|---|
 | Static checks only (file existence, grep, size) | 1-3 min | 4 per agent |
 | `squad init` + file verification (no copilot session) | 3-5 min | 3 per agent |
-| `squad init` + one `copilot --agent squad` session | 8-15 min | **1 per agent** |
+| `lemmings init` + one `copilot --agent lemmings` session | 8-15 min | **1 per agent** |
 | Build + link + one copilot session | 12-20 min | **1 per agent** |
 
-**Rule: Limit yourself to 1 scenario that includes a `copilot --agent squad` session
+**Rule: Limit yourself to 1 scenario that includes a `copilot --agent lemmings` session
 per agent run.** For a plan with multiple copilot-session scenarios, run them in
 separate agents — not in sequence within a single agent.
 
@@ -397,7 +397,7 @@ If your scenario plan has N copilot-session scenarios, request N separate test
 agents to run them in parallel (one scenario each). Static scenarios may be
 batched up to 4 per agent.
 
-**If you are running a scenario with a `copilot --agent squad` session:**
+**If you are running a scenario with a `copilot --agent lemmings` session:**
 - Run the build and link ONCE at the start (shared across all static scenarios)
 - Run the copilot session immediately after the repo is set up
 - PATCH the comment with the result immediately after the session ends
@@ -520,7 +520,7 @@ This applies to all evidence tables, verdict files, and PR comments.
 - **Batching all scenario verdicts to the end.** The AI model connection drops
   after ~15 minutes. Always PATCH the comment after each scenario so partial
   results are never lost. See Progressive Verdicting above.
-- **Running multiple `copilot --agent squad` sessions in one agent.** Each
+- **Running multiple `copilot --agent lemmings` sessions in one agent.** Each
   session takes 5-15 minutes; combined with build time, you'll hit the ~15-minute
   connection budget. One copilot session per agent — split into parallel agents
   if your plan has more.
@@ -537,7 +537,7 @@ denied and could not request permission from user" error.
 Fix: always include `--allow-all-tools` (or `--yolo` / `--allow-all`) in Step 4
 commands, or export `COPILOT_ALLOW_ALL=1` before running E2E sessions.
 
-This also applies when `copilot --agent squad` is launched as a subprocess from
+This also applies when `copilot --agent lemmings` is launched as a subprocess from
 inside a Copilot CLI background agent (e.g. a test engineer running via the `task` tool) —
 the flag is still needed.
 
@@ -548,7 +548,7 @@ coordinator needs to read files from a parent repo while running in a disposable
 test repo, add `--allow-all-paths`:
 
 ```powershell
-copilot --agent squad --allow-all-tools --allow-all-paths -p "..."
+copilot --agent lemmings --allow-all-tools --allow-all-paths -p "..."
 ```
 
 Or use the combined shorthand: `--allow-all` / `--yolo`.

@@ -24,14 +24,14 @@ import type { DoctorCheck } from '@bradygaster/squad-cli/commands/doctor';
 // runInit()/initSquad() walk upward to find the enclosing git root when the
 // target directory is not itself a repo. A sandbox under process.cwd() therefore
 // resolves to the *real* repository and stampVersion() rewrites the tracked
-// .github/agents/squad.agent.md — a passing test silently mutating source.
+// .github/agents/lemmings.agent.md — a passing test silently mutating source.
 const TEST_ROOT = join(tmpdir(), `.test-init-scaffold-${randomBytes(4).toString('hex')}`);
 
 /** Repository root — used only by the working-tree guard below. */
 const REPO_ROOT = resolve(__dirname, '..');
 
 /** Files this suite must never touch. Relative to REPO_ROOT. */
-const GUARDED_PATHS = ['.github/agents/squad.agent.md', '.squad-templates/squad.agent.md'];
+const GUARDED_PATHS = ['.github/agents/lemmings.agent.md', '.squad-templates/squad.agent.md'];
 
 /** Porcelain status of the guarded paths, so pre-existing local edits don't skew the guard. */
 function guardedStatus(): string {
@@ -247,7 +247,7 @@ describe('no-remote resilience (#579)', () => {
 
     // Verify key output files
     expect(existsSync(join(TEST_ROOT, '.squad'))).toBe(true);
-    expect(existsSync(join(TEST_ROOT, '.github', 'agents', 'squad.agent.md'))).toBe(true);
+    expect(existsSync(join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md'))).toBe(true);
   });
 
   it('runInit CLI: monorepo subfolder — no nested .git, agent at git root (#939)', async () => {
@@ -264,9 +264,9 @@ describe('no-remote resilience (#579)', () => {
     // 2. .squad/ created in the subfolder
     expect(existsSync(join(subfolder, '.squad'))).toBe(true);
     expect(existsSync(join(subfolder, '.squad', 'casting', 'registry.json'))).toBe(true);
-    // 3. squad.agent.md placed at the git root, not the subfolder
-    expect(existsSync(join(TEST_ROOT, '.github', 'agents', 'squad.agent.md'))).toBe(true);
-    expect(existsSync(join(subfolder, '.github', 'agents', 'squad.agent.md'))).toBe(false);
+    // 3. lemmings.agent.md placed at the git root, not the subfolder
+    expect(existsSync(join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md'))).toBe(true);
+    expect(existsSync(join(subfolder, '.github', 'agents', 'lemmings.agent.md'))).toBe(false);
   });
 
   it('initSquad succeeds when git is not initialized at all', async () => {
@@ -294,12 +294,12 @@ describe('no-remote resilience (#579)', () => {
     // 2. .squad/ created in subfolder
     expect(existsSync(join(subfolder, '.squad'))).toBe(true);
     expect(existsSync(join(subfolder, '.squad', 'casting', 'registry.json'))).toBe(true);
-    // 3. squad.agent.md created at monorepo root
-    expect(existsSync(join(TEST_ROOT, '.github', 'agents', 'squad.agent.md'))).toBe(true);
-    // 4. squad.agent.md NOT in subfolder
-    expect(existsSync(join(subfolder, '.github', 'agents', 'squad.agent.md'))).toBe(false);
+    // 3. lemmings.agent.md created at monorepo root
+    expect(existsSync(join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md'))).toBe(true);
+    // 4. lemmings.agent.md NOT in subfolder
+    expect(existsSync(join(subfolder, '.github', 'agents', 'lemmings.agent.md'))).toBe(false);
     // 5. createdFiles should include relative path with ..
-    expect(result.createdFiles.some(f => f.includes('squad.agent.md'))).toBe(true);
+    expect(result.createdFiles.some(f => f.includes('lemmings.agent.md'))).toBe(true);
     // 6. Workflows NOT placed in subfolder (GitHub Actions ignores them there)
     expect(existsSync(join(subfolder, '.github', 'workflows'))).toBe(false);
     // 7. Warning emitted about skipped workflows
@@ -404,15 +404,15 @@ describe('squad.agent.md template handling (#730)', () => {
     }
   });
 
-  it('initSquad creates squad.agent.md when template exists (happy-path regression)', async () => {
+  it('initSquad creates lemmings.agent.md when template exists (happy-path regression)', async () => {
     const result = await initSquad(sdkOptions(TEST_ROOT));
 
-    // squad.agent.md should be in createdFiles
-    const agentEntry = result.createdFiles.find(f => f.includes('squad.agent.md'));
+    // lemmings.agent.md should be in createdFiles
+    const agentEntry = result.createdFiles.find(f => f.includes('lemmings.agent.md'));
     expect(agentEntry).toBeDefined();
 
     // File should exist on disk
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     expect(existsSync(agentPath)).toBe(true);
 
     // No warnings should be emitted
@@ -455,7 +455,7 @@ describe('squad.agent.md template handling (#730)', () => {
       templateStorage as typeof realStorage,
     );
 
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const content = await readFile(agentPath, 'utf-8');
     expect(content).toContain(`\`Squad v${version}\``);
     expect(content).not.toContain('`Squad v1.2.3-01alpha`');
@@ -497,8 +497,8 @@ describe('squad.agent.md template handling (#730)', () => {
     expect(result.warnings.length).toBe(1);
     expect(result.warnings[0]).toContain('squad.agent.md template not found');
 
-    // squad.agent.md should NOT be in createdFiles
-    const agentEntry = result.createdFiles.find(f => f.includes('squad.agent.md'));
+    // lemmings.agent.md should NOT be in createdFiles
+    const agentEntry = result.createdFiles.find(f => f.includes('lemmings.agent.md'));
     expect(agentEntry).toBeUndefined();
 
     // Other files should still be created
@@ -587,10 +587,10 @@ describe('repository working tree is not mutated by this suite (#1796)', () => {
     expect(isInsideRepo, `TEST_ROOT (${TEST_ROOT}) must not live under ${REPO_ROOT}`).toBe(false);
   });
 
-  it('tracked squad.agent.md files are byte-unchanged after init runs', () => {
+  it('tracked coordinator files are byte-unchanged after init runs', () => {
     // Pre-fix this is red: initSquad()/runInit() on a sandbox that has no git
     // root of its own walk upward, find the real repository, and stampVersion()
-    // rewrites .github/agents/squad.agent.md from 0.0.0-source to the package
+    // rewrites .github/agents/lemmings.agent.md from 0.0.0-source to the package
     // version. The suite still passes — the mutation is silent.
     expect(guardedStatus()).toBe(guardedStatusBefore);
   });

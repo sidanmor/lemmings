@@ -940,7 +940,7 @@ describe('environment readiness', () => {
   it('discovers environment declarations in Squad agent frontmatter', () => {
     setEnvironment('FrontmatterToken', undefined);
     write(
-      path.join('.github', 'agents', 'squad.agent.md'),
+      path.join('.github', 'agents', 'lemmings.agent.md'),
       `---
 name: squad
 mcp-servers:

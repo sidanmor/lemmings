@@ -1,6 +1,6 @@
 # Sample Prompts
 
-Ready-to-use prompts for Squad. Copy any prompt, open Copilot, select **Squad**, and paste it in.
+Ready-to-use prompts for Squad. Copy any prompt, open Copilot, select **Lemmings**, and paste it in.
 
 ---
 

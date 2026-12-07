@@ -52,8 +52,13 @@ describe('squad init --sdk flag', () => {
     // Assert: .squad/agents/ exists
     expect(existsSync(join(tempDir, '.squad', 'agents'))).toBe(true);
 
-    // Assert: .github/agents/squad.agent.md exists
-    expect(existsSync(join(tempDir, '.github', 'agents', 'squad.agent.md'))).toBe(true);
+    const agentPath = join(tempDir, '.github', 'agents', 'lemmings.agent.md');
+    const agent = await readFile(agentPath, 'utf8');
+    expect(agent).toMatch(/^---\r?\nname: Lemmings\r?\n/);
+    expect(agent).toContain('<!-- SQUAD_COORDINATOR_CANARY_HEAD_b7d2 -->');
+    expect(agent).toContain('<!-- SQUAD_COORDINATOR_CANARY_a8f3 -->');
+    expect(agent).toContain('## Team Mode');
+    expect(existsSync(join(tempDir, '.github', 'agents', 'squad.agent.md'))).toBe(false);
   });
 
   it('init --sdk creates squad.config.ts with defineSquad() syntax', async () => {

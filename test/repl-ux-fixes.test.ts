@@ -116,8 +116,8 @@ describe('#596 — Init creates complete .squad/ directory', () => {
     // First-run marker
     expect(existsSync(join(squadDir, '.first-run'))).toBe(true);
 
-    // .github/agents/squad.agent.md
-    expect(existsSync(join(tmpRoot, '.github', 'agents', 'squad.agent.md'))).toBe(true);
+    // .github/agents/lemmings.agent.md
+    expect(existsSync(join(tmpRoot, '.github', 'agents', 'lemmings.agent.md'))).toBe(true);
 
     // .gitattributes merge rules
     const gitattributes = readFileSync(join(tmpRoot, '.gitattributes'), 'utf-8');

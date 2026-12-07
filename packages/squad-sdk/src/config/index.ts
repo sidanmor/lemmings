@@ -16,3 +16,4 @@ export * from './markdown-migration.js';
 export * from './legacy-fallback.js';
 export * from './feature-audit.js';
 export * from './gitignore-state.js';
+export * from './copilot-agent.js';

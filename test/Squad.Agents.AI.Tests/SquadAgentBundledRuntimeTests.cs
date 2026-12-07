@@ -68,6 +68,17 @@ public class SquadAgentBundledRuntimeTests : IDisposable
     }
 
     [Fact]
+    public void BundledRuntime_SelectsLemmings_WhenLegacyEntryWasMigrated()
+    {
+        var agentsDir = Path.Combine(_tempRoot, ".github", "agents");
+        File.Delete(Path.Combine(agentsDir, "squad.agent.md"));
+        File.WriteAllText(Path.Combine(agentsDir, "lemmings.agent.md"), "---\nname: Lemmings\n---\n");
+        var agent = CreateAgent(cliPath: null);
+        Assert.Equal("Lemmings", GetProperty<string>(GetInnerSessionConfig(agent), "Agent"));
+        Assert.Null(GetProperty<object>(GetCopilotClientOptions(agent), "Connection"));
+    }
+
+    [Fact]
     public void FullCli_KeepsPermissionAndAgentDefaults()
     {
         var agent = CreateAgent(cliPath: @"C:\fake-copilot\copilot.exe");

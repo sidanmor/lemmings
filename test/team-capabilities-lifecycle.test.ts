@@ -3,7 +3,7 @@
  *
  * The generator itself is unit-tested in `team-capabilities.test.ts`. This file
  * proves the *plumbing*: that a cast-composition change actually rewrites
- * `.github/agents/squad.agent.md`, and that the file is legitimately
+ * `.github/agents/lemmings.agent.md`, and that the file is legitimately
  * Squad-owned (fully generated) rather than user-authored.
  */
 
@@ -19,7 +19,7 @@ import {
 import { TEMPLATE_MANIFEST } from '../packages/squad-cli/src/cli/core/templates.js';
 
 const SQUAD_DIR = '/repo/.squad';
-const AGENT_FILE = '/repo/.github/agents/squad.agent.md';
+const AGENT_FILE = '/repo/.github/agents/lemmings.agent.md';
 
 const AGENT_DOC = [
   '<!-- SQUAD_COORDINATOR_CANARY_HEAD_b7d2 -->',
@@ -392,9 +392,9 @@ describe('#1608 — cast lifecycle regenerates the agent file', () => {
   });
 });
 
-describe('#1608 — squad.agent.md is fully generated, not user-authored', () => {
+describe('#1608 — lemmings.agent.md is fully generated, not user-authored', () => {
   it('is declared overwrite-on-upgrade in the template manifest', () => {
-    const entry = TEMPLATE_MANIFEST.find((t) => t.destination.endsWith('squad.agent.md'));
+    const entry = TEMPLATE_MANIFEST.find((t) => t.destination.endsWith('lemmings.agent.md'));
     expect(entry).toBeDefined();
     expect(entry!.overwriteOnUpgrade).toBe(true);
   });

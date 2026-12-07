@@ -16,7 +16,8 @@ checkout. Never use `npx` to discover or replace it.
 - **Installed CLI:** Run `lemmings --version`. If it is not on PATH, use
   `node .squad/squad.mjs --version` when the repository launcher is present.
 - **Project version:** Read the `<!-- version: … -->` stamp in
-  `.github/agents/squad.agent.md`. It is written by init/upgrade, not a
+  `.github/agents/lemmings.agent.md` (read `squad.agent.md` only for an
+  installation not yet migrated). It is written by init/upgrade, not a
   statement that the build was published.
 - **Project refresh:** Preview with `lemmings upgrade --dry-run`. After approval,
   run `lemmings upgrade` to refresh managed files; it preserves the team roster,

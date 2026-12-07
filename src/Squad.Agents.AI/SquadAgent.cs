@@ -102,6 +102,21 @@ public sealed class SquadAgent : DelegatingAIAgent, IAsyncDisposable
         return BuildStateInternal(opts, lf);
     }
 
+    // Keep the shipped "squad" option default and explicit custom selectors compatible.
+    // A migrated fork project has only lemmings.agent.md; recognize that discovery
+    // entry without requiring existing callers to change their public options.
+    private static string ResolveCoordinatorFileName(string? teamRoot, string requested)
+    {
+        if (string.Equals(requested, "squad", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(teamRoot) &&
+            !File.Exists(Path.Combine(teamRoot, ".github", "agents", "squad.agent.md")) &&
+            File.Exists(Path.Combine(teamRoot, ".github", "agents", "lemmings.agent.md")))
+        {
+            return "lemmings";
+        }
+        return requested;
+    }
+
     private static SquadAgentState BuildStateInternal(SquadAgentOptions options, ILoggerFactory? lf)
     {
         var client = CreateCopilotClient(options, lf);
@@ -126,7 +141,7 @@ public sealed class SquadAgent : DelegatingAIAgent, IAsyncDisposable
         //      session extensions and session.create fails with "extensionSdkPath is
         //      required when standalone extensions are requested". Squad does not use
         //      extensions, so opt out; config discovery still resolves the on-disk
-        //      .github/agents/squad.agent.md for Agent = "Squad".
+        //      lemmings.agent.md for Agent = "Lemmings", or the legacy Squad entry.
         //
         // Callers can override any of this via SquadAgentOptions.ConfigureSession.
         var teamRoot = options.Cwd ?? options.SquadFolderPath;
@@ -140,7 +155,7 @@ public sealed class SquadAgent : DelegatingAIAgent, IAsyncDisposable
             WorkingDirectory = teamRoot,
             ConfigDirectory = squadConfigDir,
             EnableConfigDiscovery = true,
-            Agent = "Squad"
+            Agent = ResolveCoordinatorFileName(teamRoot, "squad") == "lemmings" ? "Lemmings" : "Squad"
         };
         if (UsesBundledRuntime(options))
         {
@@ -286,7 +301,8 @@ public sealed class SquadAgent : DelegatingAIAgent, IAsyncDisposable
         // produces `Custom agent 'squad' not found`). The CLI `--agent` flag is
         // currently the only path that reads the on-disk agent definition.
         //
-        // We auto-add `--agent {AgentFileName}` (default "squad") unless:
+        // We auto-add `--agent {AgentFileName}` (legacy default "squad", automatically
+        // resolved to "lemmings" in migrated fork projects) unless:
         //   1. The host already supplied --agent explicitly in CliArgs
         //   2. AgentFileName is null or whitespace (explicit opt-out)
         //   3. The agent file does not exist at the conventional path on disk
@@ -302,11 +318,12 @@ public sealed class SquadAgent : DelegatingAIAgent, IAsyncDisposable
             var defaultAgentTeamRoot = options.Cwd ?? options.SquadFolderPath;
             if (!string.IsNullOrWhiteSpace(defaultAgentTeamRoot))
             {
-                var agentFilePath = Path.Combine(defaultAgentTeamRoot, ".github", "agents", $"{options.AgentFileName}.agent.md");
+                var agentFileName = ResolveCoordinatorFileName(defaultAgentTeamRoot, options.AgentFileName);
+                var agentFilePath = Path.Combine(defaultAgentTeamRoot, ".github", "agents", $"{agentFileName}.agent.md");
                 if (File.Exists(agentFilePath))
                 {
                     combinedCliArgs.Add("--agent");
-                    combinedCliArgs.Add(options.AgentFileName);
+                    combinedCliArgs.Add(agentFileName);
                 }
                 else
                 {

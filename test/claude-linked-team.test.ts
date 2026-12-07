@@ -67,7 +67,7 @@ describe('Claude Code in a project linked to a team repository', () => {
     writeRemoteConfig(app, '../team');
     await runInit(app, { clients: ['claude'], includeWorkflows: false, includeVscodeDefault: false });
     // Right after init, Copilot's agent file advertises the linked team's cast.
-    const agentAfterInit = fs.readFileSync(path.join(app, '.github/agents/squad.agent.md'), 'utf8');
+    const agentAfterInit = fs.readFileSync(path.join(app, '.github/agents/lemmings.agent.md'), 'utf8');
     expect(agentAfterInit.split('<!-- SQUAD:TEAM-CAPABILITIES:BEGIN -->')[1] ?? '').toMatch(/dallas/i);
     await runUpgrade(app, { clients: ['claude'] });
 

@@ -1,8 +1,13 @@
 # Installation
 
-Install Lemmings alongside upstream Squad: the fork's executable is `lemmings`, not `squad`.
-Subcommands and `.squad/` team state are unchanged. Where the upstream docs say
-`squad init`, for example, use `lemmings init`.
+Install Lemmings alongside upstream Squad: both the fork's CLI executable and its
+public Copilot agent are `lemmings`, not `squad`. Subcommands and `.squad/` team
+state are unchanged. Where the upstream docs say `squad init`, for example, use
+`lemmings init`.
+
+This rename does not change SDK APIs or package names, `/squad` workflow commands,
+MCP identifiers such as `squad_state`, or other clients' selectors (including
+Claude Code's `squad` agent and `squad:squad` plugin agent).
 
 ## Before you begin
 
@@ -129,16 +134,17 @@ lemmings doctor
 This creates:
 
 ```text
-.github/agents/squad.agent.md  # coordinator agent
+.github/agents/lemmings.agent.md  # public Copilot coordinator
 .squad/                        # team state directory
 ```
 
-The same files work from the Copilot CLI (`copilot --agent squad`) and VS Code.
+The same files work from Copilot CLI (`copilot --agent lemmings` or
+`/agent lemmings` in an open session) and VS Code's **Lemmings** agent picker entry.
 
 ## Use Lemmings in VS Code
 
 Open the initialized project in VS Code, open Copilot Chat, and select the
-Squad agent. VS Code and the CLI share the same agents, decisions, and memory
+**Lemmings** agent. VS Code and the CLI share the same agents, decisions, and memory
 from `.squad/`.
 
 ## Install the SDK

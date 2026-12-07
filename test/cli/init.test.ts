@@ -40,21 +40,24 @@ describe('CLI: init command', () => {
     }
   });
 
-  it('should create squad.agent.md in .github/agents/', async () => {
+  it('should create the selectable Lemmings agent without a legacy duplicate', async () => {
     await runInit(TEST_ROOT);
     
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     expect(existsSync(agentPath)).toBe(true);
     
     const content = await readFile(agentPath, 'utf-8');
-    expect(content).toContain('Squad');
+    expect(content).toMatch(/^---\r?\nname: Lemmings\r?\n/);
+    expect(content).toContain('<!-- SQUAD_COORDINATOR_CANARY_HEAD_b7d2 -->');
+    expect(content).toContain('<!-- SQUAD_COORDINATOR_CANARY_a8f3 -->');
+    expect(existsSync(join(TEST_ROOT, '.github', 'agents', 'squad.agent.md'))).toBe(false);
     expect(content).toContain('version:');
   });
 
-  it('should stamp CLI version in squad.agent.md during init (#321)', async () => {
+  it('should stamp CLI version in lemmings.agent.md during init (#321)', async () => {
     await runInit(TEST_ROOT);
     
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const content = await readFile(agentPath, 'utf-8');
     const currentVersion = getPackageVersion();
     
@@ -63,8 +66,8 @@ describe('CLI: init command', () => {
     // Identity section must contain the current CLI version
     expect(content).toContain(`- **Version:** ${currentVersion}`);
     // {version} placeholder must be replaced
-    expect(content).not.toContain('`Squad v{version}`');
-    expect(content).toContain(`Squad v${currentVersion}`);
+    expect(content).not.toContain('`Lemmings v{version}`');
+    expect(content).toContain(`Lemmings v${currentVersion}`);
   });
 
   it('stampVersion should refresh an already-resolved greeting literal, not just the {version} placeholder (regression)', async () => {
@@ -96,13 +99,13 @@ describe('CLI: init command', () => {
   });
 
   it('re-running init against an existing project should refresh a stale resolved version everywhere, including the greeting literal (re-init regression)', async () => {
-    // First init creates squad.agent.md with the current version stamped
+    // First init creates lemmings.agent.md with the current version stamped
     // everywhere. Simulate what a real "installed a while ago" repo looks
     // like: all three version locations still show an older resolved
     // version (not the unresolved {version} placeholder).
     await runInit(TEST_ROOT);
 
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const currentVersion = getPackageVersion();
     const staleVersion = '0.9.0';
     const escapedCurrent = currentVersion.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -111,14 +114,14 @@ describe('CLI: init command', () => {
     content = content
       .replace(/<!-- version: [^>]+ -->/, `<!-- version: ${staleVersion} -->`)
       .replace(/- \*\*Version:\*\* [0-9.]+(?:-[a-z]+(?:\.\d+)?)?/, `- **Version:** ${staleVersion}`)
-      .replace(new RegExp('`Squad v' + escapedCurrent + '`'), `\`Squad v${staleVersion}\``);
+      .replace(new RegExp('`Lemmings v' + escapedCurrent + '`'), `\`Lemmings v${staleVersion}\``);
     await writeFile(agentPath, content, 'utf-8');
 
     // Sanity check: the stale literal is actually present before rerunning init.
     const beforeRerun = await readFile(agentPath, 'utf-8');
-    expect(beforeRerun).toContain(`\`Squad v${staleVersion}\``);
+    expect(beforeRerun).toContain(`\`Lemmings v${staleVersion}\``);
 
-    // Re-init the existing project. squad.agent.md already exists, so init's
+    // Re-init the existing project. lemmings.agent.md already exists, so init's
     // template-copy step is skipped (skipExisting=true) — only the trailing
     // "ensure version is fully stamped" step in runInit touches this file.
     await runInit(TEST_ROOT);
@@ -126,7 +129,7 @@ describe('CLI: init command', () => {
     const afterRerun = await readFile(agentPath, 'utf-8');
     expect(afterRerun).toContain(`<!-- version: ${currentVersion} -->`);
     expect(afterRerun).toContain(`- **Version:** ${currentVersion}`);
-    expect(afterRerun).toContain(`\`Squad v${currentVersion}\``);
+    expect(afterRerun).toContain(`\`Lemmings v${currentVersion}\``);
     expect(afterRerun).not.toContain(staleVersion);
   });
 
@@ -222,7 +225,7 @@ describe('CLI: init command', () => {
     const mcpPath = join(TEST_ROOT, '.copilot', 'mcp-config.json');
     expect(existsSync(mcpPath)).toBe(false);
 
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const content = await readFile(agentPath, 'utf-8');
     expect(content).toContain('mcp-servers:');
     expect(content).toContain('  squad_state:');
@@ -243,7 +246,7 @@ describe('CLI: init command', () => {
   it('should not patch existing agent frontmatter on re-init', async () => {
     await runInit(TEST_ROOT);
 
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const firstContent = await readFile(agentPath, 'utf-8');
 
     await runInit(TEST_ROOT, { mcpFrontmatter: true });
@@ -346,7 +349,7 @@ describe('CLI: init command', () => {
   it('should not overwrite existing files on re-init', async () => {
     await runInit(TEST_ROOT);
     
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const firstContent = await readFile(agentPath, 'utf-8');
     
     // Modify the file

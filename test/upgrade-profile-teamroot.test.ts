@@ -218,11 +218,11 @@ describe('F4: a 0.9.x project (empty casting/) upgrades in ONE pass', () => {
     fs.writeFileSync(path.join(project, '.squad', 'decisions.md'), '# Decisions\n');
     fs.writeFileSync(path.join(project, '.squad', 'agents', 'data', 'charter.md'), '# Data\n\n## Identity\n- **Name:** Data\n- **Role:** Framework Expert\n');
     fs.mkdirSync(path.join(project, '.github', 'agents'), { recursive: true });
-    fs.writeFileSync(path.join(project, '.github', 'agents', 'squad.agent.md'), '---\nname: squad\n---\n<!-- version: 0.9.1 -->\n\nOld coordinator.\n');
+    fs.writeFileSync(path.join(project, '.github', 'agents', 'squad.agent.md'), '---\nname: Squad\n---\n<!-- version: 0.9.1 -->\n<!-- SQUAD_COORDINATOR_CANARY_HEAD_b7d2 -->\n\nOld coordinator.\n<!-- SQUAD_COORDINATOR_CANARY_a8f3 -->\n');
 
     const io1 = captureConsole();
     try { await runUpgrade(project, { force: true }); } finally { io1.restore(); }
-    const agent = path.join(project, '.github', 'agents', 'squad.agent.md');
+    const agent = path.join(project, '.github', 'agents', 'lemmings.agent.md');
     const afterFirst = fs.readFileSync(agent, 'utf8');
     expect(afterFirst, 'the FIRST upgrade must already carry the capabilities block').toContain('<!-- squad:capabilities');
     expect(fs.existsSync(path.join(project, '.squad', 'casting', 'registry.json'))).toBe(true);
@@ -231,7 +231,7 @@ describe('F4: a 0.9.x project (empty casting/) upgrades in ONE pass', () => {
 
     const io2 = captureConsole();
     try { await runUpgrade(project, { force: true }); } finally { io2.restore(); }
-    expect(fs.readFileSync(agent, 'utf8'), 'second upgrade must not change squad.agent.md').toBe(afterFirst);
+    expect(fs.readFileSync(agent, 'utf8'), 'second upgrade must not change lemmings.agent.md').toBe(afterFirst);
     expect(fingerprint(path.join(project, '.squad')), 'second upgrade must not change .squad/').toBe(treeAfterFirst);
     expect(io1.lines.join('\n')).not.toMatch(/Cannot read a consistent casting registry/);
   }, 240_000);
@@ -255,9 +255,9 @@ describe('UM-F2: version stamps are not customizations', () => {
 
   it('init (older stamps) → upgrade → upgrade: no "local customizations" warning and no .local-backup; a genuine edit is backed up once and the backup survives the next upgrade', async () => {
     const project = await initProject('stamps');
-    const agent = path.join(project, '.github', 'agents', 'squad.agent.md');
+    const agent = path.join(project, '.github', 'agents', 'lemmings.agent.md');
     const backup = agent + '.local-backup';
-    const AGENT_WARN = /squad\.agent\.md has local customizations/;
+    const AGENT_WARN = /lemmings\.agent\.md has local customizations/;
 
     // A real upgrade: the installed file carries the stamps of an older CLI.
     stampVersion(agent, '1.1.0');
@@ -278,7 +278,7 @@ describe('UM-F2: version stamps are not customizations', () => {
     fs.writeFileSync(agent, customized);
     const io1 = captureConsole();
     try { await runUpgrade(project, { force: true }); } finally { io1.restore(); }
-    expect(io1.lines.join('\n')).toMatch(/squad\.agent\.md has local customizations — backed up/);
+    expect(io1.lines.join('\n')).toMatch(/lemmings\.agent\.md has local customizations — backed up/);
     expect(fs.readFileSync(backup, 'utf8')).toBe(customized);
     const backupHash = createHash('sha256').update(fs.readFileSync(backup)).digest('hex');
 

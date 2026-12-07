@@ -22,10 +22,10 @@ lemmings
 
 ### Copilot agent mode
 
-After `lemmings init`, select the **Squad** agent in VS Code or launch it in Copilot CLI. It reads the same `.squad/` directory.
+After `lemmings init`, select the **Lemmings** agent in VS Code or launch it in Copilot CLI. It reads the same `.squad/` directory.
 
 ```bash
-copilot --agent squad
+copilot --agent lemmings
 ```
 
 **Use for:** Conversational workflows, exploratory work, VS Code users.

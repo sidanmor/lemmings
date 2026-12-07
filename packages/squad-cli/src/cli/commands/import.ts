@@ -247,7 +247,7 @@ function applyManifest(
   warn('Project-specific learnings are marked in agent histories — review if needed');
   console.log();
   info('Next steps:');
-  info('  1. Open Copilot and select Squad');
+  info('  1. Open Copilot and select Lemmings (/agent lemmings)');
   info('  2. Tell the team about this project — they\'ll adapt');
   console.log();
 }

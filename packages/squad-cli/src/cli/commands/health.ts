@@ -741,7 +741,7 @@ function collectAgentFrontmatterDeclarations(
   variables: Set<string>,
   diagnostics: string[],
 ): void {
-  const relativePath = path.join('.github', 'agents', 'squad.agent.md');
+  const relativePath = path.join('.github', 'agents', 'lemmings.agent.md');
   const agentPath = path.join(repoRoot, relativePath);
   if (!storage.existsSync(agentPath)) return;
 

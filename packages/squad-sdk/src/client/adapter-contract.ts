@@ -125,7 +125,7 @@ const HOST_KIND: Record<ClientId, AdapterHostKind> = {
 
 /** Authoritative agent anchor and MCP config path per host. */
 const ANCHORS: Record<ClientId, { agent: string; mcp?: string }> = {
-  copilot: { agent: '.github/agents/squad.agent.md', mcp: '.mcp.json' },
+  copilot: { agent: '.github/agents/lemmings.agent.md', mcp: '.mcp.json' },
   claude: { agent: '.claude/agents/squad.md', mcp: '.mcp.json' },
   kiro: { agent: '.kiro/steering/squad.md', mcp: '.kiro/settings/mcp.json' },
   opencode: { agent: '.opencode/agent/squad.md', mcp: 'opencode.json' },

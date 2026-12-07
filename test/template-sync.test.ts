@@ -3,7 +3,7 @@
  *
  * Canonical source: .squad-templates/
  * Mirror targets:   templates/, packages/squad-cli/templates/, packages/squad-sdk/templates/
- * Special target:   .github/agents/ (squad.agent.md only)
+ * Special target:   .github/agents/lemmings.agent.md
  *
  * Coverage strategy:
  *   1. Dynamic enumeration — every file in .squad-templates/ must be content-equivalent
@@ -82,12 +82,13 @@ const MIRROR_TARGETS = [
 ] as const;
 
 const AGENT_MD_FILE = 'squad.agent.md';
+const COPILOT_AGENT_MD_FILE = 'lemmings.agent.md';
 const AGENT_MD_EXTRA_TARGET = '.github/agents';
 
 const SQUAD_AGENT_LOCATIONS = [
   `${SOURCE_DIR}/${AGENT_MD_FILE}`,
   'templates/squad.agent.md.template',
-  '.github/agents/squad.agent.md',
+  '.github/agents/lemmings.agent.md',
   'packages/squad-cli/templates/squad.agent.md.template',
   'packages/squad-sdk/templates/squad.agent.md.template',
 ] as const;
@@ -134,9 +135,9 @@ describe('dynamic template enumeration (all synced files)', () => {
       });
     }
 
-    // squad.agent.md also lives in .github/agents/
+    // The discoverable Copilot entry is named independently of internal templates.
     if (relFile === AGENT_MD_FILE) {
-      const agentPath = `${AGENT_MD_EXTRA_TARGET}/${AGENT_MD_FILE}`;
+      const agentPath = `${AGENT_MD_EXTRA_TARGET}/${COPILOT_AGENT_MD_FILE}`;
 
       it(`${agentPath} is content-equivalent to ${canonicalPath}`, () => {
         expect(fileExists(agentPath), `${agentPath} should exist`).toBe(true);
@@ -237,7 +238,7 @@ describe('sync-templates.mjs maintenance command', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 3. Negative guard — .github/agents/ should only have squad.agent.md
+// 3. Negative guard — .github/agents/ should only have lemmings.agent.md
 // ---------------------------------------------------------------------------
 
 // Files in .github/agents/ that are NOT produced by Squad's template sync but
@@ -250,19 +251,21 @@ describe('sync-templates.mjs maintenance command', () => {
 // Any file NOT in this allowlist and NOT squad.agent.md will still fail the test.
 const KNOWN_NON_SQUAD_AGENTS = new Set(['agentic-workflows.md']);
 
-describe('.github/agents/ contains only squad.agent.md', () => {
-  it('has no files beyond squad.agent.md from the sync', () => {
+describe('.github/agents/ contains only lemmings.agent.md', () => {
+  it('has no legacy duplicate or stray files from the sync', () => {
     const agentDir = resolve(ROOT, AGENT_MD_EXTRA_TARGET);
     expect(existsSync(agentDir), '.github/agents/ should exist').toBe(true);
     const files = readdirSync(agentDir);
     const unexpected = files.filter(
-      f => f !== AGENT_MD_FILE && !KNOWN_NON_SQUAD_AGENTS.has(f),
+      f => f !== COPILOT_AGENT_MD_FILE && !KNOWN_NON_SQUAD_AGENTS.has(f),
     );
     expect(
       unexpected,
-      `unexpected file(s) in .github/agents/ that are neither squad.agent.md nor a known third-party agent: ${unexpected.join(', ')}`,
+      `unexpected file(s) in .github/agents/ that are neither lemmings.agent.md nor a known third-party agent: ${unexpected.join(', ')}`,
     ).toEqual([]);
-    expect(files, '.github/agents/ must contain squad.agent.md').toContain(AGENT_MD_FILE);
+    expect(files, '.github/agents/ must contain lemmings.agent.md').toContain(COPILOT_AGENT_MD_FILE);
+    expect(files).not.toContain(AGENT_MD_FILE);
+    expect(readFile(`${AGENT_MD_EXTRA_TARGET}/${COPILOT_AGENT_MD_FILE}`)).toMatch(/^---\r?\nname: Lemmings\r?\n/);
   });
 });
 

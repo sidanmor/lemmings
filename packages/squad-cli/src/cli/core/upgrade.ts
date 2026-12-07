@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { FSStorageProvider, isSwarmRoster, migrateTeamToShared, SUPER_AGENT_CHARTER, stripTeamCapabilitiesBlock, syncTeamCapabilities } from '@bradygaster/squad-sdk';
+import { FSStorageProvider, isSwarmRoster, migrateTeamToShared, SUPER_AGENT_CHARTER, stripTeamCapabilitiesBlock, syncTeamCapabilities, checkCopilotAgentMigration, writeCopilotAgent } from '@bradygaster/squad-sdk';
 import { clearResolveSquadCache, isRetiredProfileTeamRoot } from '@bradygaster/squad-sdk/resolution';
 import { squadRepoLauncherScript } from '@bradygaster/squad-sdk/client';
 import { detectPlatformFromUrl } from '@bradygaster/squad-sdk/platform';
@@ -327,11 +327,12 @@ export function stripAgentStamps(s: string): string {
     .replace(/<!-- squad-cli v[\d.][-\w.]* -->\n?/g, '')
     .replace(/<!-- version: [^>]+ -->/g, '<!-- version: X -->')
     .replace(/- \*\*Version:\*\* \S+/g, '- **Version:** X')
-    .replace(/`Squad v[^`]+`/g, '`Squad vX`')
+    .replace(/`(?:Squad|Lemmings) v[^`]+`/g, '`Lemmings vX`')
     .replace(/(@(?:bradygaster\/squad-cli|sidanmor\/lemmings-cli))@[^\s"'\]]+/g, '$1@X');
 }
 
 async function writeAgentTemplate(agentSrc: string, agentDest: string, cliVersion: string, mcpConfigMode: McpConfigMode, isGitHub: boolean, options: { dryRun?: boolean; squadDir: string }): Promise<void> {
+  checkCopilotAgentMigration(agentDest, storage);
   let agentContent = storage.readSync(agentSrc) ?? '';
   if (mcpConfigMode === 'agent-frontmatter') {
     const root = path.resolve(agentDest, '..', '..', '..');
@@ -351,30 +352,27 @@ async function writeAgentTemplate(agentSrc: string, agentDest: string, cliVersio
     if (normalizedExisting !== normalizedTemplate && normalizedExisting.trim().length > 0) {
       const backupPath = agentDest + '.local-backup';
       if (options?.dryRun) {
-        warn(`squad.agent.md has local customizations — would back up to ${path.basename(backupPath)}`);
+        warn(`lemmings.agent.md has local customizations — would back up to ${path.basename(backupPath)}`);
         return;
       }
-      // Keep an existing backup when it already holds this exact content.
-      if ((storage.existsSync(backupPath) ? storage.readSync(backupPath) : null) !== existing) {
-        storage.writeSync(backupPath, existing);
-      }
-      warn(`squad.agent.md has local customizations — backed up to ${path.basename(backupPath)}`);
+      // The shared writer verifies a non-clobbering backup before changing either entry.
+      warn(`lemmings.agent.md has local customizations — preserving a verified ${path.basename(backupPath)} (numbered if occupied) before refresh`);
       info(`  To restore: copy ${path.basename(backupPath)} → ${path.basename(agentDest)}`);
     } else if (options?.dryRun) {
       const installed = readInstalledVersion(agentDest);
       if (installed === cliVersion) {
-        info(`squad.agent.md is up to date (v${cliVersion}) — would re-render unchanged`);
+        info(`lemmings.agent.md is up to date (v${cliVersion}) — would re-render unchanged`);
       } else {
-        info(`squad.agent.md is unmodified — would refresh with latest template (${installed ?? 'unknown'} → ${cliVersion})`);
+        info(`lemmings.agent.md is unmodified — would refresh with latest template (${installed ?? 'unknown'} → ${cliVersion})`);
       }
       return;
     }
   } else if (options?.dryRun) {
-    info('squad.agent.md does not exist — would create from template');
+    info('lemmings.agent.md does not exist — would create from template; a recognized legacy squad.agent.md is backed up and retired only after verification');
     return;
   }
 
-  writeManagedText(agentDest, agentContent);
+  writeCopilotAgent(agentDest, agentContent, storage);
   stampVersion(agentDest, cliVersion);
 
   // Re-advertise the current cast to outer coordinators (#1608). An upgrade
@@ -386,7 +384,7 @@ async function writeAgentTemplate(agentSrc: string, agentDest: string, cliVersio
       syncTeamCapabilities({ squadDir: capabilitiesDir, agentFile: agentDest, storage });
     } catch (error) {
       warn(
-        `Could not refresh squad.agent.md team capabilities: ${
+        `Could not refresh lemmings.agent.md team capabilities: ${
           error instanceof Error ? error.message : String(error)
         }`,
       );
@@ -1631,11 +1629,13 @@ export async function runUpgrade(dest: string, options: UpgradeOptions = {}): Pr
     fatalNoSquad();
   }
 
-  const agentDest = path.join(dest, '.github', 'agents', 'squad.agent.md');
-  const oldVersion = readInstalledVersion(agentDest) ?? '0.0.0';
+  const agentDest = path.join(dest, '.github', 'agents', 'lemmings.agent.md');
+  checkCopilotAgentMigration(agentDest, storage);
+  const previousAgent = storage.existsSync(agentDest) ? agentDest : path.join(dest, '.github', 'agents', 'squad.agent.md');
+  const oldVersion = readInstalledVersion(previousAgent) ?? '0.0.0';
   stripRetiredProfileTeamRoot(squadDirInfo.path, dest, options.dryRun === true);
   const squadConfig = readSquadConfig(squadDirInfo.path);
-  const mcpConfigMode = detectMcpConfigMode(squadConfig, agentDest);
+  const mcpConfigMode = detectMcpConfigMode(squadConfig, previousAgent);
   const isGitHubForMcp = detectIsGitHubForMcp(dest, squadConfig);
 
   // Check if already current
@@ -1759,10 +1759,10 @@ export async function runUpgrade(dest: string, options: UpgradeOptions = {}): Pr
     if (storage.existsSync(agentSrc)) {
       storage.mkdirSync(path.dirname(agentDest), { recursive: true });
       await writeAgentTemplate(agentSrc, agentDest, cliVersion, mcpConfigMode, isGitHubForMcp, { squadDir: squadDirInfo.path });
-      success('upgraded squad.agent.md');
-      filesUpdated.push('squad.agent.md');
+      success('upgraded lemmings.agent.md');
+      filesUpdated.push('lemmings.agent.md');
     } else {
-      warn('squad.agent.md.template not found — squad.agent.md was not refreshed. Reinstall or repair the CLI to restore the missing template.');
+      warn('squad.agent.md.template not found — lemmings.agent.md was not refreshed. Reinstall or repair the CLI to restore the missing template.');
     }
 
     // Run infrastructure ensure checks even when already current
@@ -1795,7 +1795,7 @@ export async function runUpgrade(dest: string, options: UpgradeOptions = {}): Pr
 
   const fromLabel = oldVersion === '0.0.0' || !oldVersion ? 'unknown' : oldVersion;
   success(`upgraded coordinator from ${fromLabel} to ${cliVersion}`);
-  filesUpdated.push('squad.agent.md');
+  filesUpdated.push('lemmings.agent.md');
 
   // Legacy skill copies move first so the plan below compares (and backs up) the user's file.
   runLegacySkillMigration(dest, filesUpdated);

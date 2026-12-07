@@ -107,7 +107,7 @@ describe('squad client list / add --dry-run (#2299)', () => {
     expect(result.clients.map((c) => c.id)).toEqual(['copilot']);
     expect(result.clients[0]!.configured).toBe(false);
     expect(result.clients[0]!.label).toBe('GitHub Copilot');
-    expect(result.clients[0]!.files.map((f) => f.path)).toEqual(expect.arrayContaining(['.github/agents/squad.agent.md', '.mcp.json']));
+    expect(result.clients[0]!.files.map((f) => f.path)).toEqual(expect.arrayContaining(['.github/agents/lemmings.agent.md', '.mcp.json']));
     expect(result.clients[0]!.status).toBe('projected');
 
     expect(await runClientCommand(root, ['list'])).toBe(0);

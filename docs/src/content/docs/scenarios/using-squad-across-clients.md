@@ -5,7 +5,7 @@ description: Set up one Lemmings team in GitHub Copilot, Claude Code, Kiro, Open
 
 # Using Lemmings across clients
 
-After [linking the Lemmings CLI](../get-started/installation.md), run `lemmings init --client ...` in your project to prepare your chosen client. The coordinator name and managed paths still use `squad`.
+After [linking the Lemmings CLI](../get-started/installation.md), run `lemmings init --client ...` in your project to prepare your chosen client. Both the CLI and the public Copilot agent are `lemmings`; Copilot displays the agent as **Lemmings**. Other clients keep their existing `squad` selectors and managed paths.
 
 One `.squad/` team projects into multiple client hosts without changing the underlying team state or backend contract. Programmatic host projections live in `@bradygaster/squad-sdk/client` (with `@bradygaster/squad-sdk/clients` kept as a deprecated alias).
 
@@ -38,7 +38,7 @@ lemmings client sync
 
 | Client (`ClientId`) | Generated files |
 |---|---|
-| GitHub Copilot (`copilot`) | `.github/agents/squad.agent.md` plus `.mcp.json` |
+| GitHub Copilot (`copilot`) | `.github/agents/lemmings.agent.md` plus `.mcp.json` |
 | Claude Code (`claude`) | `.claude/agents/squad.md`, `.mcp.json`, `CLAUDE.md` managed block, `.gitignore` block for `.claude/worktrees/` |
 | Kiro (`kiro`) | `.kiro/steering/squad.md` (`inclusion: manual`), `.kiro/agents/squad.json`, `.kiro/settings/mcp.json` |
 | OpenCode (`opencode`) | `.opencode/agent/squad.md`, `opencode.json` |
@@ -65,6 +65,16 @@ legacy setup uses `lemmings init --roles`; existing-local-team migration uses
 after inspecting the preview with a CLI build supporting that flag. Refresh client
 projections and restart the host afterward. Role-specific casting examples apply
 only to explicit legacy mode.
+
+## GitHub Copilot walkthrough
+
+1. Run `lemmings init --client copilot`.
+2. Verify `.github/agents/lemmings.agent.md` exists.
+3. Run `copilot --agent lemmings`, use `/agent lemmings` in an open Copilot CLI session, or select **Lemmings** in VS Code's Copilot Chat.
+
+The public Copilot entry rename does not rename `.squad/`, SDK APIs or packages,
+`/squad` workflow commands, or MCP identifiers such as `squad_state`. Claude Code
+still uses `--agent squad`; the Claude plugin still uses `squad:squad`.
 
 ## Claude Code walkthrough
 

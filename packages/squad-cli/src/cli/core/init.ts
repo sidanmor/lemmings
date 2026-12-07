@@ -38,7 +38,7 @@ const storage = new FSStorageProvider();
 const CYAN = '\x1b[36m';
 
 /**
- * Applies "chat.newSession.defaultMode": "Squad" to .vscode/settings.json.
+ * Applies "chat.newSession.defaultMode": "Lemmings" to .vscode/settings.json.
  * JSONC-aware: preserves existing comments, trailing commas, and formatting.
  * Idempotent: if the key already exists (any value), leaves it untouched.
  * On parse failure of an existing file, warns and skips without corruption.
@@ -46,7 +46,7 @@ const CYAN = '\x1b[36m';
 async function applyVscodeDefaultMode(dest: string): Promise<void> {
   const settingsPath = path.join(dest, '.vscode', 'settings.json');
   const KEY = 'chat.newSession.defaultMode';
-  const VALUE = 'Squad';
+  const VALUE = 'Lemmings';
 
   if (!storage.existsSync(settingsPath)) {
     // Create new file with just the one key
@@ -66,6 +66,9 @@ async function applyVscodeDefaultMode(dest: string): Promise<void> {
 
   if (parsed && Object.prototype.hasOwnProperty.call(parsed, KEY)) {
     // Already set — respect user ownership, no change
+    if (parsed[KEY] === 'Squad') {
+      console.warn(`${YELLOW}⚠ Copilot's public agent is now Lemmings; select Lemmings or set ${KEY} to "Lemmings" in .vscode/settings.json${RESET}`);
+    }
     return;
   }
 
@@ -188,7 +191,7 @@ export interface RunInitOptions {
   clients?: ClientId[];
   /** `--claude-plugin` (true) / `--no-claude-plugin` (false): Claude projection plugin mode. */
   claudePlugin?: boolean;
-  /** If false, skip writing "chat.newSession.defaultMode": "Squad" to .vscode/settings.json (default: true) */
+  /** If false, skip writing "chat.newSession.defaultMode": "Lemmings" to .vscode/settings.json (default: true) */
   includeVscodeDefault?: boolean;
 }
 
@@ -219,8 +222,8 @@ export function initNextSteps(
   for (const id of chosen) {
     const host = getHostProjection(id).label;
     if (id === 'copilot') {
-      steps.push({ host, text: (on, off) => `Run ${on}copilot --agent squad${off} and tell it what you're building.` });
-      tips.push('"squad:copilot": "copilot --agent squad --additional-mcp-config @.mcp.json"');
+      steps.push({ host, text: (on, off) => `Run ${on}copilot --agent lemmings${off} (or /agent lemmings; picker: Lemmings) and tell it what you're building.` });
+      tips.push('"squad:copilot": "copilot --agent lemmings --additional-mcp-config @.mcp.json"');
     } else if (id === 'claude' && claudePlugin) {
       steps.push({ host, text: (on, off) => `Run ${on}claude${off}; the Squad plugin's coordinator starts by default in this repository.` });
       tips.push('"squad:claude": "claude -p --agent squad:squad"');
@@ -263,7 +266,7 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
     console.log(`${DIM}   Git root:  ${parentGitRoot}${RESET}`);
     console.log(`${DIM}   You're in: ${path.resolve(dest)}${RESET}`);
     console.log();
-    console.log(`${DIM}squad.agent.md → git root (.github/agents/)${RESET}`);
+    console.log(`${DIM}lemmings.agent.md → git root (.github/agents/)${RESET}`);
     console.log(`${DIM}.squad/        → here (${path.basename(path.resolve(dest))}/)${RESET}`);
     console.log();
     // Place the agent file at the git root so Copilot can find it.
@@ -307,7 +310,7 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
       if (useShared) {
         console.log();
         console.log(`${GREEN}${BOLD}✓${RESET} Using shared .squad/ from ${mainCheckout}`);
-        console.log(`${DIM}  No changes made. Run ${CYAN}${BOLD}copilot --agent squad${RESET}${DIM} commands from the main checkout.${RESET}`);
+        console.log(`${DIM}  No changes made. Run ${CYAN}${BOLD}copilot --agent lemmings${RESET}${DIM} commands from the main checkout.${RESET}`);
         console.log();
         return;
       }
@@ -397,7 +400,7 @@ export async function runInit(dest: string, options: RunInitOptions = {}): Promi
   }
 
   // Ensure version is fully stamped in squad.agent.md
-  const agentPath = path.join(agentFileRoot, '.github', 'agents', 'squad.agent.md');
+  const agentPath = path.join(agentFileRoot, '.github', 'agents', 'lemmings.agent.md');
   if (storage.existsSync(agentPath)) {
     stampVersion(agentPath, version);
   }

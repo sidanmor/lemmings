@@ -337,12 +337,62 @@ describe('coordinator digest vs. host feature matrix', () => {
 });
 
 describe('copilot adapter', () => {
-  it('projects only .mcp.json with squad_state', () => {
+  it('projects a selectable full Lemmings coordinator alongside .mcp.json', () => {
     installClients(['copilot'], ctx());
     expect(readJson('.mcp.json').mcpServers.squad_state).toEqual({
       command: 'squad', args: ['state-mcp'], env: {}, tools: ['*'],
     });
     expect(exists('.github/agents/squad.agent.md')).toBe(false);
+    const agent = read('.github/agents/lemmings.agent.md');
+    expect(agent).toMatch(/^---\r?\nname: Lemmings\r?\n/);
+    expect(agent).toContain('<!-- SQUAD_COORDINATOR_CANARY_HEAD_b7d2 -->');
+    expect(agent).toContain('<!-- SQUAD_COORDINATOR_CANARY_a8f3 -->');
+    expect(agent).toContain('## Init Mode');
+    expect(agent).toContain('## Team Mode');
+    expect(fs.readdirSync(path.join(root, '.github', 'agents'))).toEqual(['lemmings.agent.md']);
+  });
+
+  it('migrates a customized managed legacy entry and repeated client sync is byte-idempotent', () => {
+    installClients(['copilot'], ctx());
+    const current = path.join(root, '.github', 'agents', 'lemmings.agent.md');
+    const legacy = path.join(root, '.github', 'agents', 'squad.agent.md');
+    const customized = read('.github/agents/lemmings.agent.md')
+      .replace('name: Lemmings', 'name: Squad') + '\r\nMy local instructions.\r\n';
+    fs.renameSync(current, legacy);
+    fs.writeFileSync(legacy, customized);
+    fs.writeFileSync(legacy + '.local-backup', 'Prior backup.\n');
+
+    installClients(['copilot'], ctx());
+    expect(fs.existsSync(legacy)).toBe(false);
+    expect(fs.readFileSync(legacy + '.local-backup', 'utf8')).toBe('Prior backup.\n');
+    expect(fs.readFileSync(legacy + '.local-backup.1')).toEqual(Buffer.from(customized));
+    expect(read('.github/agents/lemmings.agent.md')).toMatch(/^---\r?\nname: Lemmings\r?\n/);
+    const entries = fs.readdirSync(path.dirname(current));
+    const contents = entries.map(file => fs.readFileSync(path.join(path.dirname(current), file)));
+    const mcpBefore = fs.readFileSync(path.join(root, '.mcp.json'));
+
+    const repeated = installClients(['copilot'], ctx());
+    expect(repeated.every(result => result.action === 'unchanged')).toBe(true);
+    expect(fs.readdirSync(path.dirname(current))).toEqual(entries);
+    expect(entries.map(file => fs.readFileSync(path.join(path.dirname(current), file)))).toEqual(contents);
+    expect(fs.readFileSync(path.join(root, '.mcp.json'))).toEqual(mcpBefore);
+  });
+
+  it.each(['squad.agent.md', 'lemmings.agent.md'])('does not clobber a user-authored %s during client installation', filename => {
+    const agents = path.join(root, '.github', 'agents');
+    fs.mkdirSync(agents, { recursive: true });
+    const userContent = '---\nname: Personal agent\n---\nKeep this agent.\n';
+    fs.writeFileSync(path.join(agents, filename), userContent);
+
+    const results = installClients(['copilot'], ctx());
+    expect(results).toContainEqual(expect.objectContaining({
+      path: '.github/agents/lemmings.agent.md',
+      action: 'error',
+      error: expect.stringMatching(/Copilot agent conflict/),
+    }));
+
+    expect(fs.readdirSync(agents)).toEqual([filename]);
+    expect(fs.readFileSync(path.join(agents, filename), 'utf8')).toBe(userContent);
   });
 });
 
@@ -499,6 +549,32 @@ describe('config merging', () => {
 });
 
 describe('CLI --client handling', () => {
+  it('client sync keeps the renamed Copilot entry and backup stable on repeat', async () => {
+    await runInit(root, { includeWorkflows: false, includeVscodeDefault: false });
+    const sq = path.join(root, '.squad');
+    const current = path.join(root, '.github', 'agents', 'lemmings.agent.md');
+    const legacy = path.join(root, '.github', 'agents', 'squad.agent.md');
+    const customized = fs.readFileSync(current, 'utf8').replace('name: Lemmings', 'name: Squad')
+      + '\nPreserve my legacy customization.\n';
+    fs.writeFileSync(legacy, customized);
+    fs.unlinkSync(current);
+
+    await syncClients(root, sq, { clients: ['copilot'] });
+    expect(fs.existsSync(legacy)).toBe(false);
+    expect(fs.readFileSync(legacy + '.local-backup', 'utf8')).toBe(customized);
+    const agentBefore = fs.readFileSync(current);
+    const configBefore = fs.readFileSync(path.join(sq, 'config.json'));
+    const entriesBefore = fs.readdirSync(path.dirname(current));
+
+    const repeated = await syncClients(root, sq);
+    expect(repeated.clients).toEqual(['copilot']);
+    expect(repeated.results.every(result => result.action === 'unchanged')).toBe(true);
+    expect(fs.readFileSync(current)).toEqual(agentBefore);
+    expect(fs.readFileSync(path.join(sq, 'config.json'))).toEqual(configBefore);
+    expect(fs.readdirSync(path.dirname(current))).toEqual(entriesBefore);
+    expect(fs.readFileSync(legacy + '.local-backup', 'utf8')).toBe(customized);
+  });
+
   it('reads --client forms', () => {
     expect(readClientFlag(['init'])).toBeUndefined();
     expect(readClientFlag(['init', '--client', 'claude,kiro'])).toEqual(['claude', 'kiro']);
@@ -666,7 +742,7 @@ describe('HostProjection / ClientAdapter facade (spec v0.2)', () => {
 
   it('describe and projectWorkspace report spec anchors for every host', async () => {
     const anchors: Record<string, [string, string | undefined]> = {
-      copilot: ['.github/agents/squad.agent.md', '.mcp.json'],
+      copilot: ['.github/agents/lemmings.agent.md', '.mcp.json'],
       claude: ['.claude/agents/squad.md', '.mcp.json'],
       kiro: ['.kiro/steering/squad.md', '.kiro/settings/mcp.json'],
       opencode: ['.opencode/agent/squad.md', 'opencode.json'],
@@ -837,7 +913,7 @@ describe('Layer 1 review recommendations & hardening', () => {
     expect(read('.gitignore')).toBe(gitignore);
   });
 
-  it('Blocker #3: coordinator.ts stays synchronized with .github/agents/squad.agent.md core protocol headings', () => {
+  it('Blocker #3: coordinator.ts stays synchronized with .github/agents/lemmings.agent.md core protocol headings', () => {
     const repoRoot = path.resolve(__dirname, '..');
     const canonicalAgentFile = fs.readFileSync(path.join(repoRoot, CANONICAL_COORDINATOR_AGENT_PATH), 'utf8');
     const actualHeadings = extractCanonicalCoordinatorHeadings(canonicalAgentFile);
@@ -855,7 +931,7 @@ describe('Layer 1 review recommendations & hardening', () => {
     const ghAgentsDir = path.join(root, '.github', 'agents');
     fs.mkdirSync(ghAgentsDir, { recursive: true });
     fs.writeFileSync(
-      path.join(ghAgentsDir, 'squad.agent.md'),
+      path.join(ghAgentsDir, 'lemmings.agent.md'),
       '<!-- version: 1.2.3-test -->\n\n### Coordinator Identity\n\n## Init Mode\n\n## Team Mode\n',
     );
     installClients(['claude'], ctx());
@@ -1304,7 +1380,7 @@ describe('PR #2251 review threads & reviewer gate regressions', () => {
       await runInit(root, { includeWorkflows: false, includeVscodeDefault: false });
 
       // Default Copilot bootstrap is written by runInit
-      expect(exists('.github/agents/squad.agent.md')).toBe(true);
+      expect(exists('.github/agents/lemmings.agent.md')).toBe(true);
       expect(exists('.mcp.json')).toBe(true);
 
       // Zero non-Copilot client projections or .gitignore / config.json client mutations

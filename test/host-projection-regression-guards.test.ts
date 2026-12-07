@@ -129,7 +129,7 @@ describe('host projection regression guards (#2438)', () => {
   }, 60_000);
   it('guard 1: the Copilot projection is byte-identical to the snapshot', async () => {
     await steadyStateCopilotRepo();
-    const agent = fs.readFileSync(path.join(root, '.github', 'agents', 'squad.agent.md'), 'utf8');
+    const agent = fs.readFileSync(path.join(root, '.github', 'agents', 'lemmings.agent.md'), 'utf8');
     expect(agent).toContain('`lemmings init`');
     expect(agent).not.toMatch(/`squad (?:init|upgrade)\b/);
     const bridge = JSON.parse(fs.readFileSync(path.join(root, '.mcp.json'), 'utf8')).mcpServers.squad_state;
@@ -137,7 +137,7 @@ describe('host projection regression guards (#2438)', () => {
     expect(bridge.args).toContain('.squad/squad.mjs');
     expect(JSON.stringify(bridge)).not.toContain('npx');
     const projection = hashTree({ excludeSquadDir: true, normalizeVersion: true });
-    expect(Object.keys(projection)).toContain('.github/agents/squad.agent.md');
+    expect(Object.keys(projection)).toContain('.github/agents/lemmings.agent.md');
     for (const p of CLAUDE_PATHS) expect(fs.existsSync(path.join(root, p)), p).toBe(false);
     expect(projection).toMatchSnapshot();
   }, 60_000);

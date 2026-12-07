@@ -1130,7 +1130,7 @@ describe.skipIf(!ENABLED)('exact preview tarballs × old-version × OS × state-
       return servers && typeof servers === 'object' && 'squad_state' in servers ? null : `no ${key}.squad_state entry`;
     };
     // copilot
-    agentMd('.github/agents/squad.agent.md');
+    agentMd('.github/agents/lemmings.agent.md');
     json('.mcp.json', (v) => hasSquadState(v));
     // claude
     agentMd('.claude/agents/squad.md');
@@ -1313,7 +1313,7 @@ describe.skipIf(!ENABLED)('exact preview tarballs × old-version × OS × state-
     const afterPlainMcp = read(mcpPath);
     const gitAfterPlain = await gitState(project, newEnv);
     const branchAfterPlain = onBackend ? await branchManifest(project, newEnv, 'refs/heads/squad-state') : null;
-    const coordinator = read(path.join(project, '.github', 'agents', 'squad.agent.md')) ?? '';
+    const coordinator = read(path.join(project, '.github', 'agents', 'lemmings.agent.md')) ?? '';
     const stampRe = /<!-- version: ([^\s>]+) -->/.exec(coordinator);
     s.check('coordinator-is-new-template', stampRe?.[1] === newVersion && coordinator.includes(`- **Version:** ${newVersion}`), `coordinator stamp is ${stampRe?.[1] ?? 'missing'}, expected ${newVersion}`);
 

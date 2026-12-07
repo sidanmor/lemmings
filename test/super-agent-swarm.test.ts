@@ -265,7 +265,7 @@ describe('swarm initialization and native dispatch', () => {
       expect(roster).toContain(`| ${id} | Super Agent |`);
       expect(projectFile('.squad', 'agents', id, 'charter.md')).toBe(SUPER_AGENT_CHARTER);
     }
-    const native = projectFile('.github', 'agents', 'squad.agent.md');
+    const native = projectFile('.github', 'agents', 'lemmings.agent.md');
     expect(native.indexOf(SWARM_ROSTER_MARKER)).toBeGreaterThan(-1);
     expect(native.indexOf(SWARM_ROSTER_MARKER)).toBeLessThan(native.indexOf('## Init Mode'));
     expect(native).toContain('Confirmed missing in a fresh local project');

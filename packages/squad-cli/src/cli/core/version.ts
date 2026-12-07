@@ -4,7 +4,7 @@
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FSStorageProvider } from '@bradygaster/squad-sdk';
+import { FSStorageProvider, stampVersionInContent } from '@bradygaster/squad-sdk';
 
 const storage = new FSStorageProvider();
 
@@ -33,16 +33,7 @@ export function getPackageVersion(): string {
  * Stamp version into squad.agent.md after copying
  */
 export function stampVersion(filePath: string, version: string): void {
-  let content = storage.readSync(filePath) ?? '';
-  // Replace version in HTML comment (must come immediately after frontmatter closing ---)
-  content = content.replace(/<!-- version: [^>]+ -->/m, `<!-- version: ${version} -->`);
-  // Replace version in the Identity section's Version line
-  content = content.replace(/- \*\*Version:\*\* [0-9.]+(?:-[a-z]+(?:\.\d+)?)?/m, `- **Version:** ${version}`);
-  // Replace only the unresolved placeholder or a valid SemVer literal.
-  content = content.replace(
-    /`Squad v(?:\{version\}|(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)`/g,
-    `\`Squad v${version}\``,
-  );
+  const content = stampVersionInContent(storage.readSync(filePath) ?? '', version);
   storage.writeSync(filePath, content);
 }
 

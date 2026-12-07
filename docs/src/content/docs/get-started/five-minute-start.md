@@ -15,7 +15,7 @@ After linking the CLI, switch to the project where the agents should work:
 ```bash
 lemmings init
 ```
-This creates `.squad/` for team state and `.github/agents/squad.agent.md` for the Copilot coordinator.
+This creates `.squad/` for team state and `.github/agents/lemmings.agent.md` for the Copilot coordinator.
 
 ---
 ## Validate
@@ -31,7 +31,7 @@ lemmings status
 
 ---
 ## Try it
-Run `lemmings` for the fork's interactive shell, or `copilot --agent squad` for the native Copilot coordinator. In VS Code, select **Squad** in Copilot Chat. Give the team one objective:
+Run `lemmings` for the fork's interactive shell, or `copilot --agent lemmings` for the native Copilot coordinator. In VS Code, select **Lemmings** in Copilot Chat. Give the team one objective:
 ```
 Create an Express server with a /health endpoint and verify that it returns HTTP 200.
 ```
