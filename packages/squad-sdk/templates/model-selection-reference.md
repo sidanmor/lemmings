@@ -1,5 +1,19 @@
 # Model Selection Reference
 
+## Shared-mode precedence
+
+All working/support peers keep the full `.squad/shared-instructions.md` baseline
+materialized from `SUPER_AGENT_CHARTER`. Use the winning project model-selection
+skill: merged roots `.squad` > `.github` > `.copilot` > `.claude` > `.agents`,
+normalized case-insensitive name deduplication, non-reparse one-level traversal.
+Current explicit user requests win over older saved preferences. Supported model,
+effort and context configuration is legitimate; names never impose domain ceilings.
+
+The resolver/catalog snapshot below is a legacy role-team reference for explicit
+`--roles` / unmarked teams. Its role-to-tier restrictions do not apply to shared
+peers. Follow the actual supported resolver/tool schema; denied operations remain
+denied, and no fallback log or background mutation is required for read-only completion.
+
 ## Per-Agent Model Selection
 
 Before spawning an agent, resolve its model with the central resolver (`resolveAgentModel` from `@bradygaster/squad-sdk/agents`, also exported there under its original name `resolveModel`; it returns the model with its `source` and `rationale`). The root `@bradygaster/squad-sdk` export `resolveModel` is a legacy adapter over the same resolver that reads `.squad/config.json` and returns only the model ID. Apply the precedence below; first match wins. Every result carries a **source** and a **rationale**, and both appear in the spawn acknowledgment.

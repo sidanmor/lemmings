@@ -3,7 +3,7 @@
  *
  * Canonical source: .squad-templates/
  * Mirror targets:   templates/, packages/squad-cli/templates/, packages/squad-sdk/templates/
- * Special target:   .github/agents/ (squad.agent.md only)
+ * Special target:   .github/agents/lemmings.agent.md
  *
  * Coverage strategy:
  *   1. Dynamic enumeration — every file in .squad-templates/ must be content-equivalent
@@ -19,6 +19,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import { parseAgentProvenanceRegistry } from '@bradygaster/squad-sdk/casting';
+import { isSwarmRoster, SUPER_AGENT_CHARTER } from '../packages/squad-sdk/src/coordinator/swarm.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -81,12 +82,13 @@ const MIRROR_TARGETS = [
 ] as const;
 
 const AGENT_MD_FILE = 'squad.agent.md';
+const COPILOT_AGENT_MD_FILE = 'lemmings.agent.md';
 const AGENT_MD_EXTRA_TARGET = '.github/agents';
 
 const SQUAD_AGENT_LOCATIONS = [
   `${SOURCE_DIR}/${AGENT_MD_FILE}`,
   'templates/squad.agent.md.template',
-  '.github/agents/squad.agent.md',
+  '.github/agents/lemmings.agent.md',
   'packages/squad-cli/templates/squad.agent.md.template',
   'packages/squad-sdk/templates/squad.agent.md.template',
 ] as const;
@@ -133,9 +135,9 @@ describe('dynamic template enumeration (all synced files)', () => {
       });
     }
 
-    // squad.agent.md also lives in .github/agents/
+    // The discoverable Copilot entry is named independently of internal templates.
     if (relFile === AGENT_MD_FILE) {
-      const agentPath = `${AGENT_MD_EXTRA_TARGET}/${AGENT_MD_FILE}`;
+      const agentPath = `${AGENT_MD_EXTRA_TARGET}/${COPILOT_AGENT_MD_FILE}`;
 
       it(`${agentPath} is content-equivalent to ${canonicalPath}`, () => {
         expect(fileExists(agentPath), `${agentPath} should exist`).toBe(true);
@@ -162,29 +164,55 @@ describe('built-in audit evidence instructions (#2084)', () => {
     ];
     for (const location of locations) {
       const content = readFile(location);
+      expect(content).toContain('Legacy support charter (`--roles` / unmarked role teams only)');
       expect(content).toContain(`.squad/${agent}/audit-trail.md`);
       expect(content).toContain('squad_state_append');
       expect(content).toMatch(/Never overwrite or delete prior\s+entries/);
       expect(content).not.toMatch(/does not create audit logs|do not create histories, audit trails/i);
     }
+  });
 
+  it.each(['rai', 'fact-checker'])('%s installed support follows the active roster mode and scoped persistence', (agent) => {
     const installedCharter = `.squad/agents/${agent}/charter.md`;
     const installedPolicy = `.squad/${agent}/policy.md`;
     if (fileExists(installedCharter) || fileExists(installedPolicy)) {
       expect(fileExists(installedCharter), `${installedCharter} should exist`).toBe(true);
       expect(fileExists(installedPolicy), `${installedPolicy} should exist`).toBe(true);
 
-      const charter = readFile(installedCharter);
-      expect(charter).toContain(`.squad/${agent}/audit-trail.md`);
-      expect(charter).toContain('squad_state_append');
-      expect(charter).toMatch(/Never overwrite or delete prior\s+entries/);
-      expect(charter).not.toMatch(/does not create audit logs|do not create histories, audit trails/i);
-
       const policy = readFile(installedPolicy);
       expect(policy).toContain(`.squad/${agent}/audit-trail.md`);
       expect(policy).toContain('squad_state_append');
       expect(policy).toContain('Never overwrite');
-      expect(policy).not.toMatch(/do not create audit trails|do not create histories, audit trails/i);
+      expect(policy).toMatch(/Never overwrite\s+or delete prior\s+entries/);
+      expect(policy).not.toMatch(/do not create audit trails/i);
+
+      const charter = readFile(installedCharter).replace(/\r\n/g, '\n');
+      if (isSwarmRoster(readFile('.squad/team.md'))) {
+        const shared = readFile('.squad/shared-instructions.md').replace(/\r\n/g, '\n');
+        expect(shared.replace(/^<!--[\s\S]*?-->\s*/, '').trim()).toBe(SUPER_AGENT_CHARTER);
+        expect(charter).toContain(`**ID:** \`${agent}\``);
+        const baseline = charter.split('## Shared Baseline')[1];
+        expect(baseline).toBeDefined();
+        expect(baseline).toBe(
+          readFile('.squad/agents/unit-contract-tester/charter.md').replace(/\r\n/g, '\n').split('## Shared Baseline')[1],
+        );
+        expect(baseline).toContain('SUPER_AGENT_CHARTER');
+        expect(baseline).toContain("Use the current task's objective, accountable ownership and scoped edit authority.");
+        expect(baseline).toContain('no standing review or approval authority is implied');
+        expect(charter).not.toMatch(/audit-trail\.md|squad_state_append/);
+        expect(shared).toContain('Read-only investigations and plan-only requests can finish with evidence and no files, issues,');
+        expect(shared).toContain('decisions, logs or background mutations.');
+        expect(policy).toMatch(/In marked shared mode, any working\/support peer (?:can|may) receive this temporary/);
+        expect(policy).toContain('.squad/shared-instructions.md');
+        expect(policy).toMatch(/Read-only investigations and plan-only requests can finish with evidence and no files,\s+issues, decisions, logs or background mutations\./);
+        expect(policy).toMatch(/Only when an authorized state contract\s+requires (?:it|persistence),[\s\S]*?append[\s\S]*?audit-trail\.md/);
+      } else {
+        expect(charter).toContain(`.squad/${agent}/audit-trail.md`);
+        expect(charter).toContain('squad_state_append');
+        expect(charter).toMatch(/Never overwrite or delete prior\s+entries/);
+        expect(charter).not.toMatch(/does not create audit logs|do not create histories, audit trails/i);
+        expect(policy).not.toMatch(/do not create histories, audit trails/i);
+      }
     }
   });
 });
@@ -210,7 +238,7 @@ describe('sync-templates.mjs maintenance command', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 3. Negative guard — .github/agents/ should only have squad.agent.md
+// 3. Negative guard — .github/agents/ should only have lemmings.agent.md
 // ---------------------------------------------------------------------------
 
 // Files in .github/agents/ that are NOT produced by Squad's template sync but
@@ -223,19 +251,21 @@ describe('sync-templates.mjs maintenance command', () => {
 // Any file NOT in this allowlist and NOT squad.agent.md will still fail the test.
 const KNOWN_NON_SQUAD_AGENTS = new Set(['agentic-workflows.md']);
 
-describe('.github/agents/ contains only squad.agent.md', () => {
-  it('has no files beyond squad.agent.md from the sync', () => {
+describe('.github/agents/ contains only lemmings.agent.md', () => {
+  it('has no legacy duplicate or stray files from the sync', () => {
     const agentDir = resolve(ROOT, AGENT_MD_EXTRA_TARGET);
     expect(existsSync(agentDir), '.github/agents/ should exist').toBe(true);
     const files = readdirSync(agentDir);
     const unexpected = files.filter(
-      f => f !== AGENT_MD_FILE && !KNOWN_NON_SQUAD_AGENTS.has(f),
+      f => f !== COPILOT_AGENT_MD_FILE && !KNOWN_NON_SQUAD_AGENTS.has(f),
     );
     expect(
       unexpected,
-      `unexpected file(s) in .github/agents/ that are neither squad.agent.md nor a known third-party agent: ${unexpected.join(', ')}`,
+      `unexpected file(s) in .github/agents/ that are neither lemmings.agent.md nor a known third-party agent: ${unexpected.join(', ')}`,
     ).toEqual([]);
-    expect(files, '.github/agents/ must contain squad.agent.md').toContain(AGENT_MD_FILE);
+    expect(files, '.github/agents/ must contain lemmings.agent.md').toContain(COPILOT_AGENT_MD_FILE);
+    expect(files).not.toContain(AGENT_MD_FILE);
+    expect(readFile(`${AGENT_MD_EXTRA_TARGET}/${COPILOT_AGENT_MD_FILE}`)).toMatch(/^---\r?\nname: Lemmings\r?\n/);
   });
 });
 

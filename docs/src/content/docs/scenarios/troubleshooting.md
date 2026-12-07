@@ -99,19 +99,21 @@ If below v22.5, upgrade to the latest LTS:
 
 ---
 
-## Squad agent not appearing in Copilot
+## Lemmings agent not appearing in Copilot
 
-**Problem:** After install, `squad` doesn't show up in the `/agent` (CLI) or `/agents` (VS Code) list in GitHub Copilot.
+**Problem:** After install, **Lemmings** doesn't show up in GitHub Copilot's agent picker.
 
-**Cause:** The `.github/agents/squad.agent.md` file may not have been created, or Copilot hasn't refreshed its agent list.
+**Cause:** The `.github/agents/lemmings.agent.md` file may not have been created, or Copilot hasn't refreshed its agent list.
 
 **Fix:**
 
 1. Verify the file exists:
    ```bash
-   ls .github/agents/squad.agent.md
+   ls .github/agents/lemmings.agent.md
    ```
-   If missing, re-run `squad init`.
+   If missing, re-run `lemmings init --client copilot`. Then run
+   `copilot --agent lemmings`, use `/agent lemmings` in Copilot CLI, or select
+   **Lemmings** in VS Code.
 
 2. Restart your Copilot session — close and reopen the terminal or editor.
 
@@ -173,7 +175,7 @@ installed CLI version.
 
 **Fix:**
 
-1. Check current version in `.github/agents/squad.agent.md` (frontmatter `version:` field).
+1. Check current version in `.github/agents/lemmings.agent.md` (frontmatter `version:` field).
 
 2. Update the CLI through the same channel used to install it, then retry:
    ```bash

@@ -55,7 +55,7 @@ squad nap --deep       # Same, but keep only the last 3 history sections (defaul
 squad nap --dry-run    # Preview what would be cleaned up
 ```
 
-In the Squad interactive shell, use `/nap` with the same flags. In GitHub Copilot CLI (`copilot --agent squad`), run `squad nap` from a terminal. Copilot CLI's own `/compact` shortens the chat session, not `.squad/` files.
+In the Squad interactive shell, use `/nap` with the same flags. In GitHub Copilot CLI (`copilot --agent lemmings`), run `lemmings nap` from a terminal. Copilot CLI's own `/compact` shortens the chat session, not `.squad/` files.
 
 ---
 

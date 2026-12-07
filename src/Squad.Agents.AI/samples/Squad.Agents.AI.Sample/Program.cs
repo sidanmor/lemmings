@@ -466,7 +466,7 @@ if (RunFlow(5))
     {
         Console.ForegroundColor = ConsoleColor.DarkYellow;
         Console.WriteLine("  (No dispatches observed. The coordinator may have answered inline,");
-        Console.WriteLine("   or the team root does not have a `.github/agents/squad.agent.md`.)");
+        Console.WriteLine("   or the team root has no `.github/agents/lemmings.agent.md` (or legacy `squad.agent.md`).)");
         Console.ResetColor();
     }
 

@@ -27,7 +27,7 @@ Lemmings is a fork of Squad. Give its default swarm one objective: peers divide 
 lemmings triage --interval 10
 
 # Terminal 2: Work with your team (GitHub Copilot CLI)
-copilot --agent squad
+copilot --agent lemmings
 ```
 
 Both CLIs read and write the same `.squad/` directory, so state stays synchronized. For more details, see [FAQ: Which CLI should I use?](guide/faq.md#which-cli-should-i-use) and [Client Compatibility Matrix](scenarios/client-compatibility.md).
@@ -72,9 +72,9 @@ and standalone options that depend on published fork artifacts.
 Node.js 22.5+ is required only for npm and SDK installs. Standalone CLI
 methods vendor Node.js.
 
-Running `lemmings init` prepares the `.squad/` team state and the Copilot coordinator at `.github/agents/squad.agent.md`.
+Running `lemmings init` prepares the `.squad/` team state and the Copilot coordinator at `.github/agents/lemmings.agent.md`.
 
-**Note:** When you select Squad from the agent picker, you'll see the version number in the name (e.g., "Squad (v1.1.0)"). This helps you confirm which version is installed.
+**Note:** Both the fork's CLI and its public Copilot agent are `lemmings`. Select **Lemmings** in the agent picker, or use `/agent lemmings` in Copilot CLI. Check the installed CLI version with `lemmings --version`; `.squad/` storage, SDK APIs and packages, `/squad` workflow commands, MCP identifiers, and other clients' selectors are unchanged.
 
 ### GitHub CLI authentication
 
@@ -114,7 +114,7 @@ The `gh auth refresh` command adds scopes to your existing token — it takes ab
 
 ## How teams form (init mode)
 
-When you open Copilot and select **Squad** for the first time in a repo, there's no team yet. Squad enters Init Mode:
+When you open Copilot and select **Lemmings** for the first time in a repo, there's no team yet. Squad enters Init Mode:
 
 1. **Squad identifies you** via `git config user.name` and uses your name in conversation.
 2. **You describe your project** — language, stack, what it does.
@@ -480,7 +480,7 @@ Each agent runs in its own context window. Real numbers:
 
 | What | Tokens | % of 200K window |
 |------|--------|-------------------|
-| Coordinator (squad.agent.md) | ~13,200 | 6.6% |
+| Coordinator (lemmings.agent.md) | ~13,200 | 6.6% |
 | Agent at Week 1 (charter + seed history + decisions) | ~1,250 | 0.6% |
 | Agent at Week 4 (+ 15 learnings, 8 decisions) | ~3,300 | 1.7% |
 | Agent at Week 12 (+ 50 learnings, 47 decisions) | ~9,000 | 4.5% |
@@ -535,7 +535,7 @@ Squad maintains a clear ownership model:
 
 | What | Owner | Safe to edit? |
 |------|-------|--------------|
-| `.github/agents/squad.agent.md` | Squad (overwritten on upgrade) | No — your changes will be lost |
+| `.github/agents/lemmings.agent.md` | Squad (overwritten on upgrade) | No — your changes will be lost |
 | `.squad/` | You and your team | Yes — this is your team's state |
 | `squad.config.ts` | You | Yes — your SDK-first config |
 | Everything else | You | Yes |
@@ -551,7 +551,7 @@ Squad maintains a clear ownership model:
 | `lemmings build` | Generate `.squad/` from `squad.config.ts` |
 | `lemmings build --check` | Validate generated files match disk (for CI) |
 | `lemmings doctor` | Run setup validation checks |
-| `lemmings` | Enter the interactive shell (or run `copilot --agent squad` for native Copilot) |
+| `lemmings` | Enter the interactive shell (or run `copilot --agent lemmings` for native Copilot) |
 | `lemmings triage` | Run a single triage pass |
 | `lemmings triage --interval 10` | Continuous triage every 10 minutes |
 | `lemmings watch` | Ralph watchdog mode |

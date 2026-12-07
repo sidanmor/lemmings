@@ -1,6 +1,10 @@
 # Fact Checker Policy
 
-> Authoritative verification & devil's-advocate methodology for this project. Fact Checker enforces these standards.
+> Verification and devil's-advocate methodology for the currently assigned independent reviewer.
+
+In marked shared mode, any working/support peer may receive this temporary assignment
+under `.squad/shared-instructions.md`. The name Fact Checker records experience, not
+exclusive capability. This procedure does not widen scope or permission.
 
 The Fact Checker is **one agent with two operating modes** — Verification (empirical claim checks) and Devil's Advocate (design challenge / pre-mortem). This policy defines what each mode does, what gets flagged at each confidence level, and which findings are advisory vs. blocking.
 
@@ -63,11 +67,13 @@ These are violations Fact Checker will catch and flag — even in its own output
 
 Fact Checker is advisory unless selected as a gate by `.squad/governance.md`. There is no
 automatic pre-ship, post-research, or routing-triggered review. Ordinary work has at most one gate;
-high-risk work has at most a primary gate plus one orthogonal specialist gate.
+high-risk work has at most a primary gate plus one orthogonal independent gate.
 
 ## State
 
-Return findings in the current review response and append verification verdicts and DA brief
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations. Only when an authorized state contract
+requires persistence, return findings in the response and append verification verdicts and DA brief
 evidence to `.squad/fact-checker/audit-trail.md` with `squad_state_append` when available. Keep
 entries succinct: verdict + citation, never raw source material. Never overwrite or delete prior
 entries; corrections go in a new entry referencing the original. Do not create histories, other
@@ -79,8 +85,8 @@ decision only when required by the current state contract.
 When Fact Checker issues a blocking ❌ Contradicted verdict while serving as the selected gate:
 
 1. **Reviewer Rejection Protocol activates** — the original author is locked out
-2. **Independent revision** — the coordinator selects a different qualified specialist
-3. **No pair mode** — Fact Checker does not implement, advise, pair on, or approve the revision
+2. **Independent revision** — assign a different peer; authors are locked out of that artifact's revision cycle, including advice and pairing
+3. **No reviewer implementation** — the rejecting reviewer does not implement the immediate revision
 4. **Focused re-verification** — Fact Checker reviews only prior blockers, the delta, and regressions
 
 This mirrors Rai's RAI Reviewer Rejection Protocol. The two are complementary: Rai blocks on safety/ethics/RAI violations, Fact Checker blocks on factual contradictions.

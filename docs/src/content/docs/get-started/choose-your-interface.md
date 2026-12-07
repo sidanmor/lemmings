@@ -1,11 +1,11 @@
 # Choose your interface
-Use the `lemmings` CLI for the fork's shell, setup, and diagnostics. In a native Copilot client, the coordinator is still named `squad`.
+Use the `lemmings` CLI for the fork's shell, setup, and diagnostics. The public Copilot agent is also `lemmings` (displayed as **Lemmings**). Team state remains in `.squad/`.
 
 ---
 ## Try this:
 ```bash
 # Day-to-day work with your squad
-copilot --agent squad
+copilot --agent lemmings
 # Setup and diagnostics
 lemmings init
 lemmings doctor
@@ -17,9 +17,9 @@ Squad runs in multiple modes and across multiple platforms:
 ### GitHub Copilot CLI (`copilot` command)
 The conversational terminal interface. Powered by the GitHub Copilot CLI, this is the recommended way to work with Squad day-to-day.
 ```bash
-copilot --agent squad
+copilot --agent lemmings
 ```
-Reads `.squad/` and uses `squad.agent.md` to coordinate your team. Full feature set — sub-agent spawning, per-spawn model selection, background execution, SQL tools, parallel fan-out.
+Reads `.squad/` and uses `.github/agents/lemmings.agent.md` to coordinate your team. In an open Copilot CLI session, use `/agent lemmings`. Full feature set — sub-agent spawning, per-spawn model selection, background execution, SQL tools, parallel fan-out.
 ### VS Code (GitHub Copilot in the editor)
 Squad works identically in VS Code through GitHub Copilot. Same `.squad/` directory, same agents, same decisions. Full file access, parallel execution, MCP tool inheritance. See [Squad in VS Code](../features/vscode.md) for details.
 ### Lemmings CLI (`lemmings` command)
@@ -88,7 +88,7 @@ For a detailed breakdown of VS Code constraints and CLI parity, see [Client Comp
 ### "I use GitHub Copilot CLI for everything"
 ```bash
 # Terminal 1: Work with Squad
-copilot --agent squad
+copilot --agent lemmings
 # The coordinator can use the fork CLI (lemmings doctor, lemmings watch).
 ```
 The Copilot coordinator and the Lemmings CLI use the same project state.
@@ -97,7 +97,7 @@ The Copilot coordinator and the Lemmings CLI use the same project state.
 # Terminal 1: Monitoring (persistent)
 lemmings watch --interval 10
 # Terminal 2: Work with Squad
-copilot --agent squad
+copilot --agent lemmings
 ```
 Keep Ralph monitoring issues in the background while you work conversationally.
 ### Use VS Code for coding and Lemmings for setup
@@ -105,7 +105,7 @@ Keep Ralph monitoring issues in the background while you work conversationally.
 # One-time setup
 lemmings init
 lemmings doctor
-# Open VS Code, select Squad from agent picker
+# Open VS Code, select Lemmings from agent picker
 # Same .squad/ directory, same team
 ```
 Initialize with CLI, work in VS Code.

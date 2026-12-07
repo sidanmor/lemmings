@@ -2,6 +2,11 @@
 
 > Team meetings that happen before or after work. Each squad configures their own.
 
+In this marked shared team, facilitation, coordination and verification are temporary
+assignments under `.squad/shared-instructions.md`. Select available peers; experience
+labels are not jobs. Ceremonies do not widen task scope, permissions or review authority,
+and are unnecessary for read-only or plan-only completion unless requested.
+
 ## Design Review
 
 | Field | Value |
@@ -9,7 +14,7 @@
 | **Trigger** | auto |
 | **When** | before |
 | **Condition** | multi-agent task involving 2+ agents modifying shared systems |
-| **Facilitator** | lead |
+| **Facilitator** | assigned peer |
 | **Participants** | all-relevant |
 | **Time budget** | focused |
 | **Enabled** | ✅ yes |
@@ -29,7 +34,7 @@
 | **Trigger** | manual |
 | **When** | after |
 | **Condition** | user requests reflection on completed work |
-| **Facilitator** | lead |
+| **Facilitator** | assigned peer |
 | **Participants** | all-involved |
 | **Time budget** | focused |
 | **Enabled** | ✅ yes |

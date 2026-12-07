@@ -50,7 +50,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
     header('upgrade', version, 'Update Squad-owned files to the latest version');
     console.log(`Usage: lemmings upgrade [options]\n`);
     console.log(`Overwrites Squad-owned files after comparing content (line endings ignored):`);
-    console.log(`  .github/agents/squad.agent.md, .github/skills/*, .github/workflows/squad-*.yml,`);
+    console.log(`  .github/agents/lemmings.agent.md, .github/skills/*, .github/workflows/squad-*.yml,`);
     console.log(`  .squad/templates/** and the flat .squad/casting-*.json template copies.`);
     console.log(`A file you customized is written to <file>.local-backup (verified) before it`);
     console.log(`is overwritten; files that match what Squad shipped are replaced silently.`);
@@ -75,7 +75,7 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
     console.log(`       lemmings client sync [--dry-run]\n`);
     console.log(`Lists the hosts configured in .squad/config.json (clients[]) and whether their`);
     console.log(`projected files exist. An empty clients[] means only the default GitHub Copilot`);
-    console.log(`host (.github/agents/squad.agent.md + .mcp.json) is projected. sync refreshes the`);
+    console.log(`host (.github/agents/lemmings.agent.md + .mcp.json) is projected. sync refreshes the`);
     console.log(`configured hosts' files, e.g. Claude member subagents after routing.md changes.\n`);
     console.log(`Hosts: copilot, claude, kiro, opencode, cursor, codex, antigravity, or "all".\n`);
     console.log(`Options:`);

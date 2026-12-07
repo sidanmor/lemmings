@@ -2,6 +2,10 @@
 
 > End-to-end example of adding a documenter role that ensures significant changes are documented. This is a FOLLOW-UP TRIGGER pattern — not a gate (which blocks), but an automatic downstream task that fires after work completes.
 
+This is an explicit legacy role-team (`--roles` / unmarked) walkthrough. Marked
+shared mode assigns documentation to any available peer under `SUPER_AGENT_CHARTER`;
+a read-only/plan-only request does not authorize automatic follow-up mutations.
+
 ## The Problem This Solves
 
 Your project has agents building features, fixing bugs, and writing tools. But nobody documents what was built, how to use it, or what changed. Documentation happens only when someone explicitly asks — and by then, the context is lost.

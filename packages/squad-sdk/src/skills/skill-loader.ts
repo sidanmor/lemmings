@@ -16,8 +16,8 @@
  * ```
  */
 
-import * as path from 'node:path';
 import { FSStorageProvider } from '../storage/fs-storage-provider.js';
+import { discoverSkillDirectory } from './project-discovery.js';
 
 const storage = new FSStorageProvider();
 import { normalizeEol } from '../utils/normalize-eol.js';
@@ -109,21 +109,8 @@ export function loadSkillsFromDirectory(dir: string): SkillDefinition[] {
   if (!storage.existsSync(dir)) return [];
 
   const skills: SkillDefinition[] = [];
-  let entries: string[];
-  try {
-    entries = storage.listSync(dir);
-  } catch {
-    return [];
-  }
-
-  for (const entryName of entries) {
-    if (!storage.isDirectorySync(path.join(dir, entryName))) continue;
-
-    const skillFile = path.join(dir, entryName, 'SKILL.md');
-    if (!storage.existsSync(skillFile)) continue;
-
+  for (const { id: entryName, content: raw } of discoverSkillDirectory(dir, storage)) {
     try {
-      const raw = storage.readSync(skillFile) ?? '';
       const skill = parseSkillFile(entryName, raw);
       if (skill) skills.push(skill);
     } catch {

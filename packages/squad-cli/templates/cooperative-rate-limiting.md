@@ -2,6 +2,11 @@
 
 > Coordinate API quota across multiple Ralph instances to prevent cascading failures.
 
+This is an architecture example, not an installed permission or quota authority.
+For marked shared mode, priority belongs to the temporary task, not the peer's name.
+Lead/specialist/support allocations below are legacy role-team examples only.
+Never infer different skill eligibility or wider permissions from an allocation.
+
 ## Problem
 
 The [circuit breaker template](ralph-circuit-breaker.md) handles single-instance rate limiting well. But when multiple Ralphs run across machines (or pods on K8s), each instance independently hits API limits:

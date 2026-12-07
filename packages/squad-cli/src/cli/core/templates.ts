@@ -32,9 +32,9 @@ export const TEMPLATE_MANIFEST: TemplateFile[] = [
   // Core coordinator
   {
     source: 'squad.agent.md.template',
-    destination: '../.github/agents/squad.agent.md',
+    destination: '../.github/agents/lemmings.agent.md',
     overwriteOnUpgrade: true,
-    description: 'Squad coordinator agent prompt',
+    description: 'Lemmings Copilot coordinator agent prompt',
   },
   
   // Casting system (squad-owned, overwrite on upgrade)

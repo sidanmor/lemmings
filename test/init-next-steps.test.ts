@@ -16,8 +16,8 @@ describe('initNextSteps (#2453)', () => {
   it('defaults to Copilot when no client is chosen', () => {
     for (const clients of [undefined, []]) {
       const { lines, tips } = plain(clients);
-      expect(lines).toEqual(["Run copilot --agent squad and tell it what you're building."]);
-      expect(tips).toEqual(['"squad:copilot": "copilot --agent squad --additional-mcp-config @.mcp.json"']);
+      expect(lines).toEqual(["Run copilot --agent lemmings (or /agent lemmings; picker: Lemmings) and tell it what you're building."]);
+      expect(tips).toEqual(['"squad:copilot": "copilot --agent lemmings --additional-mcp-config @.mcp.json"']);
     }
   });
 
@@ -41,7 +41,7 @@ describe('initNextSteps (#2453)', () => {
     expect(tips).toEqual(['"squad:claude": "claude -p --agent squad:squad"']);
     // --claude-plugin without --client keeps Copilot, the default host, beside Claude Code.
     expect(plain(undefined, true).lines).toEqual([
-      "GitHub Copilot: Run copilot --agent squad and tell it what you're building.",
+      "GitHub Copilot: Run copilot --agent lemmings (or /agent lemmings; picker: Lemmings) and tell it what you're building.",
       "Claude Code: Run claude; the Squad plugin's coordinator starts by default in this repository.",
     ]);
   });
@@ -49,7 +49,7 @@ describe('initNextSteps (#2453)', () => {
   it('lists every chosen host, each with its name', () => {
     const { lines, tips } = plain(['copilot', 'claude', 'kiro', 'claude']);
     expect(lines).toEqual([
-      "GitHub Copilot: Run copilot --agent squad and tell it what you're building.",
+      "GitHub Copilot: Run copilot --agent lemmings (or /agent lemmings; picker: Lemmings) and tell it what you're building.",
       "Claude Code: Run claude --agent squad --mcp-config .mcp.json and tell it what you're building.",
       'Kiro: Open Kiro in this repository and ask for the squad agent.',
     ]);

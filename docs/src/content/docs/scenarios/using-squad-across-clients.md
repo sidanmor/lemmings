@@ -5,7 +5,7 @@ description: Set up one Lemmings team in GitHub Copilot, Claude Code, Kiro, Open
 
 # Using Lemmings across clients
 
-After [linking the Lemmings CLI](../get-started/installation.md), run `lemmings init --client ...` in your project to prepare your chosen client. The coordinator name and managed paths still use `squad`.
+After [linking the Lemmings CLI](../get-started/installation.md), run `lemmings init --client ...` in your project to prepare your chosen client. Both the CLI and the public Copilot agent are `lemmings`; Copilot displays the agent as **Lemmings**. Other clients keep their existing `squad` selectors and managed paths.
 
 One `.squad/` team projects into multiple client hosts without changing the underlying team state or backend contract. Programmatic host projections live in `@bradygaster/squad-sdk/client` (with `@bradygaster/squad-sdk/clients` kept as a deprecated alias).
 
@@ -38,7 +38,7 @@ lemmings client sync
 
 | Client (`ClientId`) | Generated files |
 |---|---|
-| GitHub Copilot (`copilot`) | `.github/agents/squad.agent.md` plus `.mcp.json` |
+| GitHub Copilot (`copilot`) | `.github/agents/lemmings.agent.md` plus `.mcp.json` |
 | Claude Code (`claude`) | `.claude/agents/squad.md`, `.mcp.json`, `CLAUDE.md` managed block, `.gitignore` block for `.claude/worktrees/` |
 | Kiro (`kiro`) | `.kiro/steering/squad.md` (`inclusion: manual`), `.kiro/agents/squad.json`, `.kiro/settings/mcp.json` |
 | OpenCode (`opencode`) | `.opencode/agent/squad.md`, `opencode.json` |
@@ -46,7 +46,35 @@ lemmings client sync
 | OpenAI Codex (`codex`) | `.codex/agents/squad.toml` (Codex custom agent with `developer_instructions`), `AGENTS.md` (short pointer block), `.codex/config.toml` (`[mcp_servers.squad_state]`) |
 | Google Antigravity (`antigravity`) | `.agents/agents/squad.md` (with `squad_state` MCP server in frontmatter), `GEMINI.md` (pointer block) |
 
-Every host gets one coordinator file. Team members are not projected as separate host agents: the coordinator spawns each specialist as a generic subagent with that member's `.squad/agents/<name>/charter.md` inlined, exactly as Copilot does.
+Fresh setup defaults to shared Super Agents. Every working/support peer receives the
+full identical `.squad/shared-instructions.md` baseline materialized from
+`SUPER_AGENT_CHARTER`, even in lightweight prompts. Names are addresses, not jobs;
+expertise is context, not permanent exclusion. Each host projects the coordinator
+and invokes available peers using its actual agent/tools interface. Host messaging,
+permission and model limitations remain real; do not fabricate unsupported tools.
+
+Coordination, Scribe, Ralph, RAI review and verification are temporary assignments.
+Use one accountable owner per concrete task and independent non-author review.
+Rejected artifact authors cannot revise, advise or pair; the rejecting reviewer
+cannot implement the immediate revision. Reassign and obtain independent rereview.
+`@copilot` remains external asynchronous GitHub execution, not a local peer.
+
+Existing unmarked role teams retain their identities and history on upgrade. Explicit
+legacy setup uses `lemmings init --roles`; existing-local-team migration uses
+`lemmings upgrade --shared-agents --dry-run`, then `lemmings upgrade --shared-agents`
+after inspecting the preview with a CLI build supporting that flag. Refresh client
+projections and restart the host afterward. Role-specific casting examples apply
+only to explicit legacy mode.
+
+## GitHub Copilot walkthrough
+
+1. Run `lemmings init --client copilot`.
+2. Verify `.github/agents/lemmings.agent.md` exists.
+3. Run `copilot --agent lemmings`, use `/agent lemmings` in an open Copilot CLI session, or select **Lemmings** in VS Code's Copilot Chat.
+
+The public Copilot entry rename does not rename `.squad/`, SDK APIs or packages,
+`/squad` workflow commands, or MCP identifiers such as `squad_state`. Claude Code
+still uses `--agent squad`; the Claude plugin still uses `squad:squad`.
 
 ## Claude Code walkthrough
 
@@ -84,7 +112,7 @@ Every host gets one coordinator file. Team members are not projected as separate
 1. Run `lemmings init --client codex`.
 2. Verify `.codex/agents/squad.toml` defines the `squad` custom agent (`name`, `description`, `developer_instructions`), `AGENTS.md` contains the short discovery pointer block (`<!-- squad:begin:codex ... -->`), and `.codex/config.toml` has `[mcp_servers.squad_state]`. Keeping full coordinator instructions in `.codex/agents/squad.toml` prevents other tools that auto-load `AGENTS.md` from being flooded.
 3. Mark the project trusted in your Codex home config (use the full path, not an 8.3 short path).
-4. Start `codex` in the repo; the coordinator spawns one Codex agent per specialist.
+4. Start `codex` in the repo; the coordinator assigns scoped work to available peers.
 
 ## Antigravity walkthrough
 
@@ -142,8 +170,21 @@ uninstallClients(['claude', 'codex'], {
 
 Across all 7 hosts, the generated coordinator prompt enforces a strict boundary:
 
-- **Mutable runtime state** (decisions, memories, session state) flows through the `squad_state` MCP tools (`squad_decide`, `squad_state_*`, `memory.*`).
-- **Static team configuration** (`.squad/team.md`, `.squad/routing.md`, `.squad/config.json`, `.squad/agents/<name>/charter.md`) is read and edited through workspace files and CLI commands (`lemmings cast --name <Name> --role "<Role>"`), never written via `squad_state_write` or hand-edited under `.squad/casting/`.
+- **Mutable runtime state** uses the configured governed mechanism. Local filesystem
+  operations are valid for local state. Non-local backends require their runtime
+  bridge (`squad_decide`, `squad_state_*`, `memory.*` when available). Missing required
+  tools are reported, never bypassed with invented persistence or backend switching.
+- **Static team configuration** uses authorized workspace edits and CLI commands.
+  Legacy role casting (`lemmings cast --name <Name> --role "<Role>"`) applies only
+  to explicit role teams. Registry/history changes use the existing atomic
+  `commitCastingRegistryPair` mechanism, never standalone pair edits.
+
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations. Shared project skills merge
+`.squad` > `.github` > `.copilot` > `.claude` > `.agents`, normalized case-insensitive
+name deduplication and non-reparse one-level traversal. External host/plugin skill
+catalogs are not replaced by this project resolver. `.squad-templates/` is the
+managed source; host and plugin outputs are generated mirrors.
 
 ## Read next
 

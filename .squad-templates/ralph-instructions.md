@@ -1,4 +1,11 @@
 # Ralph Instructions
+
+For marked shared mode, first read the full `.squad/shared-instructions.md` baseline
+materialized from `SUPER_AGENT_CHARTER`. This file describes an explicitly authorized
+monitoring/execution assignment, not a permanent Ralph role. It cannot widen scope,
+permissions, review authority or scheduler limits. Read-only status requests never
+activate background mutations. Legacy `--roles` / unmarked teams retain their
+configured execution behavior; unconditional fan-out below is legacy-only.
 <!-- User-owned: customize this file to override Ralph's autonomous-execution behavior.
      lemmings init creates this file on first install; lemmings upgrade never overwrites it. -->
 
@@ -44,8 +51,10 @@
 
 ## Ralph, Go!
 
-Read this file for your full instructions.  Follow ALL sections.
-MAXIMIZE PARALLELISM — spawn agents for ALL actionable issues simultaneously.
+Read applicable sections within the current assignment and common baseline.
+For marked shared mode, assign one accountable owner per concrete claimed task;
+parallelize only independent scopes through the bounded scheduler.
+Legacy role mode only: maximize parallelism across its eligible actionable issues.
 
 ### Issue Selection
 

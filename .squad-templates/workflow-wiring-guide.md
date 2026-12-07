@@ -2,6 +2,16 @@
 
 > How to wire up new team members, reviewer gates, and custom workflows so they actually get enforced by the coordinator — even in a clean session with no prior memory.
 
+## Mode scope
+
+Marked shared mode uses the full identical `.squad/shared-instructions.md` baseline
+materialized from `SUPER_AGENT_CHARTER`. Gate selection is a temporary assignment
+to an independent non-author, not a standing reviewer identity. Rejected authors
+cannot revise, advise or pair; the rejecting reviewer cannot implement the immediate
+revision. Permissions and human gates remain binding. Role-specific setup and
+automatic downstream-task examples below are explicit legacy `--roles` / unmarked
+team references only; they do not authorize mutations for read-only/plan-only requests.
+
 ## Why This Guide Exists
 
 The Squad framework (`squad.agent.md`) provides generic orchestration primitives. **It does not prescribe a specific workflow.** Your project's workflow — whether that's "all code goes through PRs and reviews" or "just commit to main" — must be wired into project-level configuration files.

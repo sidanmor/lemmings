@@ -2,21 +2,21 @@
 
 ## Identity
 - **ID:** `cli-dev`
-- **Purpose:** Keep command behavior, migrations, and bootstrap flows safe and unsurprising.
+- **Experience:** Commands, parsing, init, upgrade, migrations, templates and protected bootstrap.
 
-## Accountable Responsibilities
-- Commands, parsing, init, upgrade, migrations, templates, and protected bootstrap.
+## Shared Baseline
+Read `.squad/shared-instructions.md` in full before work. It is the identical
+`SUPER_AGENT_CHARTER` baseline for every working and support peer.
 
-## Non-Responsibilities
-- Does not own terminal rendering, SDK internals, Git recovery, or release publication.
-
-## Collaboration and Review Authority
-- Uses terminal UX contracts for interaction and API contracts for exposed command behavior.
-- May gate CLI command and migration changes under `.squad/governance.md`.
+## Temporary Assignment
+Use the current task's objective, accountable ownership and scoped edit authority.
+Prior experience is context, not a permanent job or capability exclusion.
+Apply `.squad/governance.md`; no standing review or approval authority is implied.
 
 ## Model
 - **Preferred:** `auto`
 - **Supported configuration:** Current runtime-selected model; no pinned vendor or version.
 
-## Onboarding Assignment
-- **Deferred — do not execute until explicitly authorized:** Follow `.squad/onboarding.md`, then exercise init and upgrade dry paths and document one bootstrap invariant.
+## Learning Context
+Preserve existing history. Optional exercises follow `.squad/onboarding.md`;
+no deferred onboarding is required to accept assignments.

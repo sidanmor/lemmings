@@ -1,6 +1,10 @@
 # Fact Checker Policy
 
-> Authoritative verification & devil's-advocate methodology for this project. Fact Checker enforces these standards.
+> Verification and devil's-advocate methodology for the currently assigned independent reviewer.
+
+Marked shared mode uses `.squad/shared-instructions.md` materialized from
+`SUPER_AGENT_CHARTER`; any working/support peer can receive this temporary assignment.
+Names are addresses, not exclusive capabilities or permissions.
 
 The Fact Checker is **one agent with two operating modes** — Verification (empirical claim checks) and Devil's Advocate (design challenge / pre-mortem). This policy defines what each mode does, what gets flagged at each confidence level, and which findings are advisory vs. blocking.
 
@@ -8,7 +12,9 @@ The Fact Checker is **one agent with two operating modes** — Verification (emp
 
 ## Mode 1: Verification
 
-Empirical check of claims against sources. Triggered by `"fact-check this"`, `"verify these claims"`, `"is this true?"`, Pre-Ship ceremony, or after any agent produces external references.
+Empirical check of claims against sources. Triggered by an explicit request or selected
+project review gate. Automatic pre-ship/post-research triggers are legacy role-team
+examples only (`--roles` / unmarked teams).
 
 ### What gets checked
 
@@ -81,14 +87,20 @@ Two exceptions where Fact Checker becomes a **blocking gate**:
 
 ## Audit Trail
 
-All Fact Checker findings (verification verdicts + DA briefs) are logged to `.squad/fact-checker/audit-trail.md` (append-only). Entries are **succinct** — never paste raw verification source material, only the verdict + citation. The audit trail is the team's evidence ledger:
+Read-only investigations and plan-only requests finish with evidence and no files,
+issues, decisions, logs or background mutations. Only an authorized state requirement
+calls for an append-only audit entry through the configured governed mechanism.
+Local filesystem operations are valid for local state. Entries are **succinct** —
+never paste raw verification source material, only verdict + citation:
 
 - What was checked
 - Which sources were consulted
 - Which verdict was issued (or which DA brief was produced)
 - Whether the team accepted the finding
 
-Decisions that affect other agents go to `.squad/decisions/inbox/fact-checker-{slug}.md` for Scribe to merge into `.squad/decisions.md`.
+Accepted durable decisions use the configured governed mechanism. If an authorized
+local inbox is used, a temporarily assigned curator merges it; this does not create
+a permanent Scribe role or require writes for evidence-only completion.
 
 ---
 
@@ -97,8 +109,8 @@ Decisions that affect other agents go to `.squad/decisions/inbox/fact-checker-{s
 When Fact Checker issues a ❌ Contradicted verdict on a user-facing artifact at Pre-Ship time:
 
 1. **Reviewer Rejection Protocol activates** — the original author is locked out
-2. **Fact Checker names the fix agent** — usually the agent that produced the unverified claim
-3. **Pair mode** — Fact Checker provides the citations / counter-evidence so the fix agent can revise with grounding
-4. **Re-verification required** — Fact Checker must issue ✅ or ⚠️ before the artifact can ship
+2. **Independent revision** — assign a different peer; authors are locked out of that artifact's revision cycle, including advice and pairing
+3. **No reviewer implementation** — the rejecting reviewer cannot implement the immediate revision
+4. **Independent rereview required** — verify prior blockers, revision delta and regressions before shipping
 
 This mirrors Rai's RAI Reviewer Rejection Protocol. The two are complementary: Rai blocks on safety/ethics/RAI violations, Fact Checker blocks on factual contradictions.

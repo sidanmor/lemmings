@@ -30,7 +30,7 @@ function tree(dir: string): Record<string, string> {
 }
 
 function version(value: string): void {
-  const file = join(root, '.github', 'agents', 'squad.agent.md');
+  const file = join(root, '.github', 'agents', 'lemmings.agent.md');
   writeFileSync(file, readFileSync(file, 'utf8').replace(/<!-- version: [^>]+ -->/, `<!-- version: ${value} -->`));
 }
 
@@ -187,7 +187,7 @@ describe('upgrade isolates legacy casting migration from the rest of the upgrade
     expect(tree(home)).toEqual(homeBefore);
     await expect(runUpgrade(root)).resolves.toBeDefined();
     expect(tree(casting)).toEqual(castingBefore);
-    expect(readFileSync(join(root, '.github', 'agents', 'squad.agent.md'), 'utf8'))
+    expect(readFileSync(join(root, '.github', 'agents', 'lemmings.agent.md'), 'utf8'))
       .toContain(`<!-- version: ${getPackageVersion()} -->`);
   });
 
@@ -199,7 +199,7 @@ describe('upgrade isolates legacy casting migration from the rest of the upgrade
     const castingBefore = tree(casting);
     await expect(runUpgrade(root)).resolves.toBeDefined();
     expect(tree(casting)).toEqual(castingBefore);
-    expect(readFileSync(join(root, '.github', 'agents', 'squad.agent.md'), 'utf8'))
+    expect(readFileSync(join(root, '.github', 'agents', 'lemmings.agent.md'), 'utf8'))
       .toContain(`<!-- version: ${getPackageVersion()} -->`);
   });
 
@@ -213,7 +213,7 @@ describe('upgrade isolates legacy casting migration from the rest of the upgrade
     await expect(runUpgrade(root)).resolves.toBeDefined();
     expect(readFileSync(join(casting, 'registry.json'))).toEqual(registryBefore);
     expect(readFileSync(join(casting, 'history.json'))).toEqual(historyBefore);
-    expect(readFileSync(join(root, '.github', 'agents', 'squad.agent.md'), 'utf8'))
+    expect(readFileSync(join(root, '.github', 'agents', 'lemmings.agent.md'), 'utf8'))
       .toContain(`<!-- version: ${getPackageVersion()} -->`);
   });
 });

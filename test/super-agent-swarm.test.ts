@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { initSquad } from '../packages/squad-sdk/src/config/init.js';
 import { buildCoordinatorInstructions } from '../packages/squad-sdk/src/client/adapters/coordinator.js';
 import type { SquadSessionConfig } from '../packages/squad-sdk/src/client/index.js';
@@ -89,7 +88,7 @@ describe('Super Agent Swarm', () => {
     expect(h.peak()).toBe(3);
     expect(new Set(h.configs.map(c => c.systemMessage?.content)).size).toBe(1);
     for (const c of h.configs) {
-      expect(c.onPermissionRequest).toBe(permission);
+      expect(c.onPermissionRequest).toBeTypeOf('function');
       expect(c.availableTools).toEqual(['read', 'swarm_board']);
       expect(c.model).toBe(config.model);
     }
@@ -112,6 +111,85 @@ describe('Super Agent Swarm', () => {
     expect(new Set(h.turns.filter(t => t.details === 'A').map(t => t.peer)).size).toBe(2);
     expect(h.turns.some(t => t.details?.startsWith('Replan') && t.details.includes('missing edge case'))).toBe(true);
     expect(reviews).toBe(2);
+  });
+
+  it('locks all contributors and the rejecting reviewer out of the next revision, even at capacity', async () => {
+    const rejectedRound = new Set<string>();
+    let reviews = 0;
+    const h = harness(async (turn, board) => {
+      if (turn.phase === 'verification') {
+        if (++reviews === 1) {
+          rejectedRound.add(turn.peer);
+          return '{"verdict":"revise","evidence":"missing edge case"}';
+        }
+        expect(rejectedRound.has(turn.peer)).toBe(false);
+        return accept;
+      }
+      if (!reviews) rejectedRound.add(turn.peer);
+      else {
+        expect(rejectedRound.has(turn.peer)).toBe(false);
+        const retiredBoard = h.configs[0]!.tools!.find(t => t.name === 'swarm_board')!;
+        expect(() => retiredBoard.handler({ action: 'delegate', text: 'Advise on revision' }, {
+          sessionId: 'retired', toolCallId: 'retired', toolName: retiredBoard.name, arguments: {},
+        })).toThrow('no longer eligible');
+        expect(JSON.parse(await board({ action: 'status' })).peers.every(
+          (peer: { id: string }) => !rejectedRound.has(peer.id),
+        )).toBe(true);
+      }
+      return turn.phase === 'synthesis' ? 'Reviewed result' : 'Evidence';
+    });
+    await expect(runSuperAgentSwarm('Correct the result', {
+      client: h.client, sessionConfig: {}, maxPeers: 2,
+    })).resolves.toBe('Reviewed result');
+    expect(h.peak()).toBe(2);
+    expect(h.close).toHaveBeenCalledTimes(h.configs.length);
+  });
+
+  it.each([
+    'denied-by-rules',
+    'denied-interactively-by-user',
+    'denied-no-approval-rule-and-could-not-request-from-user',
+  ] as const)('does not publish success after permission outcome %s', async kind => {
+    const permission = vi.fn(() => ({ kind }));
+    const request = { kind: 'write' as const, toolCallId: 'write-1' };
+    const invocation = { sessionId: 'session-1' };
+    const h = harness(async () => {
+      expect(await h.configs[0]!.onPermissionRequest!(request, invocation)).toEqual({ kind });
+      return 'Must not be presented';
+    });
+    await expect(runSuperAgentSwarm('Write a file', {
+      client: h.client, sessionConfig: { onPermissionRequest: permission },
+    })).rejects.toThrow(`Swarm permission denied: write (${kind})`);
+    expect(permission).toHaveBeenCalledWith(request, invocation);
+    expect(h.turns.every(t => t.phase === 'work')).toBe(true);
+    expect(h.close).toHaveBeenCalledTimes(h.configs.length);
+  });
+
+  it('forwards interactive approvals and reports approval handler failures without a success fallback', async () => {
+    const permission = vi.fn(() => ({ kind: 'approve-once' as const }));
+    const h = harness(async turn => {
+      if (turn.phase === 'work') {
+        expect(await h.configs[0]!.onPermissionRequest!({ kind: 'read' }, {
+          sessionId: 'session-1',
+        })).toEqual({ kind: 'approve-once' });
+      }
+      return turn.phase === 'verification' ? accept : 'Evidence';
+    });
+    await expect(runSuperAgentSwarm('Inspect a fixture', {
+      client: h.client, sessionConfig: { onPermissionRequest: permission },
+    })).resolves.toBe('Evidence');
+    expect(permission).toHaveBeenCalled();
+
+    const failed = harness(async () => {
+      await failed.configs[0]!.onPermissionRequest!({ kind: 'write' }, { sessionId: 'session-1' });
+      return 'Must not be presented';
+    });
+    await expect(runSuperAgentSwarm('Inspect a fixture', {
+      client: failed.client, sessionConfig: {
+        onPermissionRequest: () => { throw new Error('Approval transport unavailable'); },
+      },
+    })).rejects.toThrow('Approval transport unavailable');
+    expect(failed.close).toHaveBeenCalledTimes(failed.configs.length);
   });
 
   it('lets a freed peer accept queued work while the original peers are still waiting', async () => {
@@ -171,7 +249,7 @@ describe('swarm initialization and native dispatch', () => {
     cwd: root, encoding: 'utf8', env: { ...process.env, SQUAD_NONINTERACTIVE: '1', NO_COLOR: '1' },
   });
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'squad-swarm-init-test-'));
+    root = mkdtempSync(join(process.cwd(), 'test-fixtures', 'squad-swarm-init-test-'));
     execFileSync('git', ['init', '--quiet', root]);
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -187,7 +265,7 @@ describe('swarm initialization and native dispatch', () => {
       expect(roster).toContain(`| ${id} | Super Agent |`);
       expect(projectFile('.squad', 'agents', id, 'charter.md')).toBe(SUPER_AGENT_CHARTER);
     }
-    const native = projectFile('.github', 'agents', 'squad.agent.md');
+    const native = projectFile('.github', 'agents', 'lemmings.agent.md');
     expect(native.indexOf(SWARM_ROSTER_MARKER)).toBeGreaterThan(-1);
     expect(native.indexOf(SWARM_ROSTER_MARKER)).toBeLessThan(native.indexOf('## Init Mode'));
     expect(native).toContain('Confirmed missing in a fresh local project');

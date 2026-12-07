@@ -2,6 +2,12 @@
 
 > Team meetings that happen before or after work. Each squad configures their own.
 
+In marked shared mode, facilitation and participation are temporary assignments
+under `.squad/shared-instructions.md` materialized from `SUPER_AGENT_CHARTER`.
+Select available peers; `lead` defaults and enforced weekly side effects below are
+legacy `--roles` / unmarked-team examples only. Read-only and plan-only requests
+can finish without ceremonies, logs, issues, decisions or background mutations.
+
 ## Design Review
 
 | Field | Value |
@@ -43,7 +49,7 @@
 
 ---
 
-## Retrospective with Enforcement
+## Legacy Retrospective with Enforcement (`--roles` / unmarked teams only)
 
 | Field | Value |
 |-------|-------|

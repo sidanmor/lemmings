@@ -1,4 +1,11 @@
-# Team Roster
+# Legacy Team Roster (`--roles` / unmarked role teams only)
+
+This role scaffold is not the shared-mode roster. Fresh shared initialization
+materializes `SUPER_AGENT_CHARTER` in `.squad/shared-instructions.md` and places
+the standalone `<!-- squad:super-agent-swarm:v1 -->` marker in `team.md`. Shared
+working/support peers have identical capabilities; all roles below are legacy-only.
+Names and histories remain stable on explicit migration. `@copilot` remains an
+external asynchronous mechanism, not a local synchronous peer.
 
 > {One-line project description}
 

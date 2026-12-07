@@ -54,7 +54,7 @@ async function scaffold(root: string): Promise<void> {
   );
   // Copilot agent discovery file (#533)
   await mkdir(join(root, '.github', 'agents'), { recursive: true });
-  await writeFile(join(root, '.github', 'agents', 'squad.agent.md'), '# Squad Agent\n');
+  await writeFile(join(root, '.github', 'agents', 'lemmings.agent.md'), '# Lemmings Agent\n');
 }
 
 function initTestGit(root: string): void {
@@ -315,7 +315,7 @@ describe('squad doctor', () => {
 
     const squadDirCheck = checks.find((c: DoctorCheck) => c.name === '.squad/ directory exists');
     expect(squadDirCheck?.status).toBe('fail');
-    // When .squad/ is missing the file checks are skipped — .squad/ + squad.agent.md + Node version + 2 ESM checks + Copilot CLI
+    // When .squad/ is missing the file checks are skipped — .squad/ + lemmings.agent.md + Node version + 2 ESM checks + Copilot CLI
     expect(checks.length).toBe(6);
   });
 
@@ -408,7 +408,7 @@ describe('squad doctor', () => {
       JSON.stringify({ version: 1, teamRoot: '..', projectKey: null }),
     );
     await mkdir(join(linkedProject, '.github', 'agents'), { recursive: true });
-    await writeFile(join(linkedProject, '.github', 'agents', 'squad.agent.md'), '# Squad Agent\n');
+    await writeFile(join(linkedProject, '.github', 'agents', 'lemmings.agent.md'), '# Lemmings Agent\n');
 
     const checks = await runDoctor(linkedProject);
 
@@ -683,46 +683,46 @@ describe('squad doctor', () => {
     expect(absWarn?.message).toContain('Edit .squad/config.json');
   });
 
-  // ── #533 — squad.agent.md check ──────────────────────────────────
+  // ── #533 — lemmings.agent.md check ───────────────────────────────
 
-  it('reports FAIL when .github/agents/squad.agent.md is missing', async () => {
+  it('reports FAIL when .github/agents/lemmings.agent.md is missing', async () => {
     await scaffold(TEST_ROOT);
     // Remove the file that scaffold created so the check reports fail
     await rm(join(TEST_ROOT, '.github'), { recursive: true, force: true });
 
     const checks = await runDoctor(TEST_ROOT);
-    const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('squad.agent.md'));
+    const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('lemmings.agent.md'));
     expect(agentMdCheck).toBeDefined();
     expect(agentMdCheck?.status).toBe('fail');
   });
 
-  it('reports PASS when .github/agents/squad.agent.md exists and is non-empty', async () => {
+  it('reports PASS when .github/agents/lemmings.agent.md exists and is non-empty', async () => {
     await scaffold(TEST_ROOT);
-    // scaffold already creates .github/agents/squad.agent.md with content
+    // scaffold already creates .github/agents/lemmings.agent.md with content
 
     const checks = await runDoctor(TEST_ROOT);
-    const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('squad.agent.md'));
+    const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('lemmings.agent.md'));
     expect(agentMdCheck).toBeDefined();
     expect(agentMdCheck?.status).toBe('pass');
   });
 
-  it('reports WARN when .github/agents/squad.agent.md exists but is empty', async () => {
+  it('reports WARN when .github/agents/lemmings.agent.md exists but is empty', async () => {
     await scaffold(TEST_ROOT);
     // Overwrite with empty content
-    await writeFile(join(TEST_ROOT, '.github', 'agents', 'squad.agent.md'), '');
+    await writeFile(join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md'), '');
 
     const checks = await runDoctor(TEST_ROOT);
-    const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('squad.agent.md'));
+    const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('lemmings.agent.md'));
     expect(agentMdCheck).toBeDefined();
     expect(agentMdCheck?.status).toBe('warn');
   });
 
-  it('squad.agent.md fail message includes "lemmings upgrade" as resolution step', async () => {
+  it('lemmings.agent.md fail message includes "lemmings upgrade" as resolution step', async () => {
     await scaffold(TEST_ROOT);
     await rm(join(TEST_ROOT, '.github'), { recursive: true, force: true });
 
     const checks = await runDoctor(TEST_ROOT);
-    const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('squad.agent.md'));
+    const agentMdCheck = checks.find((c: DoctorCheck) => c.name.includes('lemmings.agent.md'));
     expect(agentMdCheck).toBeDefined();
     expect(agentMdCheck?.status).toBe('fail');
     expect(agentMdCheck?.message).toContain('lemmings upgrade');

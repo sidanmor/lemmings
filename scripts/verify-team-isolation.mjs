@@ -233,7 +233,7 @@ function buildManifest(root) {
   const outputRoots = [
     '.squad-templates',
     'templates',
-    '.github/agents/squad.agent.md',
+    '.github/agents/lemmings.agent.md',
     'packages/squad-sdk/dist',
     'packages/squad-sdk/templates',
     'packages/squad-cli/dist',
@@ -242,7 +242,7 @@ function buildManifest(root) {
   const requiredOutputs = [
     '.squad-templates',
     'templates',
-    '.github/agents/squad.agent.md',
+    '.github/agents/lemmings.agent.md',
     'packages/squad-sdk/dist/index.js',
     'packages/squad-sdk/dist/index.d.ts',
     'packages/squad-sdk/templates',

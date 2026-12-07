@@ -15,6 +15,11 @@ import { projectClaudeHooks, readClaudePluginSettingsOwnership } from './claude-
 import { CLAUDE_MARKETPLACE_NAME, CLAUDE_PLUGIN_AGENT, CLAUDE_PLUGIN_MCP_PREFIX, CLAUDE_PLUGIN_NAME, readClaudePluginMode } from './claude-plugin.js';
 import type { HostProjection, ClientContext, ClientId, ProjectionFile } from './types.js';
 import { CLIENT_IDS } from './types.js';
+import { getSDKTemplatesDir, stampVersionInContent } from '../../config/init.js';
+import { COPILOT_AGENT_FILE, LEGACY_COPILOT_AGENT_FILE, isManagedCopilotAgent } from '../../config/copilot-agent.js';
+import { syncTeamCapabilities } from '../../config/team-capabilities.js';
+import { InMemoryStorageProvider } from '../../storage/in-memory-storage-provider.js';
+import { COORDINATOR_SQUAD_VERSION } from './coordinator.js';
 
 export const SQUAD_STATE_KEY = 'squad_state';
 const DESCRIPTION =
@@ -99,9 +104,49 @@ const copilot: HostProjection = {
   capabilities: CAPABILITIES.copilot,
   label: 'GitHub Copilot',
   dispatch: dispatchStrategy('copilot'),
-  // `.github/agents/squad.agent.md` is rendered from the full coordinator template
-  // by the CLI init/upgrade pipeline; this adapter owns the MCP wiring.
-  project: (ctx) => [mcpJson(ctx, true)],
+  project: (ctx) => {
+    const templatesDir = getSDKTemplatesDir();
+    if (!templatesDir) throw new Error('Copilot coordinator template directory not found');
+    let content = stampVersionInContent(fs.readFileSync(path.join(templatesDir, 'squad.agent.md.template'), 'utf8'), COORDINATOR_SQUAD_VERSION);
+    // Keep an installed frontmatter MCP block, including its platform-specific examples.
+    // CLI upgrade owns refreshing its launch spec; client sync must not strip it.
+    for (const filename of [COPILOT_AGENT_FILE, LEGACY_COPILOT_AGENT_FILE]) {
+      const file = path.join(ctx.root, '.github', 'agents', filename);
+      if (!fs.existsSync(file)) continue;
+      const previous = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+      if (!isManagedCopilotAgent(previous)) break; // apply reports the collision
+      const frontmatter = /^---\n([\s\S]*?)\n---/.exec(previous)?.[1];
+      const mcp = frontmatter?.match(/^mcp-servers:\n(?:[ \t].*(?:\n|$)|\n)*/m)?.[0];
+      if (mcp) content = content.replace(/\n---/, `\n${mcp.trimEnd()}\n---`);
+      break;
+    }
+    // Render capabilities without changing disk in this pure projection.
+    const memory = new InMemoryStorageProvider();
+    const teamDir = ctx.teamDir ?? path.join(ctx.root, ctx.squadDir ?? '.squad');
+    for (const rel of ['team.md', 'routing.md', 'casting/registry.json', 'casting/history.json', 'casting/registry-history.commit.json', 'casting/registry-history.transaction.json']) {
+      const file = path.join(teamDir, rel);
+      if (fs.existsSync(file)) memory.writeSync(file, fs.readFileSync(file, 'utf8'));
+    }
+    const agentsDir = path.join(teamDir, 'agents');
+    if (fs.existsSync(agentsDir)) {
+      for (const entry of fs.readdirSync(agentsDir, { withFileTypes: true })) {
+        if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+        const charter = path.join(agentsDir, entry.name, 'charter.md');
+        if (fs.existsSync(charter)) memory.writeSync(charter, fs.readFileSync(charter, 'utf8'));
+      }
+    }
+    const agent = path.join(ctx.root, '.github', 'agents', COPILOT_AGENT_FILE);
+    memory.writeSync(agent, content);
+    if (memory.existsSync(path.join(teamDir, 'casting', 'registry.json')) || memory.existsSync(path.join(teamDir, 'casting', 'history.json'))) {
+      syncTeamCapabilities({ squadDir: teamDir, agentFile: agent, storage: memory });
+    }
+    return [mcpJson(ctx, true), {
+      kind: 'managed',
+      path: `.github/agents/${COPILOT_AGENT_FILE}`,
+      content: memory.readSync(agent) ?? content,
+      ownedMarker: '<!-- SQUAD_COORDINATOR_CANARY_HEAD_b7d2 -->',
+    }];
+  },
 };
 
 const CLAUDE_COORDINATOR_PATH = '.claude/agents/squad.md';

@@ -129,12 +129,74 @@ describe('squad upgrade: idempotent, backed up, dry-run writes nothing (#2297, #
     expect(text).toMatch(/All \d+ squad-owned file\(s\) are up to date — nothing to overwrite/);
     expect(text).not.toMatch(/Would write/);
     expect(text).not.toMatch(/undefined/);
-    expect(text).toMatch(/squad.agent.md is up to date/);
+    expect(text).toMatch(/lemmings.agent.md is up to date/);
 
     // And a real second upgrade is a no-op on content: only the manifest may be rewritten (same bytes).
     await runUpgrade(TEST_ROOT);
     expect(diffSnapshots(before, snapshot(TEST_ROOT))).toEqual([]);
     expect(backups(TEST_ROOT)).toEqual([]);
+  });
+
+  it('migrates a customized legacy entry with a non-clobbering backup and remains byte-idempotent', async () => {
+    const agents = join(TEST_ROOT, '.github', 'agents');
+    const current = join(agents, 'lemmings.agent.md');
+    const legacy = join(agents, 'squad.agent.md');
+    const customized = readFileSync(current, 'utf8')
+      .replace('name: Lemmings', 'name: Squad')
+      .replace(/<!-- version: [^>]+ -->/, '<!-- version: 0.1.0 -->')
+      + '\r\nCustom local coordination rule.\r\n';
+    writeFileSync(legacy, customized);
+    rmSync(current);
+    writeFileSync(legacy + '.local-backup', 'An earlier customization.\n');
+
+    const before = snapshot(TEST_ROOT);
+    await runUpgrade(TEST_ROOT, { dryRun: true });
+    expect(diffSnapshots(before, snapshot(TEST_ROOT))).toEqual([]);
+
+    const result = await runUpgrade(TEST_ROOT);
+    expect(result.fromVersion).toBe('0.1.0');
+    expect(readFileSync(current, 'utf8')).toMatch(/^---\r?\nname: Lemmings\r?\n/);
+    expect(readFileSync(current, 'utf8')).not.toContain('Custom local coordination rule.');
+    expect(existsSync(legacy)).toBe(false);
+    expect(readFileSync(legacy + '.local-backup', 'utf8')).toBe('An earlier customization.\n');
+    expect(readFileSync(legacy + '.local-backup.1')).toEqual(Buffer.from(customized));
+    expect(readdirSync(agents).filter(file => file.endsWith('.agent.md'))).toEqual(['lemmings.agent.md']);
+
+    const migrated = snapshot(TEST_ROOT);
+    await runUpgrade(TEST_ROOT);
+    expect(diffSnapshots(migrated, snapshot(TEST_ROOT))).toEqual([]);
+  });
+
+  it('preserves a customized managed Lemmings entry exactly once before refreshing it', async () => {
+    const current = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
+    const customized = readFileSync(current, 'utf8') + '\nA local Lemmings rule.\n';
+    writeFileSync(current, customized);
+
+    await runUpgrade(TEST_ROOT);
+    expect(readFileSync(current + '.local-backup')).toEqual(Buffer.from(customized));
+    expect(readFileSync(current, 'utf8')).not.toContain('A local Lemmings rule.');
+    const refreshed = snapshot(TEST_ROOT);
+    await runUpgrade(TEST_ROOT);
+    expect(diffSnapshots(refreshed, snapshot(TEST_ROOT))).toEqual([]);
+    expect(existsSync(current + '.local-backup.1')).toBe(false);
+  });
+
+  it.each([
+    ['squad.agent.md', ''],
+    ['squad.agent.md', '<!-- SQUAD_COORDINATOR_CANARY_HEAD_b7d2 -->\n'],
+    ['lemmings.agent.md', ''],
+    ['lemmings.agent.md', '<!-- SQUAD_COORDINATOR_CANARY_a8f3 -->\n'],
+  ])('refuses an unrecognized %s without changing either entry or repository state (%s)', async (filename, canary) => {
+    const agents = join(TEST_ROOT, '.github', 'agents');
+    if (filename === 'lemmings.agent.md') {
+      writeFileSync(join(agents, 'squad.agent.md'), readFileSync(join(agents, filename)));
+    }
+    writeFileSync(join(agents, filename), `${canary}---\nname: My own agent\n---\nDo not overwrite me.\n`);
+    const before = snapshot(TEST_ROOT);
+
+    await expect(runUpgrade(TEST_ROOT)).rejects.toThrow(/Copilot agent conflict/);
+
+    expect(diffSnapshots(before, snapshot(TEST_ROOT))).toEqual([]);
   });
 
   it('a CRLF checkout (Windows autocrlf) is not treated as customized: zero overwrites, zero backups (#2266)', async () => {

@@ -574,7 +574,7 @@ describe('cross-squad-communication/SKILL.md uses real Copilot CLI invocations',
         expect(content).toMatch(/Test-Path/);
       });
 
-      it('every `copilot` spawn into a peer squad includes `--agent squad`', () => {
+      it('every migrated-peer Copilot spawn includes --agent lemmings', () => {
         // Squad installs ship .github/agents/squad.agent.md which is only
         // loaded when --agent squad is passed. Without it the spawned
         // session runs as a generic Copilot CLI session and does NOT load
@@ -594,16 +594,18 @@ describe('cross-squad-communication/SKILL.md uses real Copilot CLI invocations',
         for (const line of spawnLines) {
           expect(
             line,
-            `every copilot spawn into a peer squad must pass '--agent squad'. Offender:\n  ${line.trim()}`
-          ).toMatch(/--agent\s+squad\b/);
+            `every migrated-peer copilot spawn must pass '--agent lemmings'. Offender:\n  ${line.trim()}`
+          ).toMatch(/--agent\s+lemmings\b/);
         }
       });
 
-      it('explains WHY --agent squad is required (universal rule paragraph)', () => {
+      it('explains coordinator selection and preserves verified legacy peer fallback', () => {
         // The rationale needs to be visible inline so future edits don't
         // strip --agent thinking it's redundant. Match the universal-rule
         // header + the key consequence keyword.
-        expect(content).toMatch(/Universal rule.*--agent squad/i);
+        expect(content).toMatch(/Universal rule.*select its installed coordinator/i);
+        expect(content).toContain('.github/agents/lemmings.agent.md');
+        expect(content).toContain('use `--agent squad` instead');
         expect(content).toMatch(/generic Copilot CLI session/i);
       });
     });

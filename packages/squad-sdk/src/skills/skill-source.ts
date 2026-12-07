@@ -4,12 +4,12 @@
  * Pluggable skill discovery from local filesystem or GitHub repos.
  */
 
-import * as path from 'node:path';
 import { FSStorageProvider } from '../storage/fs-storage-provider.js';
 import type { StorageProvider } from '../storage/storage-provider.js';
 
 import { parseFrontmatter, type SkillDefinition } from './skill-loader.js';
 import type { GitHubFetcher } from '../config/agent-source.js';
+import { discoverProjectSkills, isSafeSkillId, normalizeSkillId } from './project-discovery.js';
 
 // --- Interface ---
 
@@ -42,29 +42,10 @@ export class LocalSkillSource implements SkillSource {
     this.storage = storage;
   }
 
-  private get skillsDir(): string {
-    const copilotDir = path.join(this.basePath, '.copilot', 'skills');
-    if (this.storage.existsSync(copilotDir)) return copilotDir;
-    // Backward compat: fall back to legacy location
-    return path.join(this.basePath, '.squad', 'skills');
-  }
-
   async listSkills(): Promise<SkillManifest[]> {
-    if (!this.storage.existsSync(this.skillsDir)) return [];
-    let entries: string[];
-    try {
-      entries = this.storage.listSync(this.skillsDir);
-    } catch {
-      return [];
-    }
-
     const manifests: SkillManifest[] = [];
-    for (const entryName of entries) {
-      if (!this.storage.isDirectorySync(path.join(this.skillsDir, entryName))) continue;
-      const skillFile = path.join(this.skillsDir, entryName, 'SKILL.md');
-      if (!this.storage.existsSync(skillFile)) continue;
+    for (const { id: entryName, content: raw } of discoverProjectSkills(this.basePath, this.storage)) {
       try {
-        const raw = this.storage.readSync(skillFile) ?? '';
         const { meta } = parseFrontmatter(raw);
         manifests.push({
           id: entryName,
@@ -80,10 +61,11 @@ export class LocalSkillSource implements SkillSource {
   }
 
   async getSkill(id: string): Promise<SkillDefinition | null> {
-    const skillFile = path.join(this.skillsDir, id, 'SKILL.md');
-    if (!this.storage.existsSync(skillFile)) return null;
+    if (!isSafeSkillId(id)) return null;
+    const entry = discoverProjectSkills(this.basePath, this.storage).find(e => normalizeSkillId(e.id) === normalizeSkillId(id));
+    if (!entry) return null;
     try {
-      const raw = this.storage.readSync(skillFile) ?? '';
+      const raw = entry.content;
       const { meta, body } = parseFrontmatter(raw);
       if (!body) return null;
       return {
@@ -100,10 +82,11 @@ export class LocalSkillSource implements SkillSource {
   }
 
   async getContent(id: string): Promise<string | null> {
-    const skillFile = path.join(this.skillsDir, id, 'SKILL.md');
-    if (!this.storage.existsSync(skillFile)) return null;
+    if (!isSafeSkillId(id)) return null;
+    const entry = discoverProjectSkills(this.basePath, this.storage).find(e => normalizeSkillId(e.id) === normalizeSkillId(id));
+    if (!entry) return null;
     try {
-      const raw = this.storage.readSync(skillFile) ?? '';
+      const raw = entry.content;
       const { body } = parseFrontmatter(raw);
       return body || null;
     } catch {

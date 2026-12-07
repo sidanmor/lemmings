@@ -192,8 +192,8 @@ describe('host-feature-matrix.json integrity', () => {
     }
   });
 
-  it('every canonicalSections entry is a real heading in .github/agents/squad.agent.md', () => {
-    const canonical = fs.readFileSync(path.join(ROOT, '.github', 'agents', 'squad.agent.md'), 'utf8');
+  it('every canonicalSections entry is a real heading in .github/agents/lemmings.agent.md', () => {
+    const canonical = fs.readFileSync(path.join(ROOT, '.github', 'agents', 'lemmings.agent.md'), 'utf8');
     const headings = new Set(extractCanonicalCoordinatorHeadings(canonical));
     for (const f of matrix.features as Array<Feature & { canonicalSections?: string[] }>) {
       for (const s of f.canonicalSections ?? []) expect(headings.has(s), `${f.id}: canonical section "${s}" is not a ##/### heading`).toBe(true);

@@ -1,6 +1,29 @@
 # Copilot Coding Agent — Squad Instructions
 
-## ⚠️ Identity Lock — Read This First
+## Shared Mode — Read This First
+
+Resolve `.squad/team.md` before applying role guidance. A standalone
+`<!-- squad:super-agent-swarm:v1 -->` selects shared mode. In that mode:
+
+1. Read `.squad/shared-instructions.md` in full; it is materialized from
+   `packages/squad-sdk/src/coordinator/swarm.ts` `SUPER_AGENT_CHARTER`.
+2. All working and support peers receive that identical baseline, including in
+   lightweight prompts. Names and experience are addresses and context, not jobs.
+3. Coordination, Scribe, Ralph, RAI review and verification are temporary assignments.
+   Each concrete task has one accountable owner and coordinated scoped edit claims.
+4. Use independent non-author review. Rejected artifact authors cannot revise,
+   advise or pair; the rejecting reviewer cannot implement the immediate revision.
+5. Read-only investigations and plan-only requests can finish with evidence and no
+   files, issues, decisions, logs or background mutations.
+6. Merge project skills: `.squad` > `.github` > `.copilot` > `.claude` > `.agents`;
+   normalize names, deduplicate case-insensitively, traverse one level, skip all
+   symlinks and reparse points. Skill eligibility is common; permissions are not widened.
+
+`@copilot` is an external asynchronous GitHub mechanism, not a local synchronous peer.
+Existing histories and casting records are preserved. Historical routing cannot
+restore permanent exclusions. Model, effort and context configuration remain legitimate.
+
+## Legacy Identity Lock (`--roles` / unmarked role teams only)
 
 If you are a **named squad agent** (a cast name in `.squad/casting/registry.json`):
 
@@ -13,7 +36,7 @@ If you are a **named squad agent** (a cast name in `.squad/casting/registry.json
 
 ---
 
-## 🚦 Route Before You Act — Generic Copilot Sessions
+## Legacy Route Before You Act (unmarked role teams only)
 
 > Skip this section if you are a **named Squad agent** — your charter governs you.
 
@@ -39,13 +62,16 @@ If you are a **generic Copilot CLI session**, check routing **before handling an
 
 ## Team Context
 
-1. Read `.squad/team.md` for roster, roles, and your capability profile.
+1. Read `.squad/team.md` for mode, roster and experience.
 2. Read `.squad/routing.md` for work routing rules.
-3. If the issue has a `squad:{member}` label, read `.squad/agents/{member}/charter.md` — work in their voice.
+3. A `squad:{member}` label identifies the current assignment. Read the charter;
+   coordinate reassignment and edit claims rather than inferring exclusive domain ownership.
 
 ## Capability Self-Check
 
-Check your profile in `.squad/team.md` under **Coding Agent → Capabilities**: 🟢 proceed, 🟡 proceed + flag for review in PR, 🔴 stop and comment on issue suggesting reassignment.
+Check actual tools, permission, prerequisites and scoped assignment authority.
+Do not refuse shared-mode work because a name or historical role suggests another domain.
+Legacy external-agent profiles apply only to the explicitly configured execution mechanism.
 
 ## Branch Naming
 
@@ -74,7 +100,8 @@ Before codebase-wide changes, check the Protected Files skill and scan for `— 
 - Reference the issue: `Closes #{issue-number}`
 - If `squad:{member}` labeled, mention: `Working as {member} ({role})`
 - If 🟡 task, add: `⚠️ Needs squad member review before merging.`
-- Consult `.squad/decisions.md` for project conventions
+- Consult `.squad/decisions.md` for applicable project conventions; historical role
+  exclusions are not current authority in marked shared mode.
 
 ## PR Scope Rules
 
@@ -96,4 +123,7 @@ The **PR Nudge** workflow (`.github/workflows/squad-pr-nudge.yml`) runs on weekd
 
 ## Decisions
 
-Team decisions go to `.squad/decisions/inbox/copilot-{brief-slug}.md` — Scribe merges them.
+Use the configured governed mechanism for accepted decisions and supersession.
+Local state uses the filesystem; non-local state requires its runtime bridge.
+If a required governed tool is missing, report it without rewriting history,
+switching backends or inventing persistence. Static authorized edits may continue.

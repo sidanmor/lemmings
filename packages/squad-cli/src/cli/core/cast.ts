@@ -931,12 +931,12 @@ export async function createTeam(teamRoot: string, proposal: CastProposal): Prom
   try {
     syncTeamCapabilities({
       squadDir,
-      agentFile: join(teamRoot, '.github', 'agents', 'squad.agent.md'),
+      agentFile: join(teamRoot, '.github', 'agents', 'lemmings.agent.md'),
       storage,
     });
   } catch (error) {
     console.warn(
-      '[cast] Could not refresh .github/agents/squad.agent.md:',
+      '[cast] Could not refresh .github/agents/lemmings.agent.md:',
       error instanceof Error ? error.message : error,
     );
   }

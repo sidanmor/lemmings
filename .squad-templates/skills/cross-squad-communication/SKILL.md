@@ -43,9 +43,9 @@ Is the target repo cloned locally?
 
 ---
 
-## Universal rule: every `copilot` spawn into a peer squad MUST pass `--agent squad`
+## Universal rule: every `copilot` spawn into a peer squad MUST select its installed coordinator
 
-The `copilot` CLI accepts `--agent <name>` to select a custom agent (see `copilot --help`). Squad installs ship `.github/agents/squad.agent.md`, which is loaded **only when `--agent squad` is specified**. Without it the spawned session runs as a generic Copilot CLI session that does NOT load the peer's `team.md`, routing, MCP tools, casting, or coordinator behaviour — so you get an off-the-shelf model answering, not the peer's Squad. **Every command example in this skill that spawns `copilot` into a peer repo includes `--agent squad`; do not strip it.**
+The `copilot` CLI accepts `--agent <name>` to select a custom agent (see `copilot --help`). This fork installs `.github/agents/lemmings.agent.md`: use **`--agent lemmings`**. For a legacy or upstream peer with only `.github/agents/squad.agent.md`, use `--agent squad` instead; inspect the target, never create an alias or assume it has migrated. Without an explicit selector the spawned session runs as a generic Copilot CLI session that does NOT load the peer's `team.md`, routing, MCP tools, casting, or coordinator behaviour. **Every command example below targets a migrated Lemmings peer and includes `--agent lemmings`; do not strip the selector.**
 
 This rule also applies anywhere else you spawn `copilot` into a Squad-initialised repo (not just cross-squad protocols) — e.g., `lemmings init`'s post-init tip and any automation that invokes the CLI on a squadified folder. The only case where you may omit `--agent` is when resuming an existing session (`copilot --resume <sessionId>`) — the resumed session preserves its original agent context.
 
@@ -59,7 +59,7 @@ This is the same technique used by `ralph-watch.ps1`: write the prompt to a temp
 
 **Protocol:**
 1. Write prompt to a temp file (avoids argument-splitting issues, as learned in `ralph-watch.ps1`)
-2. Read the file into a string and invoke `copilot -p <text>` with `-C <directory>` set to the target repo (`-p` takes prompt text, NOT a file path) AND `--agent squad` so the spawned session uses the peer squad's coordinator (without `--agent` you get a generic Copilot CLI session that doesn't load the peer's `team.md`, MCP tools, or skills)
+2. Read the file into a string and invoke `copilot -p <text>` with `-C <directory>` set to the target repo (`-p` takes prompt text, NOT a file path) AND `--agent lemmings` (or the verified legacy peer selector) so the spawned session uses the peer's coordinator (without `--agent` you get a generic Copilot CLI session that doesn't load the peer's `team.md`, MCP tools, or skills)
 3. Receive response in the same session
 
 **Invocation:**
@@ -81,13 +81,13 @@ Response Format: Brief structured summary
 # Option A: copilot with prompt file (read file into string; -p takes text, not a path)
 # --agent squad is REQUIRED: the target is another Squad install, so the spawned
 # session must use that squad's coordinator (not a generic Copilot CLI session).
-copilot -C $targetRepo --agent squad -p (Get-Content $promptFile -Raw) --allow-all-tools
+copilot -C $targetRepo --agent lemmings -p (Get-Content $promptFile -Raw) --allow-all-tools
 
 # Option B: Start-Process for non-blocking (ralph-watch.ps1 style)
-Start-Process pwsh -ArgumentList "-NoProfile -Command `"copilot -C '$targetRepo' --agent squad -p (Get-Content '$promptFile' -Raw) --allow-all-tools`"" -Wait
+Start-Process pwsh -ArgumentList "-NoProfile -Command `"copilot -C '$targetRepo' --agent lemmings -p (Get-Content '$promptFile' -Raw) --allow-all-tools`"" -Wait
 
 # Option C: Pipe directly (stdin is the prompt text)
-"What is the platform architecture?" | copilot -C $targetRepo --agent squad --allow-all-tools
+"What is the platform architecture?" | copilot -C $targetRepo --agent lemmings --allow-all-tools
 ```
 
 **When to use synchronous vs async:**
@@ -109,7 +109,7 @@ Start-Process pwsh -ArgumentList "-NoProfile -Command `"copilot -C '$targetRepo'
 
 **Requirements:**
 - Target repo must be cloned locally (for `copilot -C <directory>`)
-- Target repo must be Squad-initialised (`.squad/config.json` + `.github/agents/squad.agent.md` present), so `--agent squad` resolves to the peer's coordinator
+- Target repo must be initialised (`.squad/config.json` + `.github/agents/lemmings.agent.md` present), so `--agent lemmings` resolves to the peer's coordinator (legacy peers use their verified `squad` entry)
 - Prompt file avoids argument-splitting bugs (see `ralph-watch.ps1` lines 2166-2184)
 
 **Response quality:** ⭐⭐⭐⭐⭐ — the CLI session has full context of the target repo, including code, squad metadata, and MCP tools.
@@ -174,7 +174,7 @@ while ($proc -and -not $proc.HasExited) {
 3. **Retry with `--disable-builtin-mcps` flag:** For lightweight queries that don't require MCP tools
    ```powershell
    # Retry without MCP servers — faster startup, limited capability
-   copilot -C $targetRepo --agent squad -p (Get-Content $promptFile -Raw) --disable-builtin-mcps --allow-all-tools
+   copilot -C $targetRepo --agent lemmings -p (Get-Content $promptFile -Raw) --disable-builtin-mcps --allow-all-tools
    ```
 4. **Increase timeout threshold:** If MCP server initialization is consistently slow (>90s), raise threshold before declaring stall
 
@@ -360,11 +360,11 @@ status: pending
 ### ⚠️ Know when synchronous CLI is NOT the right choice
 ```powershell
 # WRONG — don't use sync CLI for long-running tasks that need artifacts
-copilot -C $targetRepo --agent squad -p (Get-Content $promptFile -Raw) --allow-all-tools
+copilot -C $targetRepo --agent lemmings -p (Get-Content $promptFile -Raw) --allow-all-tools
 # If the task creates files, PRs, or takes multiple cycles → use async (Pattern 2 or 3)
 
 # WRONG — don't use sync CLI when the target repo isn't cloned locally
-copilot -C "C:\not\cloned\yet" --agent squad --allow-all-tools
+copilot -C "C:\not\cloned\yet" --agent lemmings --allow-all-tools
 # If the repo isn't available locally → use issue-based delegation (Pattern 3)
 ```
 Synchronous CLI sessions (Pattern 0) are valid for quick queries and knowledge lookups. Use async patterns for work that needs to persist or where the target repo isn't available locally.

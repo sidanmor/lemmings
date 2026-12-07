@@ -5,7 +5,8 @@ import { basename, dirname, join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = process.cwd();
-const ARTIFACT_PATH = '.github/agents/squad.agent.md';
+const ARTIFACT_PATH = '.github/agents/lemmings.agent.md';
+const LEGACY_ARTIFACT_PATH = '.github/agents/squad.agent.md';
 const TEMPLATE_PATH = '.squad-templates/squad.agent.md';
 const BUDGET_PATH = '.github/size-budget.json';
 const REPORT_PATH = 'size-guard-report.json';
@@ -84,6 +85,7 @@ function findCanaryIntroductionRef(marker) {
     marker,
     '--',
     ARTIFACT_PATH,
+    LEGACY_ARTIFACT_PATH,
     TEMPLATE_PATH,
   ], {
     cwd: ROOT,
@@ -401,7 +403,7 @@ function findSlimAnchor() {
   }
   const allCommits = git(['log', '--all', '--reverse', '--format=%H']).trim().split('\n').filter(Boolean);
   for (const sha of allCommits) {
-    if (gitShowText(sha, [ARTIFACT_PATH, TEMPLATE_PATH])) {
+    if (gitShowText(sha, [ARTIFACT_PATH, LEGACY_ARTIFACT_PATH, TEMPLATE_PATH])) {
       return { ref: sha, label: 'slim-era anchor fallback', note: 'Could not locate #1308; earliest reachable squad.agent.md used.' };
     }
   }
@@ -420,7 +422,7 @@ function backtestReport() {
     if (entry.ref === null) return { ...entry, available: false };
     const content = entry.ref === 'HEAD'
       ? { text: readText(ARTIFACT_PATH), path: ARTIFACT_PATH }
-      : gitShowText(entry.ref, [ARTIFACT_PATH, TEMPLATE_PATH]);
+      : gitShowText(entry.ref, [ARTIFACT_PATH, LEGACY_ARTIFACT_PATH, TEMPLATE_PATH]);
     if (!content) return { ...entry, available: false, note: `${entry.note}; artifact/template unavailable at ref` };
     const metrics = measureText(content.text, content.path, { ref: entry.ref });
     const budgetMetrics = evaluateBudget(metrics);

@@ -550,7 +550,7 @@ function committedRegistry(root, errors) {
   }
 }
 
-function parseRegistry(root, errors, gitRoot = root) {
+function parseRegistry(root, errors, gitRoot = root, shared = false) {
   let registryRaw;
   let historyRaw;
   try {
@@ -592,14 +592,14 @@ function parseRegistry(root, errors, gitRoot = root) {
     if (!canonicalAgentId(member.id) || typeof member.name !== 'string' || !member.name.trim()) {
       errors.push(`registry: invalid active member ${JSON.stringify(member)}`);
     }
-    if (REQUIRED_BUILTIN_IDS.includes(member.id)) {
+    if (!shared && REQUIRED_BUILTIN_IDS.includes(member.id)) {
       errors.push(`registry: built-in id "${member.id}" must not be an active specialist registry entry`);
     }
   }
   return active;
 }
 
-function validateCapabilities(coordinator, active, routingRows, errors) {
+function validateCapabilities(coordinator, active, routingRows, errors, shared = false) {
   const beginCount = coordinator.match(/<!-- SQUAD:TEAM-CAPABILITIES:BEGIN -->/g)?.length ?? 0;
   const endCount = coordinator.match(/<!-- SQUAD:TEAM-CAPABILITIES:END -->/g)?.length ?? 0;
   if (beginCount !== 1 || endCount !== 1) {
@@ -633,7 +633,7 @@ function validateCapabilities(coordinator, active, routingRows, errors) {
   if (PLACEHOLDER_PATTERN.test(block)) {
     errors.push('coordinator: pending, uncast, or zero capability markers are forbidden');
   }
-  for (const [id, displayName] of Object.entries(BUILTIN_DISPLAY_NAMES)) {
+  for (const [id, displayName] of Object.entries(shared ? {} : BUILTIN_DISPLAY_NAMES)) {
     if (new RegExp(`\\b${displayName}\\b`, 'i').test(block)) {
       errors.push(`coordinator: capability block must not list built-in "${id}" as a specialist`);
     }
@@ -679,7 +679,10 @@ export function validateCastTree({ root, payloadPath, gitRoot = root }) {
     if (!payload.includes(required)) errors.push(`payload: missing required path ${required}`);
   }
 
-  const active = parseRegistry(root, errors, gitRoot);
+  let shared = false;
+  try { shared = readText(root, '.squad/team.md').split('\n')
+    .some(line => line.trim() === '<!-- squad:super-agent-swarm:v1 -->'); } catch { /* reported below */ }
+  const active = parseRegistry(root, errors, gitRoot, shared);
   const activeNames = new Set(active.map(({ name }) => name));
   const activeCharters = active.map(({ id }) => `.squad/agents/${id}/charter.md`);
   const expectedPayload = new Set([...CORE_PAYLOAD, ...activeCharters, ...REQUIRED_BUILTIN_CHARTERS]);
@@ -742,11 +745,11 @@ export function validateCastTree({ root, payloadPath, gitRoot = root }) {
     }
     const leakedBuiltinCharters = charterReferences(membersSection)
       .filter((reference) => REQUIRED_BUILTIN_CHARTERS.includes(reference));
-    if (leakedBuiltinCharters.length > 0) {
+    if (!shared && leakedBuiltinCharters.length > 0) {
       errors.push(`team: Members roster must not reference built-in charters: ${leakedBuiltinCharters.join(', ')}`);
     }
     const builtinRows = [...membersSection.matchAll(BUILTIN_NAME_ROW_PATTERN)].map((match) => match[1]);
-    if (builtinRows.length > 0) {
+    if (!shared && builtinRows.length > 0) {
       errors.push(`team: Members roster must not list built-in agents as specialists: ${[...new Set(builtinRows)].join(', ')}`);
     }
   }
@@ -779,7 +782,12 @@ export function validateCastTree({ root, payloadPath, gitRoot = root }) {
   extractSingleSection(coordinator, BUILTIN_SECTION_HEADING, 'coordinator', errors);
 
   const routingRows = parseRouting(routing, activeNames, errors);
-  validateCapabilities(coordinator, active, routingRows, errors);
+  validateCapabilities(coordinator, active, routingRows, errors, shared);
+  if (shared && ['Shared peer contract', 'general-purpose Super Agent', 'temporary assignments',
+    'independent non-author', 'including advice and pairing', 'Read-only investigations',
+    'A denied operation remains denied'].some(rule => !coordinator.includes(rule))) {
+    errors.push('coordinator: shared roster requires the Shared peer contract; historical roles cannot constrain peers');
+  }
 
   const outputReferences = [
     ...extractLocalReferences(team).map((reference) => ['team', reference]),

@@ -26,6 +26,7 @@ import { detectPlatformFromUrl } from '../platform/detect.js';
 import { isSwarmRoster, SUPER_AGENT_CHARTER, SWARM_ROSTER_MARKER } from '../coordinator/swarm.js';
 import { parseRoster } from '../ralph/triage.js';
 import { resolveSquadPaths } from '../resolution.js';
+import { COPILOT_AGENT_FILE, LEGACY_COPILOT_AGENT_FILE, checkCopilotAgentMigration, writeCopilotAgent } from './copilot-agent.js';
 
 // ============================================================================
 // Manifest-Curated Skills (must stay in sync with TEMPLATE_MANIFEST in CLI)
@@ -670,7 +671,7 @@ function isSemVer(value: string): boolean {
   return numbers.length === 3 && numbers.every((part) => /^(?:0|[1-9]\d*)$/.test(part));
 }
 
-function stampVersionInContent(content: string, version: string): string {
+export function stampVersionInContent(content: string, version: string): string {
   // HTML comment: <!-- version: X.Y.Z -->
   content = content.replace(
     /<!-- version: [^>]* -->/,
@@ -683,9 +684,9 @@ function stampVersionInContent(content: string, version: string): string {
   );
   // Greeting placeholder or an already-resolved valid SemVer literal.
   content = content.replace(
-    /`Squad v(\{version\}|[0-9A-Za-z.+-]+)`/g,
-    (match, existing: string) => existing === '{version}' || isSemVer(existing)
-      ? `\`Squad v${version}\``
+    /`(Squad|Lemmings) v(\{version\}|[0-9A-Za-z.+-]+)`/g,
+    (match, name: string, existing: string) => existing === '{version}' || isSemVer(existing)
+      ? `\`${name} v${version}\``
       : match,
   );
   return content;
@@ -1364,6 +1365,7 @@ ${roster.map(a => `| ${cell(a.name)} | ${cell(a.role)} | \`.squad/agents/${cell(
 ${projectDescription ? `- **Description:** ${cell(projectDescription)}\n` : ''}- **Created:** ${new Date().toISOString().split('T')[0]}
 `;
 
+    if (swarm) await writeIfNotExists(join(squadDir, 'shared-instructions.md'), SUPER_AGENT_CHARTER);
     if (existingTeam === undefined || options.agents) await writeIfNotExists(teamPath, teamContent);
     else skippedFiles.push(toRelativePath(teamPath));
     if (options.roles && !swarm && !parseRoster(existingTeam ?? teamContent).length) {
@@ -1545,25 +1547,27 @@ ${projectDescription ? `- **Description:** ${cell(projectDescription)}\n` : ''}-
     { command: 'lemmings', args: ['state-mcp'] });
 
   // -------------------------------------------------------------------------
-  // Create .github/agents/squad.agent.md
+  // Create the actual Copilot discovery entry (source template keeps its legacy basename).
   // -------------------------------------------------------------------------
 
-  const agentFile = join(options.agentFileRoot ?? teamRoot, '.github', 'agents', 'squad.agent.md');
-  if (!storage.existsSync(agentFile) || !skipExisting) {
+  const agentFile = join(options.agentFileRoot ?? teamRoot, '.github', 'agents', COPILOT_AGENT_FILE);
+  checkCopilotAgentMigration(agentFile, storage);
+  const legacyAgent = join(dirname(agentFile), LEGACY_COPILOT_AGENT_FILE);
+  if (!storage.existsSync(agentFile) || !skipExisting || storage.existsSync(legacyAgent)) {
     if (templatesDir && storage.existsSync(join(templatesDir, 'squad.agent.md.template'))) {
       let agentContent = storage.readSync(join(templatesDir, 'squad.agent.md.template')) ?? '';
       if (mcpConfigMode === 'agent-frontmatter') {
         agentContent = injectMcpFrontmatter(agentContent, mcpServers);
       }
       agentContent = stampVersionInContent(agentContent, version);
-      await storage.write(agentFile, agentContent);
+      writeCopilotAgent(agentFile, agentContent, storage);
       createdFiles.push(toRelativePath(agentFile));
       // Advertise the (possibly still empty) cast to outer coordinators (#1608).
       try {
         syncTeamCapabilities({ squadDir: (options.linkedTeam && options.linkedTeamDir) || squadDir, agentFile, storage });
       } catch (error) {
         warnings.push(
-          `Could not refresh squad.agent.md team capabilities: ${
+          `Could not refresh lemmings.agent.md team capabilities: ${
             error instanceof Error ? error.message : String(error)
           }`,
         );

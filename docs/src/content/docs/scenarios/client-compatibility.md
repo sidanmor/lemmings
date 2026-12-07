@@ -2,6 +2,10 @@
 
 > **Quick answer:** Not sure which interface to use? See [Choose your interface](../get-started/choose-your-interface.md) for a concise decision tree and comparison.
 
+For this fork, initialize with `lemmings init --client copilot`, then run
+`copilot --agent lemmings` (or `/agent lemmings` in Copilot CLI). In VS Code,
+select **Lemmings**. Other hosts retain their `squad` selectors.
+
 > **New in Squad 2.0:** `squad init --client copilot|claude|kiro|opencode|cursor|codex|antigravity|all` and `squad upgrade --client ...` now project host-native adapters across all 7 supported hosts (GitHub Copilot, Claude Code, Kiro, OpenCode, Cursor, OpenAI Codex, and Google Antigravity) while keeping the backend contract portable. Start with [Using Squad across clients](./using-squad-across-clients.md) for the hands-on walkthrough and [Squad 2.0 architecture](../concepts/squad-2-0-architecture.md) for the three-plane model, MCP-vs-HTTP transport story, and the `G1`-`G9` conformance gates.
 
 Squad runs on multiple Copilot surfaces — each with its own agent spawning mechanism, tool set, and constraints. This document maps Squad's core capabilities across CLI, VS Code, JetBrains, and GitHub.com to help you understand what works where. The Quick Reference table covers Copilot surfaces only; [Claude Code](#claude-code) has its own section below, and the [Host Feature Matrix](../reference/host-feature-matrix.md) covers every supported host feature by feature.
@@ -70,7 +74,7 @@ Squad's **primary platform**. All features are fully supported.
 
 ### File Discovery & Access
 
-- **Auto-discovery:** `.github/agents/squad.agent.md` is discovered automatically
+- **Auto-discovery:** `.github/agents/lemmings.agent.md` is discovered automatically
 - **`.ai-team/` access:** Unrestricted (full filesystem)
 - **Parallel reads:** Multiple file operations in one turn supported
 - **Parallel writes:** Multiple file creates/edits in one turn supported
@@ -123,7 +127,7 @@ Squad runs on VS Code with **conditional support**. Key differences from CLI:
 
 ### File Discovery & Access
 
-- **Auto-discovery:** `.github/agents/squad.agent.md` auto-discovered from workspace on load (file watchers enabled — no restart needed on changes)
+- **Auto-discovery:** `.github/agents/lemmings.agent.md` auto-discovered from workspace on load (file watchers enabled — no restart needed on changes)
 - **Scope:** Workspace-scoped (cannot access outside workspace directory)
 - **`.ai-team/` read:** ✅ Full access via `readFile` tool
 - **`.ai-team/` write:** ✅ Full access via `createFile` / `editFiles` tools
@@ -200,7 +204,7 @@ Squad runs on VS Code with **conditional support**. Key differences from CLI:
 - `.gitignore` — `.claude/worktrees/` under a `# squad:claude` comment
 - `.claude/settings.json` — Squad's governance hooks, only if you opt in (see below). Your other settings and hooks are kept.
 
-`squad init --client claude` also writes the GitHub Copilot files: `.github/agents/squad.agent.md`, `.github/skills/`, `.copilot/mcp-config.json`, the Squad workflows under `.github/workflows/` and `.vscode/settings.json`. This is intended. GitHub Copilot is the base host. The Claude Code coordinator is generated from the same shared source as Copilot's `.github/agents/squad.agent.md` and is complete on its own: it doesn't read Copilot's file ([ADR-003](https://github.com/github/squad/blob/dev/docs/specification/adr-003-host-neutral-canonical-coordinator.md), option C). Skip the workflows with `--no-workflows` and the VS Code setting with `--no-vscode-default`.
+`lemmings init --client claude` also writes the GitHub Copilot files: `.github/agents/lemmings.agent.md`, `.github/skills/`, `.copilot/mcp-config.json`, the Squad workflows under `.github/workflows/` and `.vscode/settings.json`. This is intended. GitHub Copilot is the base host. The Claude Code coordinator is generated from the same shared source as Copilot's `.github/agents/lemmings.agent.md` and is complete on its own: it doesn't read Copilot's file ([ADR-003](https://github.com/github/squad/blob/dev/docs/specification/adr-003-host-neutral-canonical-coordinator.md), option C). Skip the workflows with `--no-workflows` and the VS Code setting with `--no-vscode-default`.
 
 ### Starting a session
 
@@ -282,7 +286,7 @@ squad lockout assign issue-42 --successor lambert
 
 ### For Squad Developers
 
-**Coordinator Instructions:** Add platform detection logic to `squad.agent.md`:
+**Coordinator Instructions:** Add platform detection logic to `lemmings.agent.md`:
 
 ```markdown
 ## Platform Detection

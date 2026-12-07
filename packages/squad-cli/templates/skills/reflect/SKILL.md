@@ -228,5 +228,5 @@ User: "Perfect! This is exactly the format I want for all PRs"
 ## See Also
 
 - `.squad/decisions.md` — Runtime-backed team decisions
-- `.github/agents/squad.agent.md` — Coordinator behavior
+- `.github/agents/lemmings.agent.md` — Copilot coordinator behavior (edit the canonical source, not this generated entry)
 - `.squad/routing.md` — Work assignment patterns

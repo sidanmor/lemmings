@@ -12,6 +12,7 @@ import {
   uninstallClients,
 } from '../packages/squad-sdk/src/client/adapters/index.js';
 import { claudeCoordinatorSkills } from '../packages/squad-sdk/src/client/adapters/coordinator.js';
+import { discoverProjectSkills } from '../packages/squad-sdk/src/skills/project-discovery.js';
 
 const MCP = { command: 'squad', args: ['state-mcp'] };
 const SKILLS = ['squad-coordinator-init-mode', 'squad-coordinator-ralph-mode', 'squad-coordinator-ceremonies', 'squad-coordinator-issues-mode', 'squad-coordinator-prd-mode'];
@@ -47,7 +48,7 @@ describe('Claude coordinator slimming', () => {
   it('moves every item verbatim: the skill bodies match the full digest other hosts load', () => {
     const kiro = buildCoordinatorInstructions('kiro');
     for (const k of claudeCoordinatorSkills()) {
-      const item = k.body.split('\n\n').slice(2).join('\n\n').trimEnd();
+      const item = k.body.split('Legacy procedure (shared mode retains safety gates, not permanent role exclusions):\n\n')[1]!.trimEnd();
       expect(kiro, k.name).toContain(item);
       expect(claude, k.name).not.toContain(item);
     }
@@ -86,7 +87,7 @@ describe('Claude skills projection', () => {
     expect(git).toContain('Use git-workflow.');
     expect(fs.readFileSync(skillFile('distributed-mesh'), 'utf8')).toContain('`.squad/templates/skills/distributed-mesh/`');
     const ralph = fs.readFileSync(skillFile('squad-coordinator-ralph-mode'), 'utf8');
-    expect(ralph).toMatch(/^---\nname: squad-coordinator-ralph-mode\ndescription: "Squad coordinator only: Ralph mode/);
+    expect(ralph).toMatch(/^---\nname: squad-coordinator-ralph-mode\ndescription: "Squad coordination assignment: Ralph mode/);
     expect(ralph).toContain('**Scan** with the `gh` CLI');
     expect(installClients(['claude'], { root, mcp: MCP }).every((r) => r.action === 'unchanged')).toBe(true);
   });
@@ -96,8 +97,8 @@ describe('Claude skills projection', () => {
     fs.mkdirSync(path.join(root, '.squad/skills/git-workflow'), { recursive: true });
     fs.writeFileSync(path.join(root, '.squad/skills/git-workflow/SKILL.md'), '---\nname: git-workflow\n---\nTeam rules.\n');
     const results = installClients(['claude'], { root, mcp: MCP });
-    expect(results.find((r) => r.path === '.claude/skills/git-workflow/SKILL.md')?.action).toBe('removed');
-    expect(fs.existsSync(path.join(root, '.claude/skills/git-workflow'))).toBe(false);
+    expect(results.find((r) => r.path === '.claude/skills/git-workflow/SKILL.md')?.action).toBe('updated');
+    expect(fs.readFileSync(skillFile('git-workflow'), 'utf8')).toContain('Team rules.');
   });
 
   it('never overwrites or removes a user-authored skill', () => {
@@ -106,7 +107,7 @@ describe('Claude skills projection', () => {
     fs.writeFileSync(skillFile('git-workflow'), mine);
     fs.mkdirSync(path.dirname(skillFile('my-own')), { recursive: true });
     fs.writeFileSync(skillFile('my-own'), 'mine too\n');
-    expect(installClients(['claude'], { root, mcp: MCP }).find((r) => r.path === '.claude/skills/git-workflow/SKILL.md')?.action).toBe('skipped');
+    expect(installClients(['claude'], { root, mcp: MCP }).find((r) => r.path === '.claude/skills/git-workflow/SKILL.md')).toBeUndefined();
     uninstallClients(['claude'], { root, mcp: MCP });
     expect(fs.readFileSync(skillFile('git-workflow'), 'utf8')).toBe(mine);
     expect(fs.readFileSync(skillFile('my-own'), 'utf8')).toBe('mine too\n');
@@ -118,6 +119,61 @@ describe('Claude skills projection', () => {
     fs.rmSync(path.join(root, '.squad/templates'), { recursive: true });
     uninstallClients(['claude'], { root, mcp: MCP });
     expect(fs.existsSync(path.join(root, '.claude'))).toBe(false);
+  });
+
+  it.each(['my_skill', '技能', 'révision'].flatMap(name => [false, true].map(plugin => ({ name, plugin }))))(
+    'removes obsolete generated custom skill $name on sync without touching manual skills (plugin: $plugin)', ({ name, plugin }) => {
+    fs.writeFileSync(path.join(root, '.squad', 'config.json'), JSON.stringify({ claudePlugin: plugin }));
+    const source = path.join(root, '.github', 'skills', name);
+    fs.mkdirSync(source, { recursive: true });
+    fs.writeFileSync(path.join(source, 'SKILL.md'), `---\nname: ${name}\n---\nCustom project instructions.\n`);
+    const manualName = `${name}_manual`;
+    const manual = `---\nname: ${manualName}\n---\nUser-authored instructions.\n`;
+    fs.mkdirSync(path.dirname(skillFile(manualName)), { recursive: true });
+    fs.writeFileSync(skillFile(manualName), manual);
+    installClients(['claude'], { root, mcp: MCP });
+    expect(fs.readFileSync(skillFile(name), 'utf8')).toContain('Custom project instructions.');
+    expect(installClients(['claude'], { root, mcp: MCP }).every(r => r.action === 'unchanged')).toBe(true);
+
+    fs.rmSync(source, { recursive: true });
+    const results = installClients(['claude'], { root, mcp: MCP });
+    expect(results.find(r => r.path === `.claude/skills/${name}/SKILL.md`)?.action).toBe('removed');
+    expect(fs.existsSync(skillFile(name))).toBe(false);
+    expect(discoverProjectSkills(root).map(skill => skill.id)).not.toContain(name);
+    expect(fs.readFileSync(skillFile(manualName), 'utf8')).toBe(manual);
+    expect(installClients(['claude'], { root, mcp: MCP }).every(r => r.action === 'unchanged')).toBe(true);
+
+    // The same formerly generated name becomes user-owned when its marker is removed.
+    fs.mkdirSync(source, { recursive: true });
+    fs.writeFileSync(path.join(source, 'SKILL.md'), 'Project rules.\n');
+    installClients(['claude'], { root, mcp: MCP });
+    fs.writeFileSync(skillFile(name), manual);
+    fs.rmSync(source, { recursive: true });
+    installClients(['claude'], { root, mcp: MCP });
+    expect(fs.readFileSync(skillFile(name), 'utf8')).toBe(manual);
+    uninstallClients(['claude'], { root, mcp: MCP });
+    expect(fs.readFileSync(skillFile(name), 'utf8')).toBe(manual);
+    expect(fs.readFileSync(skillFile(manualName), 'utf8')).toBe(manual);
+  });
+
+  it('does not traverse a junction containing an obsolete generated custom skill', () => {
+    const source = path.join(root, '.github', 'skills', 'my_skill');
+    fs.mkdirSync(source, { recursive: true });
+    fs.writeFileSync(path.join(source, 'SKILL.md'), 'Project instructions.\n');
+    installClients(['claude'], { root, mcp: MCP });
+    const generated = fs.readFileSync(skillFile('my_skill'), 'utf8');
+    const outside = path.join(root, 'outside');
+    fs.mkdirSync(outside);
+    fs.writeFileSync(path.join(outside, 'SKILL.md'), generated);
+    fs.rmSync(source, { recursive: true });
+    fs.rmSync(path.dirname(skillFile('my_skill')), { recursive: true });
+    fs.symlinkSync(outside, path.dirname(skillFile('my_skill')), 'junction');
+    for (let i = 0; i < 2; i++) {
+      const results = installClients(['claude'], { root, mcp: MCP });
+      expect(results.find(r => r.path === '.claude/skills/my_skill/SKILL.md')).toBeUndefined();
+      expect(fs.readFileSync(path.join(outside, 'SKILL.md'), 'utf8')).toBe(generated);
+      expect(fs.lstatSync(path.dirname(skillFile('my_skill'))).isSymbolicLink()).toBe(true);
+    }
   });
 });
 

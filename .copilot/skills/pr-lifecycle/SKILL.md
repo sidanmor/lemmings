@@ -38,7 +38,12 @@ For advanced scenarios (worktrees, multi-repo coordination), see `.copilot/skill
 
 1. **Read the issue.** Understand the acceptance criteria before writing code.
 
-2. **Confirm capability fit.** Check your capability profile in `.squad/team.md`. 🟢 = proceed. 🟡 = proceed but flag in PR. 🔴 = comment on issue and stop.
+2. **Confirm assignment authority.** In marked shared mode, read the common
+   `.squad/shared-instructions.md` baseline materialized from `SUPER_AGENT_CHARTER`.
+   Check tools, permissions, prerequisites and scoped edit claims, not permanent domain
+   fit. Any working/support peer can implement an authorized task. `@copilot` remains
+   a distinct external asynchronous mechanism. Explicit legacy profiles apply only
+   to unmarked role teams and their configured external execution.
 
 3. **Branch from dev:**
    ```bash
@@ -277,7 +282,10 @@ An automated readiness check runs on every push and posts a checklist comment on
 
 1. **Handling Copilot review feedback:**
    - Read each comment carefully
-   - Fix valid issues in your code
+   - Obtain independent non-author review of material work
+   - After blocking rejection, authors are locked out of that artifact's revision
+     cycle, including advice and pairing; assign a different peer
+   - The rejecting reviewer must not implement the immediate revision; obtain rereview
    - Resolve each thread after addressing it
    - Amend your single commit: `git commit --amend --no-edit && git push --force-with-lease`
 
@@ -401,6 +409,10 @@ Adds profile resolution API to the SDK.
 ---
 
 ## Anti-Patterns
+
+Read-only investigations and plan-only requests legitimately finish with evidence and
+no files, issues, decisions, logs or background mutations. This lifecycle applies to
+requested issue/PR work; do not force its mutations on an audit or plan.
 
 - ❌ Branching from `main` (always branch from `dev`)
 - ❌ Targeting `main` with PRs (always target `dev`)

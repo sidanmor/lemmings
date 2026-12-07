@@ -7,7 +7,7 @@
  *   templates/                        (root mirror)
  *   packages/squad-cli/templates/     (CLI package)
  *   packages/squad-sdk/templates/     (SDK package)
- *   .github/agents/squad.agent.md     (GitHub agent — squad.agent.md only)
+ *   .github/agents/lemmings.agent.md  (Copilot discovery; source remains squad.agent.md)
  *
  * The managed skills subtree is replaced as an exact set so removed canonical
  * skills cannot survive indefinitely in package artifacts. Other template
@@ -46,6 +46,7 @@ const MIRROR_TARGETS = [
 // squad.agent.md also goes to .github/agents/
 const AGENT_MD_TARGET = join(ROOT, '.github', 'agents');
 const AGENT_MD_FILE = 'squad.agent.md';
+const COPILOT_AGENT_MD_FILE = 'lemmings.agent.md';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -89,6 +90,23 @@ if (!existsSync(SOURCE)) {
 const sourceFiles = collectFiles(SOURCE);
 let totalCopied = 0;
 
+// Retire the old managed discovery entry, but never silently remove local edits.
+const legacyAgent = join(AGENT_MD_TARGET, AGENT_MD_FILE);
+const publicAgent = join(AGENT_MD_TARGET, COPILOT_AGENT_MD_FILE);
+const previousMirror = join(MIRROR_TARGETS[0], AGENT_MD_FILE + '.template');
+const normalize = (text) => text.replace(/\r\n?/g, '\n');
+if (existsSync(publicAgent) && (!existsSync(previousMirror) ||
+    normalize(readFileSync(publicAgent, 'utf8')) !== normalize(readFileSync(previousMirror, 'utf8')))) {
+  throw new Error(`Customized Copilot agent ${publicAgent}; move it aside before syncing templates`);
+}
+if (existsSync(legacyAgent)) {
+  const legacy = readFileSync(legacyAgent, 'utf8');
+  if (!existsSync(previousMirror) || normalize(legacy) !== normalize(readFileSync(previousMirror, 'utf8'))) {
+    throw new Error(`Customized legacy agent ${legacyAgent}; move it aside before syncing templates`);
+  }
+  rmSync(legacyAgent);
+}
+
 for (const targetDir of MIRROR_TARGETS) {
   if (!existsSync(targetDir)) continue;
   const managedSkillsDir = join(targetDir, 'skills');
@@ -114,7 +132,7 @@ for (const relFile of sourceFiles) {
 
   // Special case: squad.agent.md also goes to .github/agents/
   if (relFile === AGENT_MD_FILE && existsSync(AGENT_MD_TARGET)) {
-    targets.push(join(AGENT_MD_TARGET, AGENT_MD_FILE));
+    targets.push(join(AGENT_MD_TARGET, COPILOT_AGENT_MD_FILE));
   }
 
   if (relFile === 'skills/gh-aw-enlistment/SKILL.md') {

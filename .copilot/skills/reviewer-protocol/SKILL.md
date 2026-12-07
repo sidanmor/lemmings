@@ -8,6 +8,12 @@ source: "extracted"
 
 ## Context
 
+In shared mode, review is a temporary assignment available to any independent
+non-author peer, not a permanent capability boundary. The Reviewer and Coordinator
+labels below describe responsibilities for the current artifact. The rejecting
+reviewer must not implement or pair on its immediate revision; assign a different
+peer and obtain independent rereview.
+
 When a team member has a **Reviewer** role (e.g., Tester, Code Reviewer, Lead), they may approve or reject work from other agents. On rejection, the coordinator enforces strict lockout rules to ensure the original author does NOT self-revise. This prevents defensive feedback loops and ensures independent review.
 
 ## Patterns

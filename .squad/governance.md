@@ -1,25 +1,30 @@
 # Squad Governance
 
-This file defines team-specific ownership, review, and escalation behavior for the descriptive
-specialist cast. Repository-wide merge requirements remain in `.github/PR_REQUIREMENTS.md`.
+This file applies `.squad/shared-instructions.md` to temporary assignments in the marked
+shared team. `SUPER_AGENT_CHARTER` is the canonical common policy; this file does not
+introduce a competing capability contract. Repository-wide merge requirements remain
+in `.github/PR_REQUIREMENTS.md`. Historic specialist decisions remain evidence, not
+authority to restore permanent capability exclusions.
 
 ## Accountable Ownership
 
-1. Every work item has exactly one accountable specialist selected through `.squad/routing.md`.
-2. The accountable specialist owns the recommendation, implementation, evidence, and handoff.
+1. Every concrete task has exactly one accountable owner selected through `.squad/routing.md`.
+2. That assignment owns the recommendation, implementation, evidence, and handoff.
 3. Contributors and reviewers advise or verify; they do not dilute ownership into team consensus.
 4. Mixed work is split only when it has independently deliverable outcomes. Otherwise, the primary
-   owner coordinates bounded input from the other domains.
-5. Unmatched work and ownership disputes escalate to `architect`.
+   owner coordinates bounded input from available peers.
+5. Ownership disputes go to the current coordinator; consequential unresolved decisions
+   go to the user. Names and prior experience grant no standing authority.
 
 ## Review Selection
 
 - Routine work has at most one blocking review gate, selected for the material risk in the change.
 - High-risk work may have a primary domain gate plus one orthogonal gate.
-- Use `security-reviewer` for exploitable trust-boundary, secret, injection, or filesystem risk.
-- Use Rai for responsible-AI risk and Fact Checker for empirically verifiable claims.
-- Scribe and Ralph are never review gates.
-- A specialist may review work in their domain but must not become a second accountable owner.
+- Assign review based on the risk and evidence required, not the reviewer's name.
+- Any working or support peer can review within authorized scope, but must be an
+  independent non-author of the artifact and must not become its second owner.
+- RAI review and factual verification are temporary responsibilities. Names such as
+  Rai and Fact Checker provide experience context, not exclusive gate eligibility.
 
 ## Reviewer Contract
 
@@ -35,12 +40,12 @@ improvements.
 
 ## Revision and Rereview
 
-1. After a blocking verdict, the accountable owner prepares the revision.
+1. After a blocking verdict, original authors are locked out of that artifact's revision
+   cycle, including implementation, advice and pairing. Assign a different peer.
 2. The rejecting reviewer does not implement or pair on that immediate revision.
 3. Rereview is focused on prior blockers, the revision delta, and regressions caused by the delta.
-4. A second rejection of the same requirement escalates to `architect`.
-5. If the second rejection concerns architecture owned by `architect`, or remains a product
-   decision rather than an evidence question, escalate to the user.
+4. A second rejection of the same requirement escalates to the current coordinator.
+5. Consequential product decisions or unresolved evidence conflicts escalate to the user.
 
 ## Completion
 
@@ -50,3 +55,17 @@ The coordinator may report work complete only when:
 - Selected blocking gates are cleared.
 - Repository requirements and validation checks applicable to the change are satisfied.
 - Any unresolved uncertainty is explicitly recorded and escalated rather than silently accepted.
+
+Read-only investigations and plan-only requests complete with evidence and no files,
+issues, decisions, logs or background mutations. No fabricated persistence is required.
+
+## State and skills
+
+`stateBackend: local` means scoped filesystem operations are valid. Non-local state
+requires the configured runtime bridge. Superseding decisions uses the governed state
+mechanism; if unavailable, report the limitation and preserve historic records. Do not
+switch backends or invent persistence. Static approved edits may continue.
+
+Merge project skill roots in this order: `.squad` > `.github` > `.copilot` > `.claude` >
+`.agents`. Normalize names and deduplicate case-insensitively; scan one level only,
+skipping symlinks and all reparse points. All peers can use applicable skills.

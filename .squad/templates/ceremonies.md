@@ -2,6 +2,12 @@
 
 > Team meetings that happen before or after work. Each squad configures their own.
 
+Marked shared mode uses `.squad/shared-instructions.md` materialized from
+`SUPER_AGENT_CHARTER`. Facilitation and verification are temporary assignments to
+available peers; `lead` is legacy `--roles` / unmarked-team affinity only.
+Preserve this local manual-retrospective customization. Ceremonies never require
+files, logs, issues or decisions for read-only/plan-only completion.
+
 ## Design Review
 
 | Field | Value |

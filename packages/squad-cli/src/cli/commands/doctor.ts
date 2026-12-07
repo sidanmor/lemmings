@@ -582,10 +582,10 @@ function checkCopilotSdkSessionPatch(cwd: string): DoctorCheck {
 }
 
 function checkSquadAgentMd(cwd: string): DoctorCheck {
-  const agentMdPath = path.join(cwd, '.github', 'agents', 'squad.agent.md');
+  const agentMdPath = path.join(cwd, '.github', 'agents', 'lemmings.agent.md');
   if (!fileExists(agentMdPath)) {
     return {
-      name: '.github/agents/squad.agent.md',
+      name: '.github/agents/lemmings.agent.md',
       status: 'fail',
       message: "file not found — run 'lemmings upgrade' to restore it",
     };
@@ -594,20 +594,20 @@ function checkSquadAgentMd(cwd: string): DoctorCheck {
     const content = storage.readSync(agentMdPath) ?? '';
     if (content.trim().length === 0) {
       return {
-        name: '.github/agents/squad.agent.md',
+        name: '.github/agents/lemmings.agent.md',
         status: 'warn',
         message: "file is empty — run 'lemmings upgrade' to restore it",
       };
     }
   } catch {
     return {
-      name: '.github/agents/squad.agent.md',
+      name: '.github/agents/lemmings.agent.md',
       status: 'warn',
       message: "file is empty — run 'lemmings upgrade' to restore it",
     };
   }
   return {
-    name: '.github/agents/squad.agent.md',
+    name: '.github/agents/lemmings.agent.md',
     status: 'pass',
     message: 'file present (Copilot agent discovery file)',
   };

@@ -1,6 +1,10 @@
 # RAI Policy
 
-> Responsible AI policy for this project. Rai enforces these standards.
+> Responsible AI policy for this project, applied by the assigned independent reviewer.
+
+In marked shared mode, any working/support peer can receive this temporary review
+assignment under `.squad/shared-instructions.md`. Rai is an address with prior
+experience, not an exclusive capability or additional permission.
 
 ## Principles
 
@@ -90,14 +94,16 @@ These are recommendations. Work proceeds with suggestions attached.
 1. **🟢 Green** — No action needed. Work proceeds.
 2. **🟡 Yellow** — Suggestions attached to work output. Author decides.
 3. **🔴 Red** — Work blocked. Reviewer Rejection Protocol activates:
-   - Original author locked out of revision
+   - Original authors locked out of that artifact's revision cycle, including advice and pairing
    - Coordinator assigns a different qualified revision owner
    - Rai does not implement, advise, pair on, or approve the immediate revision
    - Focused re-review covers prior blockers, the revision delta, and regressions
 
 ## Policy Updates
 
-Append succinct, redacted RAI review evidence to `.squad/rai/audit-trail.md` with
+Read-only investigations and plan-only requests can finish with evidence and no files,
+issues, decisions, logs or background mutations. Only when an authorized state contract
+requires it, append succinct, redacted RAI review evidence to `.squad/rai/audit-trail.md` with
 `squad_state_append` when available. Never include raw secrets or harmful content. Never overwrite
 or delete prior entries; corrections go in a new entry referencing the original.
 

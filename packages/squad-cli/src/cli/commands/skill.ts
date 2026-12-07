@@ -9,13 +9,14 @@
  */
 import { readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, dirname, relative } from 'node:path';
+import { discoverProjectSkills, normalizeSkillId, PROJECT_SKILL_ROOTS } from '@bradygaster/squad-sdk';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { success, warn, info, dim, bold, DIM, BOLD, RESET } from '../core/output.js';
 import { fatal } from '../core/errors.js';
-import { detectSquadDir } from '../core/detect-squad-dir.js';
 import { ghAvailable } from '../core/gh-cli.js';
+import { detectSquadDir } from '../core/detect-squad-dir.js';
 
 const IS_WINDOWS = process.platform === 'win32';
 const execFileAsync = promisify(execFile);
@@ -73,38 +74,27 @@ async function readProjectName(dest: string): Promise<string> {
 }
 
 /**
- * Resolve the skills directory, preferring .copilot/skills/ over .squad/skills/.
- * Returns { dir, relPrefix } where relPrefix is the display path (e.g. '.copilot/skills').
+ * Resolve the canonical write directory; reads merge all project skill roots.
+ * Returns { dir, relPrefix } where relPrefix is the display path (e.g. '.github/skills').
  */
 function resolveSkillsDir(dest: string): { dir: string; relPrefix: string } {
-  const copilotSkills = join(dest, '.copilot', 'skills');
-  if (existsSync(copilotSkills)) {
-    return { dir: copilotSkills, relPrefix: '.copilot/skills' };
-  }
-  const squadDirInfo = detectSquadDir(dest);
-  const squadSkills = join(squadDirInfo.path, 'skills');
-  if (existsSync(squadSkills)) {
-    return { dir: squadSkills, relPrefix: `${squadDirInfo.name}/skills` };
-  }
-  // Default to .copilot/skills/ for new installs
-  return { dir: copilotSkills, relPrefix: '.copilot/skills' };
+  return { dir: join(dest, '.github', 'skills'), relPrefix: '.github/skills' };
+}
+
+function discoverSkills(dest: string) {
+  return discoverProjectSkills(dest, undefined, detectSquadDir(dest).path);
 }
 
 /** Collect all skills from the skills directory. */
-async function collectSkills(skillsDir: string, relPrefix: string): Promise<ApmSkill[]> {
-  if (!existsSync(skillsDir)) return [];
+async function collectSkills(dest: string): Promise<ApmSkill[]> {
   const skills: ApmSkill[] = [];
   try {
-    const entries = await readdir(skillsDir);
-    for (const entry of entries) {
-      const skillFile = join(skillsDir, entry, 'skill.md');
-      if (!existsSync(skillFile)) continue;
-      const content = await readFile(skillFile, 'utf8');
+    for (const { id: entry, file: skillFile, content } of discoverSkills(dest)) {
       const fm = parseFrontMatter(content);
       skills.push({
         name: fm['name'] ?? entry,
         description: fm['description'],
-        path: `${relPrefix}/${entry}/skill.md`,
+        path: relative(dest, skillFile).split('\\').join('/'),
         version: fm['version'],
         source: fm['source'],
       });
@@ -126,24 +116,25 @@ async function collectSkills(skillsDir: string, relPrefix: string): Promise<ApmS
 async function publish(dest: string, skillName?: string): Promise<void> {
   const { dir: skillsDir, relPrefix } = resolveSkillsDir(dest);
 
-  if (!existsSync(skillsDir)) {
-    fatal('No skills directory found. Create .copilot/skills/ first.');
+  const discovered = discoverSkills(dest);
+  if (discovered.length === 0) {
+    fatal('No skills directory found. Create .github/skills/ first.');
   }
 
   const projectName = await readProjectName(dest);
 
   if (skillName) {
     // Publish a single named skill
-    const skillFile = join(skillsDir, skillName, 'skill.md');
-    if (!existsSync(skillFile)) {
+    const found = discovered.find(s => normalizeSkillId(s.id) === normalizeSkillId(skillName));
+    if (!found) {
       fatal(`Skill '${skillName}' not found at ${relPrefix}/${skillName}/skill.md`);
     }
-
+    const skillFile = found!.file;
     const content = await readFile(skillFile, 'utf8');
     const fm = parseFrontMatter(content);
 
     // Build the skill's own apm.yml inside its directory
-    const apmSkillPath = join(skillsDir, skillName, 'apm.yml');
+    const apmSkillPath = join(dirname(skillFile), 'apm.yml');
     const safeDesc = fm['description'] ? JSON.stringify(fm['description']) : null;
     const skillApm = [
       `name: ${fm['name'] ?? skillName}`,
@@ -152,20 +143,20 @@ async function publish(dest: string, skillName?: string): Promise<void> {
       ``,
       `skills:`,
       `  - name: ${fm['name'] ?? skillName}`,
-      `    path: skill.md`,
+      `    path: ${basename(skillFile)}`,
       safeDesc ? `    description: ${safeDesc}` : null,
     ]
       .filter(l => l !== null)
       .join('\n');
 
     await writeFile(apmSkillPath, skillApm + '\n', 'utf8');
-    success(`Published skill '${skillName}' to ${relPrefix}/${skillName}/apm.yml`);
+    success(`Published skill '${skillName}' to ${relative(dest, apmSkillPath).split('\\').join('/')}`);
     info(`${DIM}APM format ready — push to GitHub to share via APM registry${RESET}`);
     return;
   }
 
   // Publish all skills → update project-level apm.yml
-  const skills = await collectSkills(skillsDir, relPrefix);
+  const skills = await collectSkills(dest);
   const apmPath = join(dest, 'apm.yml');
 
   // Read existing apm.yml to preserve manually-added fields
@@ -191,7 +182,7 @@ async function publish(dest: string, skillName?: string): Promise<void> {
     `name: ${existing.name ?? projectName}`,
     `version: 1.0.0`,
     ``,
-    `# Skills exported from ${relPrefix}/`,
+    `# Skills exported from project skill roots`,
     `skills:`,
     ...skills.map(s =>
       [
@@ -270,7 +261,7 @@ async function install(dest: string, source: string): Promise<void> {
 
   info(`${DIM}Fetching skill(s) from ${owner}/${repo}...${RESET}`);
 
-  // Try to find skills via gh api — look for apm.yml or .copilot/skills/
+  // Try apm.yml first, then merge the supported project skill roots.
   await installFromGitHub(owner, repo, skillFilter, skillsDir, dest);
 }
 
@@ -413,9 +404,8 @@ async function installSkillsFromSquadDir(
   skillFilter: string | undefined,
   skillsDir: string,
 ): Promise<void> {
-  // Try .copilot/skills/ (standard) then .squad/skills/ (legacy) then bare skills/
-  const candidates = ['.copilot/skills', '.squad/skills', 'skills'];
-  let entries: Array<{ name: string; path: string; type: string }> = [];
+  const candidates = [...PROJECT_SKILL_ROOTS.map(root => `${root}/skills`), 'skills'];
+  const entries: Array<{ name: string; path: string; type: string }> = [];
 
   for (const candidate of candidates) {
     try {
@@ -424,8 +414,7 @@ async function installSkillsFromSquadDir(
         `repos/${owner}/${repo}/contents/${candidate}`,
         '--jq', '[.[] | {name: .name, path: .path, type: .type}]',
       ], { shell: IS_WINDOWS });
-      entries = JSON.parse(stdout);
-      break;
+      entries.push(...JSON.parse(stdout));
     } catch {
       continue;
     }
@@ -436,7 +425,7 @@ async function installSkillsFromSquadDir(
   }
 
   const dirs = entries.filter(e => e.type === 'dir');
-  const toInstall = skillFilter ? dirs.filter(d => d.name === skillFilter) : dirs;
+  const toInstall = skillFilter ? dirs.filter(d => normalizeSkillId(d.name) === normalizeSkillId(skillFilter)) : dirs;
 
   if (toInstall.length === 0) {
     if (skillFilter) {
@@ -448,9 +437,24 @@ async function installSkillsFromSquadDir(
   }
 
   let installed = 0;
+  const installedIds = new Set<string>();
   for (const dir of toInstall) {
-    const skillFilePath = `${dir.path}/skill.md`;
+    const id = normalizeSkillId(dir.name);
+    if (installedIds.has(id)) continue;
     try {
+      const { stdout: listing } = await execFileAsync('gh', [
+        'api',
+        `repos/${owner}/${repo}/contents/${dir.path}`,
+        '--jq', '[.[] | {name: .name, path: .path, type: .type}]',
+      ], { shell: IS_WINDOWS });
+      const files: Array<{ name: string; path: string; type: string }> = JSON.parse(listing);
+      const skillFile = files.sort((a, b) => a.name.localeCompare(b.name))
+        .find(file => file.type === 'file' && file.name.toLowerCase() === 'skill.md');
+      if (!skillFile) {
+        warn(`Skipped '${dir.name}' — no skill.md found`);
+        continue;
+      }
+      const skillFilePath = skillFile.path;
       const { stdout: rawContent } = await execFileAsync('gh', [
         'api',
         `repos/${owner}/${repo}/contents/${skillFilePath}`,
@@ -470,6 +474,7 @@ async function installSkillsFromSquadDir(
 
       success(`Installed skill '${dir.name}'`);
       info(`  ${DIM}Source: ${owner}/${repo}/${skillFilePath}${RESET}`);
+      installedIds.add(id);
       installed++;
     } catch {
       warn(`Skipped '${dir.name}' — no skill.md found`);
@@ -484,17 +489,17 @@ async function installSkillsFromSquadDir(
 /**
  * squad skill list
  *
- * Lists installed skills from .copilot/skills/ (or legacy .squad/skills/).
+ * Lists skills across project roots, with legacy team-directory detection.
  */
 async function listSkills(dest: string): Promise<void> {
   const { dir: skillsDir, relPrefix } = resolveSkillsDir(dest);
 
-  if (!existsSync(skillsDir)) {
-    info('No skills directory found. Run "lemmings init" first or create .copilot/skills/');
+  if (discoverSkills(dest).length === 0) {
+    info('No skills directory found. Run "lemmings init" first or create .github/skills/');
     return;
   }
 
-  const skills = await collectSkills(skillsDir, relPrefix);
+  const skills = await collectSkills(dest);
 
   if (skills.length === 0) {
     info(`${DIM}No skills installed yet.${RESET}`);
@@ -504,7 +509,7 @@ async function listSkills(dest: string): Promise<void> {
 
   console.log(`\n${BOLD}Installed Skills${RESET}\n`);
   for (const skill of skills) {
-    const metaPath = join(skillsDir, skill.name, '.apm-source.json');
+    const metaPath = join(dest, dirname(skill.path), '.apm-source.json');
     let sourceNote = '';
     if (existsSync(metaPath)) {
       try {

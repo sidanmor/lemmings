@@ -22,12 +22,23 @@ Agents learn from real work and write skill files — reusable patterns, convent
 ## Where Skills Live
 
 ```
-.copilot/skills/{skill-name}/SKILL.md
+.squad/skills/{skill-name}/SKILL.md
+.github/skills/{skill-name}/SKILL.md
 ```
 
 Each skill is a directory containing a `SKILL.md` file. Skills are **team-wide knowledge** — not tied to individual agents. All agents can read and use any skill.
 
-> **Legacy path**: Skills are also discovered at `.squad/skills/` for backward compatibility. If both paths contain a skill with the same name, the `.squad/skills/` version takes precedence. New skills are always written to `.copilot/skills/`.
+Project discovery merges five roots in order: **`.squad` > `.github` > `.copilot` >
+`.claude` > `.agents`**. Normalize names (NFC and whitespace/zero-width trimming),
+deduplicate case-insensitively, and keep the highest-precedence definition. Scan one
+level only and skip symlinks and all reparse points. `.squad/skills` holds team-earned
+knowledge; `.github/skills` is the installed project playbook. `.copilot/skills` is
+the retained legacy location, not the destination for new bundled skills.
+
+Shared peers all receive the identical `.squad/shared-instructions.md` baseline,
+materialized from `SUPER_AGENT_CHARTER`, even in lightweight prompts. Expertise
+does not exclude other skills; scoped permissions and independent review still apply.
+Read-only skill inventories and plans require no writes, issues, decisions or background activity.
 
 > **Portable across projects**: Skills export and import with your team. When you move a trained team to a new repo, all their earned knowledge comes with them.
 
@@ -37,7 +48,8 @@ Each skill is a directory containing a `SKILL.md` file. Skills are **team-wide k
 
 ### Built-in Skills
 
-Squad ships with **8 built-in skills** that provide foundational patterns for every squad. These are automatically installed during `squad init` and refreshed during `squad upgrade`:
+Squad installs a curated set of built-in skills during `lemmings init` and refreshes
+managed definitions during `lemmings upgrade`. Common examples include:
 
 1. **squad-conventions** — Core squad patterns and file layout
 2. **error-recovery** — Graceful failure handling and retry patterns
@@ -81,7 +93,8 @@ Confidence only goes up, never down. A skill that reaches `high` stays there.
 ## How Skills Are Used
 
 1. **Before working**, agents read skill files relevant to the task at hand
-2. **Skill-aware routing** — the coordinator checks available skills when deciding which agent to spawn. An agent with a relevant earned skill may be preferred over one without.
+2. **Skill-aware assignment** — the coordinator supplies applicable skills to any
+   available peer; learned experience informs assignment without becoming exclusive ownership.
 3. **After working**, agents may write new skills or update existing ones based on what they learned
 
 ---
@@ -91,7 +104,7 @@ Confidence only goes up, never down. A skill that reaches `high` stays there.
 After successfully setting up a CI pipeline, an agent might create:
 
 ```
-.copilot/skills/ci-github-actions/SKILL.md
+.squad/skills/ci-github-actions/SKILL.md
 ```
 
 ```markdown
@@ -116,7 +129,8 @@ After successfully setting up a CI pipeline, an agent might create:
 
 - Skills compound over time. A mature project has skills covering testing patterns, deployment procedures, API conventions, and more.
 - Built-in skills are overwritten on upgrade. Earned skills are never touched.
-- **Skills are shared across the whole team** — any agent can read any skill. They're stored in a flat `.copilot/skills/` directory, not per-agent files.
+- **Skills are shared across the whole team** — any peer can use an applicable skill,
+  discovered from the merged project roots rather than private per-agent copies.
 - You can manually edit skill files if you want to seed knowledge (e.g., paste your team's existing conventions into a `SKILL.md`).
 - **Skills survive export/import** — your team's accumulated knowledge is fully portable across projects.
 
@@ -126,7 +140,7 @@ After successfully setting up a CI pipeline, an agent might create:
 list all skills
 ```
 
-Shows all skill files in `.copilot/skills/` with confidence levels for earned skills.
+Shows the winning skill definitions from all five project roots with confidence levels.
 
 ```
 what's the confidence level for the CI skill?

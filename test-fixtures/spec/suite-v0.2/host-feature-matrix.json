@@ -31,7 +31,7 @@
       "name": "GitHub Copilot (CLI / app / VS Code)",
       "cli": "copilot",
       "installedOnReferenceMachine": true,
-      "coordinatorFile": ".github/agents/squad.agent.md (canonical)",
+      "coordinatorFile": ".github/agents/lemmings.agent.md (canonical)",
       "mcpConfig": ".mcp.json",
       "runtime": {
         "subagents": true,

@@ -1,6 +1,6 @@
 # Sample Prompts
 
-**Copy any of these, open Copilot, select Squad, and paste.** Each one is a ready-to-go project that shows a different Squad capability.
+**Copy any of these, open Copilot, select Lemmings, and paste.** Each one is a ready-to-go project that shows a different Squad capability.
 
 ---
 

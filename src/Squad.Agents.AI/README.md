@@ -162,7 +162,7 @@ Parsed URI query keys: `teamRoot`, `cliPath`, `cwd`, `cliArgs` (semicolon-separa
 
 ## Coordinator agent selection
 
-`SquadAgent` exists to wrap a Squad coordinator team, so it passes `--agent squad` to the underlying `copilot.exe` child process by default. That tells the CLI to load `.github/agents/squad.agent.md` as the agent definition — which is what teaches the coordinator to eager-execute, fan out, and dispatch through the `task` tool. Without it, the CLI uses its built-in generic agent and the coordinator role-plays responses inline instead of spawning real subagents — producing SDK behavior that does NOT match running `copilot --agent squad` interactively against the same team root.
+`SquadAgent` wraps a coordinator team and selects its on-disk Copilot definition. Fork projects use `.github/agents/lemmings.agent.md` (`copilot --agent lemmings`). For compatibility, the public `AgentFileName` option still defaults to `"squad"`: when only the migrated Lemmings entry exists, the wrapper automatically selects `lemmings` (bundled runtime: `Lemmings`). Existing `squad.agent.md` projects, explicit custom selectors, CLI arguments and opt-outs keep their previous behavior. The table below describes the legacy fallback.
 
 | Scenario | What the SDK does |
 |---|---|

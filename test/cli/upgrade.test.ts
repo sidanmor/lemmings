@@ -44,8 +44,8 @@ describe('CLI: upgrade command', () => {
     }
   });
 
-  it('should upgrade squad.agent.md to current version', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+  it('should upgrade lemmings.agent.md to current version', async () => {
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     
     // Modify version to simulate old version
     let content = await readFile(agentPath, 'utf-8');
@@ -63,18 +63,18 @@ describe('CLI: upgrade command', () => {
     // Verify upgrade result indicates change
     expect(result.fromVersion).toBe('0.1.0');
     expect(result.toVersion).toBe(getPackageVersion());
-    expect(result.filesUpdated).toContain('squad.agent.md');
+    expect(result.filesUpdated).toContain('lemmings.agent.md');
     
     // Verify the file was updated (version should be different from 0.1.0)
     const upgraded = await readFile(agentPath, 'utf-8');
     expect(upgraded).not.toContain('<!-- version: 0.1.0 -->');
     // Identity section and greeting placeholder must also be stamped
     expect(upgraded).toContain(`- **Version:** ${getPackageVersion()}`);
-    expect(upgraded).not.toContain('`Squad v{version}`');
+    expect(upgraded).not.toContain('`Lemmings v{version}`');
   });
 
   it('should return upgrade info with updated files', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     
     // Simulate old version
     let content = await readFile(agentPath, 'utf-8');
@@ -85,7 +85,7 @@ describe('CLI: upgrade command', () => {
     
     expect(result.fromVersion).toBe('0.1.0');
     expect(result.toVersion).toBe(getPackageVersion());
-    expect(result.filesUpdated).toContain('squad.agent.md');
+    expect(result.filesUpdated).toContain('lemmings.agent.md');
     expect(Array.isArray(result.migrationsRun)).toBe(true);
   });
 
@@ -128,8 +128,8 @@ describe('CLI: upgrade command', () => {
     expect(result.toVersion).toBe(currentVersion);
   });
 
-  it('refreshes squad.agent.md when already at current version (happy-path regression)', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+  it('refreshes lemmings.agent.md when already at current version (happy-path regression)', async () => {
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const currentVersion = getPackageVersion();
 
     // Verify initial state — already at current version
@@ -141,8 +141,8 @@ describe('CLI: upgrade command', () => {
 
     expect(result.fromVersion).toBe(currentVersion);
     expect(result.toVersion).toBe(currentVersion);
-    // squad.agent.md should still be refreshed in the version-current path
-    expect(result.filesUpdated).toContain('squad.agent.md');
+    // lemmings.agent.md should still be refreshed in the version-current path
+    expect(result.filesUpdated).toContain('lemmings.agent.md');
 
     // File should still have the correct version stamp
     const after = await readFile(agentPath, 'utf-8');
@@ -154,7 +154,7 @@ describe('CLI: upgrade command', () => {
     await mkdir(TEST_ROOT, { recursive: true });
     await runInit(TEST_ROOT, { mcpFrontmatter: true });
 
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const initialized = await readFile(agentPath, 'utf-8');
     expect(initialized).toContain('mcp-servers:');
 
@@ -185,7 +185,7 @@ describe('CLI: upgrade command', () => {
     expect(frontmatter).not.toContain(TEST_ROOT);
   });
 
-  it('infers frontmatter MCP mode during upgrade when config is missing the mode', async () => {
+  it('infers frontmatter MCP mode from a legacy managed agent when config is missing the mode', async () => {
     await rm(TEST_ROOT, { recursive: true, force: true });
     await mkdir(TEST_ROOT, { recursive: true });
     await runInit(TEST_ROOT, { mcpFrontmatter: true });
@@ -193,10 +193,12 @@ describe('CLI: upgrade command', () => {
     const configPath = join(TEST_ROOT, '.squad', 'config.json');
     await writeFile(configPath, JSON.stringify({ version: 1 }, null, 2) + '\n');
 
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     let content = await readFile(agentPath, 'utf-8');
     content = content.replace(/<!-- version: [^>]+ -->/m, '<!-- version: 0.1.0 -->');
-    await writeFile(agentPath, content);
+    const legacyPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    await writeFile(legacyPath, content.replace('name: Lemmings', 'name: Squad'));
+    await rm(agentPath);
 
     await runUpgrade(TEST_ROOT);
 
@@ -204,6 +206,9 @@ describe('CLI: upgrade command', () => {
     expect(upgraded).toContain('mcp-servers:');
     expect(upgraded).toContain('  squad_state:');
     expect(upgraded).toContain('  EXAMPLE-github:');
+    expect(upgraded).toMatch(/^---\r?\nname: Lemmings\r?\n/);
+    expect(existsSync(legacyPath)).toBe(false);
+    expect(await readFile(legacyPath + '.local-backup', 'utf8')).toBe(content.replace('name: Lemmings', 'name: Squad'));
   });
 
   it('preserves Azure DevOps MCP frontmatter on upgrade', async () => {
@@ -218,7 +223,7 @@ describe('CLI: upgrade command', () => {
       mcpConfigMode: 'agent-frontmatter',
     }, null, 2) + '\n');
 
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     let content = await readFile(agentPath, 'utf-8');
     content = content
       .replace(/<!-- version: [^>]+ -->/m, '<!-- version: 0.1.0 -->')
@@ -237,7 +242,7 @@ describe('CLI: upgrade command', () => {
   });
 
   it('should preserve version stamp after manifest loop (issue #195)', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const currentVersion = getPackageVersion();
 
     // Simulate old version so upgrade proceeds through the full code path
@@ -281,7 +286,7 @@ describe('CLI: upgrade command', () => {
   });
 
   it('should run migrations from old to new version', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     
     // Simulate very old version
     let content = await readFile(agentPath, 'utf-8');
@@ -531,7 +536,7 @@ describe('CLI: upgrade command', () => {
     // Force upgrade treats it as a real upgrade (fromVersion != toVersion possible,
     // or it processes the full manifest)
     expect(forceResult.filesUpdated.length).toBeGreaterThan(0);
-    expect(forceResult.filesUpdated).toContain('squad.agent.md');
+    expect(forceResult.filesUpdated).toContain('lemmings.agent.md');
   });
 
   /* ── --self flag (selfUpgradeCli) ──────────────────────────── */
@@ -723,7 +728,7 @@ describe('CLI: upgrade command', () => {
   /* ── warnIfSkillCustomized ──────────────────────────────────── */
 
   it('a customized skill is backed up and reported when a skill has been modified', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const skillPath = join(TEST_ROOT, '.github', 'skills', 'squad-conventions', 'SKILL.md');
     expect(existsSync(skillPath)).toBe(true);
 
@@ -747,7 +752,7 @@ describe('CLI: upgrade command', () => {
   });
 
   it('a skill is NOT reported as customized for CRLF-only differences', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const skillPath = join(TEST_ROOT, '.github', 'skills', 'squad-conventions', 'SKILL.md');
     if (!existsSync(skillPath)) {
       await runUpgrade(TEST_ROOT);
@@ -774,7 +779,7 @@ describe('CLI: upgrade command', () => {
   });
 
   it('a skill is NOT reported as customized for identical content', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
 
     // Simulate old version to go through full manifest path
     let agentContent = readFileSync(agentPath, 'utf8');
@@ -793,7 +798,7 @@ describe('CLI: upgrade command', () => {
   });
 
   it('a customized skill is backed up during the full version upgrade path', async () => {
-    const agentPath = join(TEST_ROOT, '.github', 'agents', 'squad.agent.md');
+    const agentPath = join(TEST_ROOT, '.github', 'agents', 'lemmings.agent.md');
     const skillPath = join(TEST_ROOT, '.github', 'skills', 'squad-conventions', 'SKILL.md');
     if (!existsSync(skillPath)) {
       await runUpgrade(TEST_ROOT);

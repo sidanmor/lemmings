@@ -6,7 +6,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 
 const COORDINATOR_PATHS = [
   '.squad-templates/squad.agent.md',
-  '.github/agents/squad.agent.md',
+  '.github/agents/lemmings.agent.md',
   'templates/squad.agent.md.template',
   'packages/squad-cli/templates/squad.agent.md.template',
   'packages/squad-sdk/templates/squad.agent.md.template',
@@ -21,7 +21,7 @@ const REFLECT_PATHS = [
 ];
 
 function read(path: string): string {
-  return readFileSync(resolve(ROOT, path), 'utf8');
+  return readFileSync(resolve(ROOT, path), 'utf8').replace(/\r\n/g, '\n');
 }
 
 describe('coordinator scope and persistence rules', () => {

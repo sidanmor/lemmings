@@ -27,7 +27,7 @@ const COORDINATORS = [
   '.squad-templates/squad.agent.md',
   'packages/squad-cli/templates/squad.agent.md.template',
   'packages/squad-sdk/templates/squad.agent.md.template',
-  '.github/agents/squad.agent.md',
+  '.github/agents/lemmings.agent.md',
 ];
 
 describe('MCP config locations in coordinator templates', () => {

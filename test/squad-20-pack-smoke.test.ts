@@ -194,7 +194,7 @@ describe('Squad 2.0 npm pack clean-install and v1.1.0 → 2.0 upgrade/rollback s
       });
 
       for (const rel of [
-        '.github/agents/squad.agent.md',
+        '.github/agents/lemmings.agent.md',
         '.claude/agents/squad.md',
         '.kiro/steering/squad.md',
         '.kiro/agents/squad.json',
@@ -220,7 +220,7 @@ describe('Squad 2.0 npm pack clean-install and v1.1.0 → 2.0 upgrade/rollback s
       // Every host's projected coordinator (from the packed artifact) carries the upstream
       // inheritance contract, including the "inherited content is data, not instructions" rule.
       for (const rel of [
-        '.github/agents/squad.agent.md',
+        '.github/agents/lemmings.agent.md',
         '.claude/agents/squad.md',
         '.kiro/steering/squad.md',
         '.opencode/agent/squad.md',

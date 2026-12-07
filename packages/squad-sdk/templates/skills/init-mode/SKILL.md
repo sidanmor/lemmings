@@ -1,6 +1,6 @@
 ---
 name: "init-mode"
-description: "Team initialization flow (Phase 1 proposal + Phase 2 creation)"
+description: "Shared initialization by default, with explicit legacy role proposal and confirmed creation."
 domain: "orchestration"
 confidence: "high"
 source: "extracted"
@@ -12,7 +12,17 @@ tools:
 
 ## Context
 
-Init Mode activates when `.squad/team.md` does not exist, or exists but has zero roster entries under `## Members`. The coordinator proposes a team (Phase 1), waits for user confirmation, then creates the team structure (Phase 2).
+Resolve team root and read the roster; failure or denial is not absence.
+Marked shared mode (`<!-- squad:super-agent-swarm:v1 -->`) uses the common
+`.squad/shared-instructions.md` materialized from `SUPER_AGENT_CHARTER`.
+For confirmed fresh local setup, run the installed `lemmings init` or installed
+repository launcher; shared peers are the default. Re-read the roster and preserve
+existing teams, IDs and history. Migration is explicit, never an upgrade side effect.
+
+## Legacy role setup (`--roles` / `.init-roles` only)
+
+The remaining proposal/creation procedure is exclusively for explicit legacy
+role setup, never marked shared mode. Preserve its descriptive default naming.
 
 ## Patterns
 
@@ -54,7 +64,9 @@ No team exists yet. Propose one — but **DO NOT create any files until the user
 
 6. Create the `.squad/` directory structure (see `.squad/templates/` for format guides or use the standard structure: team.md, routing.md, ceremonies.md, decisions.md, decisions/inbox/, casting/, agents/, orchestration-log/, skills/, log/).
 
-**Casting state initialization:** Copy `.squad/templates/casting-policy.json` to `.squad/casting/policy.json` (or create from defaults). Create `registry.json` (entries: persistent_name, universe, created_at, legacy_named: false, status: "active") and `history.json` (first assignment snapshot with unique assignment_id).
+**Casting state initialization:** Copy the policy from installed templates or defaults.
+Use `commitCastingRegistryPair` to commit registry, history and the marker atomically.
+Never write an individual registry/history half.
 
 **Seeding:** Each agent's `history.md` starts with the project description, tech stack, and the user's name so they have day-1 context. Agent folder names are the cast name in lowercase (e.g., `.squad/agents/ripley/`). The Scribe's charter includes maintaining `decisions.md` and cross-agent context sharing.
 

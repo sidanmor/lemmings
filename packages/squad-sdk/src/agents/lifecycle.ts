@@ -10,6 +10,7 @@
 import { SquadClientWithPool } from '../client/index.js';
 import type { SquadSession, SquadSessionConfig, SquadReasoningEffort, SquadContextTier } from '../adapter/types.js';
 import { compileCharterFull, type CharterCompileOptions } from './charter-compiler.js';
+import { isSwarmRoster } from '../coordinator/swarm.js';
 import {
   resolveModel,
   persistentConfigModel,
@@ -94,6 +95,10 @@ export interface SpawnAgentOptions {
   
   /** Task prompt to send to the agent */
   task: string;
+
+  /** Assignment-scoped tool and approval constraints, retained across model retries. */
+  sessionConstraints?: Pick<SquadSessionConfig,
+    'availableTools' | 'excludedTools' | 'onPermissionRequest' | 'onUserInputRequest'>;
   
   /** Task type for model selection */
   taskType?: TaskType;
@@ -277,6 +282,8 @@ export class AgentLifecycleManager {
         agentName,
         charterPath,
         charterContent,
+        sharedMode: isSwarmRoster(await this.storage.read(path.join(this.teamRoot, '.squad', 'team.md')) ?? '') ||
+          isSwarmRoster(teamContext ?? ''),
         teamContext,
         routingRules,
         decisions,
@@ -340,6 +347,14 @@ export class AgentLifecycleManager {
         ? rawTier as SquadContextTier
         : undefined;
       const buildSessionConfig = (resolved: ModelResolution): SquadSessionConfig => ({
+        ...(options.sessionConstraints?.availableTools !== undefined
+          ? { availableTools: options.sessionConstraints.availableTools } : {}),
+        ...(options.sessionConstraints?.excludedTools !== undefined
+          ? { excludedTools: options.sessionConstraints.excludedTools } : {}),
+        ...(options.sessionConstraints?.onPermissionRequest !== undefined
+          ? { onPermissionRequest: options.sessionConstraints.onPermissionRequest } : {}),
+        ...(options.sessionConstraints?.onUserInputRequest !== undefined
+          ? { onUserInputRequest: options.sessionConstraints.onUserInputRequest } : {}),
         ...(resolved.omitModel ? {} : { model: resolved.model }),
         systemMessage: {
           content: agentConfig.prompt,

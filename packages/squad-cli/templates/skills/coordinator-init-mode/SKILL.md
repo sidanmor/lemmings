@@ -1,13 +1,30 @@
 ---
 name: "coordinator-init-mode"
-description: "The complete two-phase Init Mode protocol the Squad coordinator runs when no team exists yet in the current repo. Phase 1 = propose the team (no files created, wait for user confirm). Phase 2 = create .squad/ scaffolding, casting state, .gitattributes for merge drivers, and the always-on built-ins (Scribe, Ralph, Rai, Fact Checker). Loaded on demand when the coordinator detects no .squad/team.md exists."
+description: "Mode-aware initialization: shared peers by default; confirmed two-phase casting only for explicit legacy role setup."
 allowedTools: []
 confidence: high
 domain: squad-internals
 source: "Extracted from squad.agent.md as part of the slimming effort (bradygaster/squad#1308). Behaviour unchanged — coordinator loads this satellite skill when init mode is detected (no .squad/team.md present)."
 ---
 
-> **Load this skill when:** you detect that no `.squad/team.md` exists in the resolved team root — that means this is a fresh repo or a repo that has never been squadified, and Init Mode is the right path. The short stub in `squad.agent.md` tells you to load this skill; the full two-phase protocol lives here.
+## Mode selection
+
+Read the resolved roster. A denied read is not absence. The standalone
+`<!-- squad:super-agent-swarm:v1 -->` selects shared mode: use the common
+`.squad/shared-instructions.md` materialized from `SUPER_AGENT_CHARTER`; do not
+cast roles or install standing support restrictions. Existing teams and histories
+are preserved. Explicit migration is separate from upgrade and re-init.
+
+For a confirmed missing fresh local team, use the installed `lemmings init`
+(or installed repository launcher). It creates shared peers by default. Re-read
+the roster; setup is not permission to execute a saved objective. Never substitute
+a local team for a missing linked team or bypass a denied command.
+
+## Legacy role setup (`--roles` / `.init-roles` only)
+
+The remaining two-phase protocol applies only to explicitly selected legacy role
+setup, never to marked shared mode. Existing unmarked role teams retain their
+configured charters on ordinary upgrade.
 >
 > **⚠️ Eager-execution exception:** Init Mode is the ONE exception to the eager-execution / parallel-fan-out doctrine. Phase 1 MUST end with a user confirmation before any file is created. Do not bypass.
 
@@ -71,7 +88,9 @@ No team exists yet. **Propose one — but DO NOT create any files until the user
 
 6. Create the `.squad/` directory structure (see `.squad/templates/` for format guides or use the standard structure: `team.md`, `routing.md`, `ceremonies.md`, `decisions.md`, `decisions/inbox/`, `casting/`, `agents/`, `orchestration-log/`, `skills/`, `log/`, `rai/`).
 
-**Casting state initialization:** Copy `.squad/templates/casting-policy.json` to `.squad/casting/policy.json` (or create from defaults). Create `registry.json` (entries: persistent_name, universe, created_at, legacy_named: false, status: "active") and `history.json` (first assignment snapshot with unique assignment_id).
+**Casting state initialization:** Copy the casting policy from installed templates
+or defaults. Registry/history and the commit marker must be committed together with
+`commitCastingRegistryPair`; never hand-write one half of the pair.
 
 **Seeding:** Each agent's `history.md` starts with the project description, tech stack, and the user's name so they have day-1 context. Agent folder names are the cast name in lowercase (e.g., `.squad/agents/ripley/`). The Scribe's charter includes maintaining `decisions.md` and cross-agent context sharing. Rai's charter is seeded from the `Rai-charter.md` template, and `.squad/rai/policy.md` is seeded from `rai-policy.md`. Fact Checker's charter is seeded from `fact-checker-charter.md` and `.squad/fact-checker/policy.md` is seeded from `fact-checker-policy.md`.
 

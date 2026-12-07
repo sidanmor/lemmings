@@ -54,7 +54,7 @@ describe('bounded collaboration and shared-worktree warning contracts', () => {
 
   it('all governed copies of the coordinator template carry the guard', () => {
     const copies = [
-      '.github/agents/squad.agent.md',
+      '.github/agents/lemmings.agent.md',
       'templates/squad.agent.md.template',
       'packages/squad-cli/templates/squad.agent.md.template',
       'packages/squad-sdk/templates/squad.agent.md.template',
