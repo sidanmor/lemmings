@@ -288,8 +288,9 @@ Each pin names an open finding; the suite reports the check as `xfail` and **fai
 | `producer-artifact-verified` | The pinned artifact that was executed matched its recorded hashes (npm: sha1 shasum + sha512 integrity of both tarballs; GitHub Release: sha256 of the asset downloaded by id). A mismatch FAILS every row of that producer — it is never a skip; only an unreachable registry/release skips, with the reason. |
 | `scenario-setup` | The matrix could set up the shape (e.g. configure the `upstream` squad). Only recorded when setup fails: a row can never be `fail` without a failing check (LD-2). |
 | `producer-init` | The OLD CLI (the pinned producer artifact) scaffolds the project non-interactively (exit 0, `.squad/team.md` present). |
-| `upgrade-plain` | `squad upgrade` (plus `--migrate-directory` for `ai-team`) with the NEW packed CLI exits 0. |
-| `coordinator-is-new-template` | `.github/agents/squad.agent.md` carries the new version stamp (`<!-- version: X -->`, `Squad (vX)`). |
+| `legacy-coordinator-conflict` | An unrecognized legacy coordinator blocks upgrade without changing any file. The harness then simulates the requested user action by moving it to squad.agent.md.local-backup before retrying; recognized coordinators need no intervention. |
+| `upgrade-plain` | `squad upgrade` (plus `--migrate-directory` for `ai-team`) with the NEW packed CLI exits 0, after explicit user conflict resolution when the producer coordinator is unrecognized. |
+| `coordinator-is-new-template` | `.github/agents/lemmings.agent.md` carries the new version stamp (`<!-- version: X -->`, `- **Version:** X`). |
 | `user-state-preserved` | Full manifest compare (path + sha256 of every file outside `.git/`) before/after the plain upgrade: every seeded user file — active and retired agent folders, nested unknown files, filenames with spaces and Unicode, appended `decisions.md`/`team.md`/`routing.md`, a user skill — is byte-identical; every changed path matches a declared Squad-owned pattern (`squadOwned`); the custom `config.json` key is kept. For `orphan`/`two-layer` the mutable state (`decisions.md`, `agents/*/history.md`) is seeded as git blobs on `squad-state` and every seeded blob OID must be unchanged and no branch path deleted. For `ai-team` the legacy directory is mapped onto `.squad/` first so the migration itself is not counted. |
 | `casting-pair-valid` | `readCastingRegistryPair` from the packed SDK reads a numbered registry + history; for `legacy-casting` the hand-written original is archived and `probe` is in the repaired registry. |
 | `state-backend-preserved` | `config.json` `stateBackend` is unchanged; for `orphan`/`two-layer` the `squad-state` branch still exists. |
@@ -305,7 +306,7 @@ Each pin names an open finding; the suite reports the check as `xfail` and **fai
 
 Paths a plain `squad upgrade` may create or rewrite (the only changes `user-state-preserved` accepts):
 
-- `^\.github/agents/squad\.agent\.md(\.local-backup)?$`
+- `^\.github/agents/(squad|lemmings)\.agent\.md(\.local-backup(\.[1-9]\d*)?)?$`
 - `^\.github/copilot-instructions\.md$`
 - `^\.github/skills/`
 - `^\.copilot/skills/`

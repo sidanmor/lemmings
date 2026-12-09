@@ -176,8 +176,7 @@ async function main(): Promise<void> {
     console.log(`             casting registry/history, config.json, .ai-team/ (your team state)`);
     console.log(`                    --dry-run (preview; writes nothing, installs nothing)`);
     console.log(`                    --migrate-directory (rename .ai-team/ → .squad/)`);
-    console.log(`                    --shared-agents (migrate an existing local team;`);
-    console.log(`                      preserves identities and custom skills)`);
+    console.log(`                    --shared-agents (migrate local team; keep identities/skills)`);
     console.log(`                    --state-backend <type> (migrate to orphan|two-layer)`);
     console.log(`                    --client <list> (add hosts); --[no-]claude-plugin`);
     console.log(`                    --self (show fork checkout / artifact update instructions)`);
