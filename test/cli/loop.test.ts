@@ -341,7 +341,7 @@ describe('runLoop', () => {
     await runLoop(DEST, defaultOptions);
 
     expect(console.log).toHaveBeenCalledWith(
-      expect.stringContaining('squad loop --init'),
+      expect.stringContaining('lemmings loop --init'),
     );
   });
 

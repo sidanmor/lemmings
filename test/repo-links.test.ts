@@ -24,8 +24,6 @@ import type { StateBackendType } from '../packages/squad-sdk/src/state-backend.j
 const REPO_URL = 'https://github.com/github/squad';
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-const stripAnsi = (text: string): string => text.replace(/\x1b\[[0-9;]*m/g, '');
-
 const scratchDirs: string[] = [];
 function scratchDir(prefix: string): string {
   const dir = mkdtempSync(join(tmpdir(), prefix));
@@ -48,22 +46,15 @@ describe('CLI runtime links', () => {
     expect(info?.releaseUrl).toBe('https://github.com/sidanmor/lemmings/releases/tag/v2.0.0');
   });
 
-  it('the .ai-team/ deprecation notice links issue #101 on github/squad', { timeout: 60_000 }, async () => {
+  it('requires explicit migration before initializing over a legacy .ai-team roster', { timeout: 60_000 }, async () => {
     // A pre-.squad/ project keeps its team in .ai-team/.
     const dest = scratchDir('squad-legacy-link-');
     mkdirSync(join(dest, '.ai-team'));
     writeFileSync(join(dest, '.ai-team', 'team.md'), '# Team\n');
     vi.stubEnv('SQUAD_HOME_DIR_OVERRIDE', scratchDir('squad-legacy-link-home-'));
-    const logged: string[] = [];
-    vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
-      logged.push(stripAnsi(args.map(String).join(' ')));
-    });
-
-    await runInit(dest);
-
-    const details = logged.filter((line) => line.includes('Details:')).map((line) => line.trim());
-    expect(details.length, 'runInit printed no .ai-team/ deprecation details line').toBeGreaterThan(0);
-    for (const line of details) expect(line).toBe(`Details: ${REPO_URL}/issues/101`);
+    await expect(runInit(dest)).rejects.toThrow('Existing .ai-team roster: run squad upgrade --migrate-directory before init.');
+    expect(readFileSync(join(dest, '.ai-team', 'team.md'), 'utf8')).toBe('# Team\n');
+    expect(existsSync(join(dest, '.squad', 'team.md'))).toBe(false);
   });
 });
 

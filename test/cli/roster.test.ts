@@ -61,7 +61,7 @@ describe('team.md optional built-in roster contract (#2298)', () => {
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
       logs.push(args.map(String).join(' '));
     });
-    await runInit(root);
+    await runInit(root, { roles: true });
     teamPath = path.join(root, '.squad', 'team.md');
     writeFileSync(teamPath, TEAM);
     logs.length = 0;

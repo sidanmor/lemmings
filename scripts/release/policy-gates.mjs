@@ -14,8 +14,8 @@
  *   node-security-floor   standalone defaults meet the published minimum for their Node major
  *   publish-policy        every `npm ... publish` is workspace-scoped or one of the two exact
  *                         verified tarball paths used by squad-npm-publish.yml
- *   publish-allowlist     the publishable workspaces are exactly @bradygaster/squad-sdk and
- *                         @bradygaster/squad-cli; the root stays private
+ *   publish-allowlist     only @bradygaster/squad-sdk is publishable;
+ *                         the root and fork CLI stay private
  *   changelog-heading     CHANGELOG.md has `## [<version>]`; whatsnew has `## v<version>`
  *   changeset-drain       release mode: no pending .changeset fragments remain;
  *                         ci mode (pull_request): pending fragments are allowed and must be
@@ -38,8 +38,10 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export const PUBLISH_ALLOWLIST = Object.freeze(['@bradygaster/squad-sdk', '@bradygaster/squad-cli']);
-export const PUBLISH_ALLOWLIST_DIRS = Object.freeze({ '@bradygaster/squad-sdk': 'packages/squad-sdk', '@bradygaster/squad-cli': 'packages/squad-cli' });
+export const PUBLISH_ALLOWLIST = Object.freeze(['@bradygaster/squad-sdk']);
+export const PUBLISH_ALLOWLIST_DIRS = Object.freeze({ '@bradygaster/squad-sdk': 'packages/squad-sdk' });
+// Keep upstream fragments valid while recording changes to the private fork CLI.
+const CHANGESET_PACKAGES = Object.freeze([...PUBLISH_ALLOWLIST, '@bradygaster/squad-cli', '@sidanmor/lemmings-cli']);
 export const SANCTIONED_VERSION = /^\d+\.\d+\.\d+(-(preview|insider)(\.\d+)?)?$/;
 
 // Mirrors test/publish-policy.test.ts and the awk program in squad-ci.yml.
@@ -173,6 +175,9 @@ export function runPolicyGates({ root = ROOT, mode = 'ci' } = {}) {
   {
     const problems = [];
     if (rootPkg.private !== true) problems.push('root package.json must stay private');
+    if (cli.name !== '@sidanmor/lemmings-cli' || cli.private !== true) {
+      problems.push('fork CLI must be named @sidanmor/lemmings-cli and stay private');
+    }
     const publishable = [];
     for (const dir of readdirSync(path.join(root, 'packages'), { withFileTypes: true }).filter((d) => d.isDirectory())) {
       const p = path.join(root, 'packages', dir.name, 'package.json');
@@ -230,7 +235,8 @@ const CHANGESET_BUMPS = new Set(['patch', 'minor', 'major']);
 
 /**
  * Structural validation of one changeset fragment: a YAML-ish frontmatter block whose keys are
- * allowlisted package names mapping to patch|minor|major, followed by a non-empty summary.
+ * known package names (including the private CLI) mapping to patch|minor|major,
+ * followed by a non-empty summary.
  * @returns {string[]} problems (empty when well-formed)
  */
 export function validateChangeset(root, file) {
@@ -245,7 +251,7 @@ export function validateChangeset(root, file) {
     if (!kv) { problems.push(`unparseable frontmatter line '${line.trim()}'`); continue; }
     const name = kv[1] ?? kv[2] ?? kv[3];
     const bump = kv[4];
-    if (!PUBLISH_ALLOWLIST.includes(name)) problems.push(`package '${name}' is not publishable (${PUBLISH_ALLOWLIST.join(', ')})`);
+    if (!CHANGESET_PACKAGES.includes(name)) problems.push(`package '${name}' is not a known changeset package (${CHANGESET_PACKAGES.join(', ')})`);
     if (!CHANGESET_BUMPS.has(bump)) problems.push(`bump '${bump}' for ${name} is not patch|minor|major`);
   }
   if (m[2].trim().length === 0) problems.push('empty summary');

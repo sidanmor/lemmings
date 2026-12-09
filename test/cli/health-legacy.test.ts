@@ -409,8 +409,8 @@ describe('built-in roster drift (#2298)', () => {
     expect(team.status).toBe('info');
     expect(team.message).toContain('available but not configured');
     expect(team.diagnostics).toEqual([
-      'Fact Checker is available but not configured — run `squad roster add fact-checker` to opt in',
-      'Rai is available but not configured — run `squad roster add rai` to opt in',
+      'Fact Checker is available but not configured — run `lemmings roster add fact-checker` to opt in',
+      'Rai is available but not configured — run `lemmings roster add rai` to opt in',
     ]);
     expect(report.status).toBe('pass');
 

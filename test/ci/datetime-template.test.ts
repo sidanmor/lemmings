@@ -49,14 +49,15 @@ describe('current datetime template contract', () => {
   it('keeps every coordinator spawn template wired with CURRENT_DATETIME', () => {
     // PR #1035 moved spawn-template details to spawn-reference.md and after-agent-reference.md.
     // Count across all coordinator-owned template files.
-    const currentDatetimeLines = allCoordinatorTemplates
-      .split('\n')
-      .filter(line => line.includes('CURRENT_DATETIME:'));
+    const spawnTemplates = [...allCoordinatorTemplates.matchAll(/```[^\n]*\n([\s\S]*?)```/g)]
+      .map(match => match[1]!)
+      .filter(block => /prompt: \||^ADDRESS:/m.test(block));
 
-    expect(currentDatetimeLines.length).toBeGreaterThanOrEqual(4);
-    for (const line of currentDatetimeLines) {
-      expect(line).toContain('<resolved CURRENT_DATETIME literal>');
+    expect(spawnTemplates.length).toBeGreaterThan(0);
+    for (const block of spawnTemplates) {
+      expect(block).toMatch(/CURRENT_DATETIME: (?:<resolved CURRENT_DATETIME literal>|\{resolved literal timestamp\})/);
     }
+    expect(spawnReference).toContain('CURRENT_DATETIME: {resolved literal timestamp}');
   });
 
   it('tells agents to substitute the literal datetime in command examples', () => {

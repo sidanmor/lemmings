@@ -278,7 +278,7 @@ describe('UM-F2: version stamps are not customizations', () => {
     fs.writeFileSync(agent, customized);
     const io1 = captureConsole();
     try { await runUpgrade(project, { force: true }); } finally { io1.restore(); }
-    expect(io1.lines.join('\n')).toMatch(/lemmings\.agent\.md has local customizations — backed up/);
+    expect(io1.lines.join('\n')).toMatch(/lemmings\.agent\.md has local customizations — preserving a verified lemmings\.agent\.md\.local-backup/);
     expect(fs.readFileSync(backup, 'utf8')).toBe(customized);
     const backupHash = createHash('sha256').update(fs.readFileSync(backup)).digest('hex');
 

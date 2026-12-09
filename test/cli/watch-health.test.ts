@@ -40,7 +40,7 @@ describe('watch health check', () => {
   it('returns "no instance" when no PID file exists', () => {
     const result = getWatchHealth(teamRoot);
     expect(result).toContain('No watch instance detected');
-    expect(result).toContain('squad watch --execute --interval 5');
+    expect(result).toContain('lemmings watch --execute --interval 5');
   });
 
   it('detects stale PID and cleans up', () => {

@@ -322,6 +322,7 @@
       "platforms": "*"
     }
   ],
+  "runs": [],
   "historicalRuns": [
     {
       "platform": "linux",
@@ -11714,9 +11715,7 @@
           ]
         }
       ]
-    }
-  ],
-  "runs": [
+    },
     {
       "platform": "linux",
       "arch": "x64",

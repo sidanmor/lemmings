@@ -231,21 +231,9 @@ describe('E2E: Slash command round-trip', () => {
 
 describe('E2E: Error recovery', () => {
   it('SDK error during dispatch shows friendly error, shell continues', async () => {
-    // The App's handleSubmit calls onDispatch(parsed).finally(() => setProcessing(false))
-    // but the promise rejection is not caught by App — it propagates.
-    // In production, the real dispatch wrapper handles errors.
-    // Here we verify the shell stays alive even when dispatch rejects.
     const onDispatch = async (_parsed: ParsedInput) => {
-      // Return a rejected promise that we handle inline to avoid unhandled rejection
       throw new Error('SDK connection failed: timeout');
     };
-
-    // Wrap to catch the expected unhandled rejection
-    const originalListeners = process.rawListeners('unhandledRejection');
-    process.removeAllListeners('unhandledRejection');
-    const caught: Error[] = [];
-    const catcher = (err: Error) => { caught.push(err); };
-    process.on('unhandledRejection', catcher);
 
     const { lastFrame, stdin } = renderApp({
       agents: [{ name: 'Kovash', role: 'core dev' }],
@@ -256,23 +244,14 @@ describe('E2E: Error recovery', () => {
 
     // Send a message that triggers the error
     await typeAndSubmit(stdin, 'do something');
+    expect(lastFrame()).toContain('SDK connection failed: timeout');
 
-    // After dispatch error, the shell should still be alive (not crashed)
-    // The App catches errors in onDispatch.finally() and sets processing=false
-    // The shell remains interactive — verify by sending another command
     await typeAndSubmit(stdin, '/help');
 
     const frame = lastFrame()!;
     // /help should still work — shell didn't crash
     expect(frame).toContain('/status');
 
-    // Restore original unhandledRejection listeners
-    process.removeListener('unhandledRejection', catcher);
-    for (const listener of originalListeners) {
-      process.on('unhandledRejection', listener as (...args: unknown[]) => void);
-    }
-    // The caught error confirms the dispatch rejection happened
-    expect(caught.length).toBeGreaterThanOrEqual(1);
   });
 
   it('no dispatch handler shows SDK-not-connected message', async () => {

@@ -16,11 +16,11 @@ const ROOT = process.cwd();
 const CANONICAL_REPO = 'github/squad';
 const CANONICAL_URL = `https://github.com/${CANONICAL_REPO}`;
 
-// The root manifest is private, but it is kept aligned so tooling sees one repository.
+// The private fork manifests identify Lemmings; the unchanged SDK retains upstream provenance.
 const MANIFESTS = [
-  { file: 'package.json', directory: undefined },
-  { file: 'packages/squad-cli/package.json', directory: 'packages/squad-cli' },
-  { file: 'packages/squad-sdk/package.json', directory: 'packages/squad-sdk' },
+  { file: 'package.json', directory: undefined, repo: 'sidanmor/lemmings' },
+  { file: 'packages/squad-cli/package.json', directory: 'packages/squad-cli', repo: 'sidanmor/lemmings' },
+  { file: 'packages/squad-sdk/package.json', directory: 'packages/squad-sdk', repo: CANONICAL_REPO },
 ];
 
 /** owner/repo from a GitHub https or git+https URL; null for anything else. */
@@ -30,18 +30,19 @@ function githubSlug(url: unknown): string | null {
   return match ? match[1] : null;
 }
 
-describe.each(MANIFESTS)('$file', ({ file, directory }) => {
+describe.each(MANIFESTS)('$file', ({ file, directory, repo }) => {
   const pkg = JSON.parse(readFileSync(path.join(ROOT, file), 'utf8'));
+  const url = `https://github.com/${repo}`;
 
-  it(`names ${CANONICAL_REPO} in repository.url, which npm provenance checks`, () => {
+  it(`names ${repo} in repository.url, which npm provenance checks`, () => {
     const url = pkg.repository?.url;
-    expect(githubSlug(url), `${file} repository.url ${JSON.stringify(url)}`).toBe(CANONICAL_REPO);
+    expect(githubSlug(url), `${file} repository.url ${JSON.stringify(url)}`).toBe(repo);
     expect(pkg.repository?.directory, `${file} repository.directory`).toBe(directory);
   });
 
-  it(`points homepage and bugs.url at ${CANONICAL_REPO}`, () => {
-    expect(pkg.homepage, `${file} homepage`).toBe(`${CANONICAL_URL}#readme`);
-    expect(pkg.bugs?.url, `${file} bugs.url`).toBe(`${CANONICAL_URL}/issues`);
+  it(`points homepage and bugs.url at ${repo}`, () => {
+    expect(pkg.homepage, `${file} homepage`).toBe(`${url}#readme`);
+    expect(pkg.bugs?.url, `${file} bugs.url`).toBe(`${url}/issues`);
   });
 });
 

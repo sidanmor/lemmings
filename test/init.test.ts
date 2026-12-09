@@ -329,7 +329,8 @@ describe('Squad Initialization', () => {
       expect(content).toContain('name: "squad-help"');
       expect(content).not.toMatch(/^name:\s*"?squad"?\s*$/m);
       expect(content).toContain('agent_type="Squad"');
-      expect(content).toContain('custom agent');
+      expect(content).toContain('Squad is a coordinator agent');
+      expect(content).toContain('Installed fork CLI');
     });
 
     it('should install the squad slash-command skill with user-invocable: true (regression: /squad must appear)', async () => {

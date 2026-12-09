@@ -8,8 +8,8 @@
  * Run these tests BEFORE implementation → all fail (RED).
  * Run them AFTER implementation → all pass (GREEN).
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, realpath, rm, mkdir, readdir, stat } from 'fs/promises';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { mkdtemp, realpath, rm, mkdir, readdir, stat, open } from 'fs/promises';
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'fs';
 import { tmpdir } from 'os';
 import { basename, dirname, join } from 'path';
@@ -20,6 +20,11 @@ import { StorageError } from '../packages/squad-sdk/src/storage/storage-error.js
 import { parseSkillFile } from '../packages/squad-sdk/src/skills/skill-loader.js';
 import { runStorageProviderContractTests } from './storage-contract.js';
 import { createAgentHandle } from '../packages/squad-sdk/src/state/handles.js';
+
+vi.mock('fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('fs/promises')>();
+  return { ...actual, open: vi.fn(actual.open) };
+});
 
 let provider: StorageProvider;
 let tmpDir: string;
@@ -500,21 +505,21 @@ describe('deleteDir', () => {
 // ── StorageError ─────────────────────────────────────────────────────────────
 
 describe('StorageError', () => {
-  it('wraps permission errors without leaking paths', async () => {
+  it.each(['EPERM', 'EACCES'])('wraps %s permission errors without leaking paths', async (code) => {
     const file = join(tmpDir, 'readonly.txt');
     await provider.write(file, 'data');
-    const { chmod } = await import('fs/promises');
-    await chmod(file, 0o444);
-    try {
-      await provider.write(file, 'overwrite');
-      expect.fail('Expected StorageError to be thrown');
-    } catch (err) {
-      expect(err).toBeInstanceOf(StorageError);
-      expect(['EPERM', 'EACCES']).toContain((err as StorageError).code);
-      expect((err as StorageError).message).not.toContain(tmpDir);
-    } finally {
-      await chmod(file, 0o644);
-    }
+    // Atomic replacement depends on directory permissions, not the destination mode.
+    // Inject the OS failure so the contract also runs as root and on Windows.
+    vi.mocked(open).mockRejectedValueOnce(Object.assign(
+      new Error(`${code}: permission denied, open '${file}'`),
+      { code },
+    ));
+    const error = await provider.write(file, 'overwrite').catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(StorageError);
+    expect(error).toMatchObject({ code, operation: 'write' });
+    expect((error as StorageError).message).not.toContain(tmpDir);
+    expect(await provider.read(file)).toBe('data');
+    expect(await readdir(tmpDir)).toEqual(['readonly.txt']);
   });
 });
 

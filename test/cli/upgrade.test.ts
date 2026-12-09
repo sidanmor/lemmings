@@ -6,12 +6,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mkdir, rm, readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
-import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, chmodSync, renameSync } from 'fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, renameSync } from 'fs';
 import { tmpdir } from 'os';
 import { randomBytes } from 'crypto';
 import { runInit } from '@bradygaster/squad-cli/core/init';
 import { runUpgrade, ensureGitattributes, ensureGitignore, ensureDirectories, ensureCastingDefaults, selfUpgradeCli, selfUpgradeCommand, detectPackageManager, migrateLegacyRaiAgent } from '@bradygaster/squad-cli/core/upgrade';
 import { getPackageVersion } from '@bradygaster/squad-cli/core/version';
+import { FSStorageProvider } from '@bradygaster/squad-sdk';
 
 const TEST_ROOT = join(tmpdir(), `.test-cli-upgrade-${randomBytes(4).toString('hex')}`);
 const TEST_HOME = join(tmpdir(), `.test-cli-upgrade-home-${randomBytes(4).toString('hex')}`);
@@ -434,20 +435,23 @@ describe('CLI: upgrade command', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('ensureGitattributes warns and returns empty on read-only file (EPERM)', () => {
+  it.each(['EPERM', 'EACCES'])('ensureGitattributes warns and returns empty on permission failure (%s)', (code) => {
     const dir = join(TEST_ROOT, 'gitattr-test-eperm');
     mkdirSync(dir, { recursive: true });
     const filePath = join(dir, '.gitattributes');
-    // Write a partial file, then make it read-only
     writeFileSync(filePath, '# existing content\n');
-    chmodSync(filePath, 0o444);
+    const write = vi.spyOn(FSStorageProvider.prototype, 'writeSync').mockImplementationOnce(() => {
+      throw Object.assign(new Error('permission denied'), { code });
+    });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
       const added = ensureGitattributes(dir);
-      // Should return empty — graceful degradation, no crash
       expect(added).toEqual([]);
+      expect(log).toHaveBeenCalledWith(expect.stringContaining('Could not update .gitattributes (read-only)'));
+      expect(readFileSync(filePath, 'utf8')).toBe('# existing content\n');
     } finally {
-      // Restore write permission so cleanup works
-      chmodSync(filePath, 0o644);
+      write.mockRestore();
+      log.mockRestore();
       rmSync(dir, { recursive: true, force: true });
     }
   });

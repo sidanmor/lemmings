@@ -412,8 +412,9 @@ describe('createTeam', () => {
           join(process.cwd(), 'workflows', 'shared', 'builtins', `${id}-charter.md`),
           'utf-8',
         );
-        expect(materialized).toBe(canonical);
-        expect(canonical).toBe(workflowCanonical);
+        expect(materialized.replace(/\r\n/g, '\n')).toBe(canonical.replace(/\r\n/g, '\n'));
+        expect(canonical).toContain('## Shared mode');
+        expect(canonical.replace(/\r\n/g, '\n').endsWith(workflowCanonical.replace(/\r\n/g, '\n'))).toBe(true);
       }
     });
   });

@@ -16,14 +16,14 @@ Feature: Hostile — Missing .squad/ configuration
     Given a directory without a ".squad" directory
     When I run "squad status" in the temp directory
     Then the output contains "No squad in this directory"
-    And the output contains "squad init"
+    And the output contains "lemmings init"
     And the exit code is 1
 
   Scenario: Doctor fails clearly without .squad/ directory (no user-profile fallback)
     Given a directory without a ".squad" directory
     When I run "squad doctor" in the temp directory
     Then the output contains "No squad in this directory"
-    And the output contains "squad init"
+    And the output contains "lemmings init"
     And the exit code is 1
 
   Scenario: Unknown command without .squad/ still errors cleanly

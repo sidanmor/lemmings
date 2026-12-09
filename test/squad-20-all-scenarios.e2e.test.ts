@@ -1263,16 +1263,18 @@ function loadedCoordinatorText(id: ClientId): string {
   return id === 'claude' ? [text, ...claudeCoordinatorSkills().map((k) => k.body)].join('\n\n') : text;
 }
 describe('field findings from the live demo: Init Mode, scratch files, casting registry', () => {
-  it.each(CLIENT_IDS)('%s: non-interactive Init Mode casts immediately and registers the roster with squad cast --name', (id) => {
+  it.each(CLIENT_IDS)('%s: non-interactive Init Mode casts immediately and registers the roster with lemmings cast --name', (id) => {
     const text = loadedCoordinatorText(id);
     // live finding: `claude -p "... proceed ..."` still paused to ask for confirmation
     expect(text).toMatch(/Auto-confirm \(default\)/);
-    expect(text).toMatch(/Do NOT stop to ask questions in Init Mode/);
+    expect(text).toContain('Only an interactive session with unknowable purpose may ask ONE question');
+    expect(text).toContain('Never finish with only a proposal');
     expect(text).toMatch(/SAME turn/);
     expect(text).toMatch(/headless/);
     // members are cast into the shared .squad/agents path and registered with the CLI, not projected per client
-    expect(text).toMatch(/tell the user to upgrade the squad CLI instead of hand-writing the team/);
-    expect(text).toMatch(/`squad cast --name <Name> --role/);
+    expect(text).toContain('Denied cast: request permission with exact commands, never hand-write instead');
+    expect(text).toContain('Unrecognized cast: rebuild/upgrade the installed CLI');
+    expect(text).toMatch(/`lemmings cast --name <Name> --role/);
   });
 
   it.each(CLIENT_IDS)('%s: keeps scratch files inside the workspace', (id) => {
@@ -1286,9 +1288,9 @@ describe('field findings from the live demo: Init Mode, scratch files, casting r
   it.each(CLIENT_IDS)('%s: casts through the CLI and forbids hand-written casting files', (id) => {
     const text = loadedCoordinatorText(id);
     // live finding: LLM-handwritten casting/registry.json broke `squad upgrade`
-    expect(text).toMatch(/squad cast --name <Name> --role/);
+    expect(text).toMatch(/lemmings cast --name <Name> --role/);
     expect(text).toMatch(/NEVER hand-write or edit anything under .{0,20}casting\//);
-    expect(text).toContain('registry-history.commit.json');
+    expect(text).toContain('It writes charter/history/roster and the checksummed pair');
   });
   describe('handwritten casting/registry.json is repaired instead of crashing squad upgrade', () => {
     const shapes: Record<string, unknown> = {
@@ -1505,7 +1507,7 @@ describe('field findings from the live demo: Init Mode, scratch files, casting r
         expect(message).toMatch(/registry\.json cannot be read or repaired: 1 registry entry could not be normalized/);
         expect(message).toMatch(/tester: bare string value is ambiguous/);
         expect(message).toMatch(/object with `name` and `role`/);
-        expect(message).toMatch(/npx squad cast --name/);
+        expect(message).toMatch(/lemmings cast --name/);
         // the generic pair-initialization error never surfaces
         expect(message).not.toMatch(/exactly one authoritative file exists/);
         // the registry is left for the user to fix (fail closed), nothing is invented

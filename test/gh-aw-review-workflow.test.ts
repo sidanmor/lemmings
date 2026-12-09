@@ -417,7 +417,6 @@ describe('gh-aw enforcing Squad reviewer', () => {
     const fenced = (text: string) => [...text.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map(match => match[1]);
     for (const [name, surface, executable] of [
       ['docs guide', GUIDE, fenced(GUIDE)],
-      ['README.md', README, fenced(README)],
       ['.github/agents.md', AGENT_GUIDE, fenced(AGENT_GUIDE)],
       ['workflows/shared/squad.md', SHARED_BOOTSTRAP, [SHARED_BOOTSTRAP]],
     ] as const) {
@@ -428,6 +427,8 @@ describe('gh-aw enforcing Squad reviewer', () => {
         expect(block, `${name} must not install the legacy identity`)
           .not.toContain('gh aw add "bradygaster/squad/workflows@');
       }
+      expect(README).toContain('[GitHub Agentic Workflows](docs/src/content/docs/guide/gh-aw.md)');
+      expect(fenced(README).filter(block => /\bgh aw add\b/.test(block))).toEqual([]);
       expect(surface, `${name} must not install a single workflow`)
         .not.toMatch(/gh aw add \\\r?\n\s+(?:github|bradygaster)\/squad\/workflows\/squad\.md/);
     }
@@ -450,8 +451,8 @@ describe('gh-aw enforcing Squad reviewer', () => {
     expect(GUIDE).toContain('Squad-Review-Override:');
     expect(GUIDE.replace(/\s+/g, ' ')).toContain('only after advisory soak');
     expect(GUIDE).toContain('This follow-up is only needed when the safe-update warning appears.');
-    expect(README).toContain('`gh aw add` compiles the workflows automatically.');
-    expect(README).toContain('run `gh aw compile --approve`');
+    expect(GUIDE).toContain('gh aw compile --strict --approve');
+    expect(GUIDE).toContain('first install only, when the safe-update warning appears');
   });
 
   it('enforces attribution priority and refuses malformed or unattributed automatic provenance', () => {
