@@ -9,7 +9,7 @@
  * Run them AFTER implementation → all pass (GREEN).
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, realpath, rm } from 'fs/promises';
+import { mkdtemp, realpath, rm, mkdir, readdir, stat } from 'fs/promises';
 import { mkdtempSync, rmSync, readFileSync, existsSync } from 'fs';
 import { tmpdir } from 'os';
 import { basename, dirname, join } from 'path';
@@ -19,6 +19,7 @@ import type { StorageProvider } from '../packages/squad-sdk/src/storage/storage-
 import { StorageError } from '../packages/squad-sdk/src/storage/storage-error.js';
 import { parseSkillFile } from '../packages/squad-sdk/src/skills/skill-loader.js';
 import { runStorageProviderContractTests } from './storage-contract.js';
+import { createAgentHandle } from '../packages/squad-sdk/src/state/handles.js';
 
 let provider: StorageProvider;
 let tmpDir: string;
@@ -35,6 +36,41 @@ afterEach(async () => {
 // ── write / read ────────────────────────────────────────────────────────────
 
 describe('write + read', () => {
+  it('replaces the destination instead of truncating the existing file', async () => {
+    const file = join(tmpDir, 'atomic.txt');
+    await provider.write(file, 'original');
+    const original = await stat(file);
+    await provider.write(file, 'replacement');
+    expect((await stat(file)).ino).not.toBe(original.ino);
+    expect(await provider.read(file)).toBe('replacement');
+    const replacement = await stat(file);
+    provider.writeSync(file, 'synchronous replacement');
+    expect((await stat(file)).ino).not.toBe(replacement.ino);
+    expect(await provider.read(file)).toBe('synchronous replacement');
+  });
+
+  it('cleans up temporary files when replacement fails', async () => {
+    const file = join(tmpDir, 'directory');
+    await mkdir(file);
+    await expect(provider.write(file, 'replacement')).rejects.toBeInstanceOf(StorageError);
+    expect(await readdir(tmpDir)).toEqual(['directory']);
+    expect(() => provider.writeSync(file, 'replacement')).toThrow(StorageError);
+    expect(await readdir(tmpDir)).toEqual(['directory']);
+  });
+
+  it('coordinates history updates across independent filesystem providers', async () => {
+    await Promise.all(Array.from({ length: 8 }, (_, i) =>
+      createAgentHandle('peer', new FSStorageProvider(), tmpDir).appendHistory('Learnings', {
+        section: 'Learnings', content: `Concurrent writer ${i}.`, timestamp: '2026-12-09',
+      }),
+    ));
+    const entries = await createAgentHandle('peer', provider, tmpDir).history('Learnings');
+    expect(entries).toHaveLength(8);
+    for (let i = 0; i < 8; i++) {
+      expect(entries.some(entry => entry.content === `Concurrent writer ${i}.`)).toBe(true);
+    }
+  });
+
   it('writes a file and reads it back', async () => {
     const file = join(tmpDir, 'hello.txt');
     await provider.write(file, 'hello world');

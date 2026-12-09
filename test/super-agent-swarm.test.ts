@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { initSquad } from '../packages/squad-sdk/src/config/init.js';
 import { buildCoordinatorInstructions } from '../packages/squad-sdk/src/client/adapters/coordinator.js';
 import type { SquadSessionConfig } from '../packages/squad-sdk/src/client/index.js';
+import type { SquadSessionEventHandler } from '../packages/squad-sdk/src/adapter/types.js';
 import { isSwarmRoster, runSuperAgentSwarm, SUPER_AGENT_CHARTER, SWARM_ROSTER_MARKER } from '../packages/squad-sdk/src/coordinator/swarm.js';
 
 interface Turn {
@@ -27,6 +28,7 @@ function harness(
 ) {
   const configs: SquadSessionConfig[] = [];
   const turns: Turn[] = [];
+  const usageHandlers = new Map<string, Set<SquadSessionEventHandler>>();
   let live = 0;
   let peak = 0;
   const close = vi.fn(async () => { live--; });
@@ -36,11 +38,16 @@ function harness(
       peak = Math.max(peak, ++live);
       const sessionId = `session-${configs.length}`;
       const tool = config.tools!.find(tool => tool.name === 'swarm_board')!;
+      const handlers = new Set<SquadSessionEventHandler>();
       return {
-        sessionId, close, abort, on: vi.fn(), off: vi.fn(), sendMessage: vi.fn(),
+        sessionId, close, abort,
+        on: vi.fn((type: string, handler: SquadSessionEventHandler) => { if (type === 'usage') handlers.add(handler); }),
+        off: vi.fn((type: string, handler: SquadSessionEventHandler) => { if (type === 'usage') handlers.delete(handler); }),
+        sendMessage: vi.fn(),
         async sendAndWait({ prompt }: { prompt: string }) {
           const turn: Turn = JSON.parse(prompt.slice(prompt.indexOf('\n\n') + 2));
           turns.push(turn);
+          usageHandlers.set(turn.peer, handlers);
           const content = await respond(turn, async args => String(await tool.handler(args, {
             sessionId, toolCallId: 'invocation', toolName: tool.name, arguments: args,
           })));
@@ -49,10 +56,93 @@ function harness(
       };
     },
   };
-  return { client, configs, turns, close, abort, peak: () => peak };
+  const emitUsage = (peer: string, data: Record<string, unknown>) => {
+    for (const handler of usageHandlers.get(peer) ?? []) handler({ type: 'usage', ...data });
+  };
+  return { client, configs, turns, close, abort, emitUsage, peak: () => peak };
 }
 
 describe('Super Agent Swarm', () => {
+  it('reports cumulative usage including synthesis and verification', async () => {
+    const onUsage = vi.fn();
+    const h = harness(turn => {
+      h.emitUsage(turn.peer, { inputTokens: 10, outputTokens: 5, estimatedCost: 0.1, model: 'test-model' });
+      return turn.phase === 'verification' ? accept : 'Evidence';
+    });
+    await runSuperAgentSwarm('Test', {
+      client: h.client, sessionConfig: {}, maxTokens: 100, maxEstimatedCost: 1, onUsage,
+    });
+    expect(onUsage).toHaveBeenLastCalledWith(expect.objectContaining({
+      inputTokens: 40, outputTokens: 20, totalTokens: 60, estimatedCost: 0.4, unpricedUsageEvents: 0,
+    }));
+  });
+
+  it.each([
+    { maxTokens: 25, expected: 'token budget exhausted' },
+    { maxEstimatedCost: 0.15, expected: 'cost budget exhausted' },
+  ])('cancels the objective at a cumulative usage ceiling: $expected', async ({ expected, ...limits }) => {
+    const h = harness(turn => {
+      h.emitUsage(turn.peer, { inputTokens: 10, outputTokens: 5, estimatedCost: 0.1 });
+      return 'Not verified';
+    });
+    await expect(runSuperAgentSwarm('Test', { client: h.client, sessionConfig: {}, ...limits })).rejects.toThrow(expected);
+    expect(h.turns.every(turn => turn.phase === 'work')).toBe(true);
+    expect(h.abort).toHaveBeenCalled();
+    expect(h.close).toHaveBeenCalledTimes(h.configs.length);
+  });
+
+  it('rejects missing per-turn usage even when another peer reports usage', async () => {
+    const h = harness(turn => {
+      if (turn.peer === 'super-2') h.emitUsage(turn.peer, { inputTokens: 1, outputTokens: 1 });
+      return 'Evidence';
+    });
+    await expect(runSuperAgentSwarm('Test', {
+      client: h.client, sessionConfig: {}, maxTokens: 100,
+    })).rejects.toThrow('reported no usage');
+  });
+
+  it('fails explicitly when cost pricing or token usage is unavailable', async () => {
+    const unknown = harness(turn => {
+      unknown.emitUsage(turn.peer, { inputTokens: 1, outputTokens: 1, model: 'unpriced-model' });
+      return 'Evidence';
+    });
+    await expect(runSuperAgentSwarm('Test', {
+      client: unknown.client, sessionConfig: {}, maxEstimatedCost: 1,
+    })).rejects.toThrow('no pricing');
+    const invalid = harness(turn => {
+      invalid.emitUsage(turn.peer, { inputTokens: NaN, outputTokens: 1 });
+      return 'Evidence';
+    });
+    await expect(runSuperAgentSwarm('Test', {
+      client: invalid.client, sessionConfig: {}, maxTokens: 100,
+    })).rejects.toThrow('invalid token usage');
+  });
+
+  it('bounds unresponsive work with the objective deadline', async () => {
+    const h = harness(() => new Promise<string>(() => {}));
+    await expect(runSuperAgentSwarm('Test', {
+      client: h.client, sessionConfig: {}, maxDurationMs: 20,
+    })).rejects.toThrow('duration budget exhausted');
+    expect(h.abort).toHaveBeenCalledTimes(2);
+    expect(h.close).toHaveBeenCalledTimes(2);
+  });
+
+  it('bounds session creation and closes sessions that arrive after the deadline', async () => {
+    const h = harness(() => 'Unused');
+    let release!: () => void;
+    const waiting = new Promise<void>(resolve => { release = resolve; });
+    const client = { createSession: async (config: SquadSessionConfig) => {
+      await waiting;
+      return h.client.createSession(config);
+    } };
+    await expect(runSuperAgentSwarm('Test', {
+      client, sessionConfig: {}, maxDurationMs: 20,
+    })).rejects.toThrow('duration budget exhausted');
+    release();
+    await vi.waitFor(() => expect(h.close).toHaveBeenCalledTimes(2));
+    expect(h.turns).toHaveLength(0);
+  });
+
   it('scales on delegation, merges evidence, delivers peer mail and elects a temporary synthesizer', async () => {
     const h = harness(async (turn, board) => {
       if (turn.phase === 'verification') {

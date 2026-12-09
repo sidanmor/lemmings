@@ -79,6 +79,34 @@ then `.agents` (each under `skills/`): first normalized case-insensitive name wi
 Reparse/symbolic-link paths are skipped. Custom skills survive migration and
 Claude projection; role affinity is advisory, never a capability restriction.
 
+### SDK reliability controls
+
+History updates through agent handles are serialized across callers; filesystem
+providers also coordinate across processes. Filesystem writes replace files
+atomically rather than truncating the previous version.
+
+SDK callers can bound an entire swarm objective without changing its per-turn timeout:
+
+```typescript
+import { runSuperAgentSwarm } from '@bradygaster/squad-sdk';
+
+await runSuperAgentSwarm('Investigate the failing build', {
+  client,
+  sessionConfig: { workingDirectory: projectRoot, onPermissionRequest },
+  maxDurationMs: 300_000,
+  maxTokens: 100_000,
+  maxEstimatedCost: 2,
+  onUsage: usage => console.log(usage.totalTokens, usage.estimatedCost),
+});
+```
+
+Limits are optional and include every peer, synthesis and verification. Usage
+ceilings stop work when reported consumption reaches the limit; in-flight work
+can overshoot. Cost is estimated USD, not a billing guarantee. The usage callback
+reports `unpricedUsageEvents` when pricing is unavailable. Token/cost budgets
+fail explicitly on missing usage; cost budgets also fail on unknown pricing.
+All pending work is cancelled when a budget is exhausted.
+
 ## Next steps
 
 - [First session guide](docs/src/content/docs/get-started/first-session.md) — working with your team.

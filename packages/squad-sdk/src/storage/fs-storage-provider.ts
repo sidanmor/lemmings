@@ -1,5 +1,8 @@
-import { readFile, writeFile, appendFile, access, readdir, unlink, mkdir as fsMkdir, realpath, rm, stat as fsStat, rename as fsRename, copyFile, open } from 'fs/promises';
-import { readFileSync, writeFileSync, appendFileSync, existsSync as fsExistsSync, mkdirSync as fsMkdirSync, realpathSync, readdirSync, statSync, unlinkSync, renameSync as fsRenameSync, copyFileSync, rmSync } from 'fs';
+import { readFile, appendFile, access, readdir, unlink, mkdir as fsMkdir, realpath, rm, stat as fsStat, rename as fsRename, copyFile, open } from 'fs/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { readFileSync, writeFileSync, appendFileSync, existsSync as fsExistsSync, mkdirSync as fsMkdirSync, realpathSync, readdirSync, statSync, unlinkSync, renameSync as fsRenameSync, copyFileSync, rmSync, openSync, closeSync, fsyncSync } from 'fs';
+import { randomUUID } from 'node:crypto';
+import { createFileStateStore } from '../backend/local-backend.js';
 import { dirname, resolve, sep } from 'path';
 import type { StorageProvider, StorageStats } from './storage-provider.js';
 import { StorageError, StateKeyConflictError, StateBackendUncertaintyError } from './storage-error.js';
@@ -209,12 +212,42 @@ export class FSStorageProvider implements StorageProvider {
 
   async write(filePath: string, data: string): Promise<void> {
     const safePath = await this.assertSafePath(filePath);
+    const temporary = `${safePath}.${process.pid}.${randomUUID()}.tmp`;
     try {
       await fsMkdir(dirname(safePath), { recursive: true });
-      await writeFile(safePath, data, 'utf-8');
+      let mode: number | undefined;
+      try { mode = (await fsStat(safePath)).mode; }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+      const handle = await open(temporary, 'wx', mode);
+      try {
+        await handle.writeFile(data, 'utf-8');
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await fsRename(temporary, safePath);
+          break;
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException).code;
+          // Windows readers and concurrent replacements can briefly hold delete-sharing locks.
+          if (process.platform !== 'win32' || !['EPERM', 'EACCES', 'EBUSY'].includes(code ?? '') || attempt === 10) throw error;
+          await sleep(10 * (attempt + 1));
+        }
+      }
     } catch (err: unknown) {
       throw new StorageError('write', filePath, err as NodeJS.ErrnoException);
+    } finally {
+      await rm(temporary, { force: true });
     }
+  }
+
+  /** Coordinate read-modify-write operations with other filesystem provider instances. */
+  async createLockStore(lockAnchor: string) {
+    const anchor = await this.assertSafePath(lockAnchor);
+    await fsMkdir(anchor, { recursive: true });
+    return createFileStateStore(await realpath(anchor));
   }
 
   async append(filePath: string, data: string): Promise<void> {
@@ -269,11 +302,24 @@ export class FSStorageProvider implements StorageProvider {
 
   writeSync(filePath: string, data: string): void {
     const safePath = this.assertSafePathSync(filePath);
+    const temporary = `${safePath}.${process.pid}.${randomUUID()}.tmp`;
     try {
       fsMkdirSync(dirname(safePath), { recursive: true });
-      writeFileSync(safePath, data, 'utf-8');
+      let mode: number | undefined;
+      try { mode = statSync(safePath).mode; }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+      const fd = openSync(temporary, 'wx', mode);
+      try {
+        writeFileSync(fd, data, 'utf-8');
+        fsyncSync(fd);
+      } finally {
+        closeSync(fd);
+      }
+      fsRenameSync(temporary, safePath);
     } catch (err: unknown) {
       throw new StorageError('write', filePath, err as NodeJS.ErrnoException);
+    } finally {
+      rmSync(temporary, { force: true });
     }
   }
 

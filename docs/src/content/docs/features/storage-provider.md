@@ -67,6 +67,18 @@ See [State Backends → Atomic Create-if-Absent](/features/state-backends/#atomi
 
 **How it works:** Maps all Squad paths to disk directories. Create parent directories on write. Returns `undefined` on ENOENT instead of throwing.
 
+`write()` and `writeSync()` flush a temporary file beside the destination and
+replace it by rename, preserving the existing file's mode. A failed replacement
+leaves the previous file intact and removes the temporary file. This protects
+against partial overwrites; it does not make arbitrary read-modify-write
+operations transactional.
+
+Agent handles serialize `appendHistory()` using shared file locks for filesystem
+and state-backend providers, preventing concurrent callers from losing entries.
+Custom providers may supply `createLockStore(anchor)` with an asynchronous
+`lockAsync(key)` method returning a release function. Providers without this
+extension coordinate only within the same provider instance and process.
+
 ### InMemoryStorageProvider
 
 **What it is:** HashMap-backed, zero I/O.

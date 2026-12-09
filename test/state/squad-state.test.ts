@@ -275,6 +275,18 @@ describe('SquadState', () => {
     });
 
     describe('get().appendHistory()', () => {
+      it('preserves concurrent entries from separately obtained handles', async () => {
+        await Promise.all(Array.from({ length: 12 }, (_, i) =>
+          state.agents.get('EECOM').appendHistory('Learnings', {
+            section: 'Learnings', content: `Concurrent entry ${i}.`, timestamp: '2026-07-26',
+          }),
+        ));
+        const entries = await state.agents.get('EECOM').history('Learnings');
+        for (let i = 0; i < 12; i++) {
+          expect(entries.filter(entry => entry.content === `Concurrent entry ${i}.`)).toHaveLength(1);
+        }
+      });
+
       it('appends a new entry to an existing section', async () => {
         const handle = state.agents.get('EECOM');
         await handle.appendHistory('Learnings', {
