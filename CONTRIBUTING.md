@@ -4,7 +4,7 @@ This guide explains how to build, test, and contribute to [Lemmings](https://git
 
 ## Prerequisites
 
-- **Node.js** ≥22.5.0 (≥22.12.0 for the docs site)
+- **Node.js 24 LTS** is recommended for the locked development tools. The CLI runtime minimum is 22.5.0.
 - **npm** ≥10.0.0 (for workspace support)
 - **Git** with SSH agent (for package resolution)
 - **gh CLI** (for GitHub integration testing)
@@ -97,28 +97,45 @@ npm links the local workspaces. `@sidanmor/lemmings-cli` uses the matching `@bra
 # Compile TypeScript to dist/
 npm run build
 
-# Build + bundle CLI (includes esbuild)
-npm run build:cli
-
-# Watch mode (auto-recompile on changes)
-npm run dev
+# Build only the CLI after building the SDK
+npm run build -w packages/squad-cli
 ```
+
+Ordinary builds do not change package versions or the lockfile. Release versions
+are managed by changesets and release tooling. To explicitly create a local
+development build version, run `npm run version:build`; this intentionally
+updates package metadata and is not required for compilation.
 
 ### 3. Test
 
 ```bash
-# Run all tests (Vitest)
+# Run both test lanes (Vitest)
 npm test
+
+# Fast lane, without browser, docs-build or gh-aw prerequisites
+npm run test:unit
+
+# Integration lane (requires docs dependencies, Chromium and pinned gh-aw)
+npm run test:integration
 
 # Watch mode
 npm run test:watch
 ```
+
+CI runs the two lanes independently and requires both to pass. The integration
+lane retains the existing browser, docs and compiled-workflow checks. Use
+`npm ci --prefix docs`, `npx playwright install chromium` and
+`gh extension install --pin v0.91.5 github/gh-aw` to install its prerequisites.
+Both lanes expect `npm run build` to have completed first.
 
 ### 4. Lint
 
 ```bash
 # Type check only (no emit)
 npm run lint
+
+# Check npm-script references in this guide
+npm run lint:commands
 ```
 
 ### Adding or changing a client host adapter
@@ -163,7 +180,7 @@ git checkout -b edie/refactor-router
 
 ### Before Committing
 
-1. **Compile:** `npm run build` (or `npm run dev` watch mode)
+1. **Compile:** `npm run build`
 2. **Test:** `npm test`
 3. **Type check:** `npm run lint`
 
@@ -388,11 +405,12 @@ CI watches for drift: `scripts/check-changeset-drift.mjs` warns on PRs and fails
 
 GitHub Actions runs on every push:
 
-1. **Build:** `npm run build` and `npm run build:cli`
+1. **Build:** `npm run build`
 2. **Test:** `npm test`
 3. **Lint:** `npm run lint`
-4. **Changeset status:** `npm run changeset:check` (ensures PRs include a changeset)
-5. **Diff Size Guard:** Warns when a single-commit PR touches 30+ files (likely branch contamination from staging all files at once on a stale branch). Always use explicit `git add <file>` instead.
+4. **Changeset:** Include a `.changeset/*.md` fragment when changing SDK/CLI source.
+5. **Contributor commands:** `npm run lint:commands`
+6. **Diff Size Guard:** Warns when a single-commit PR touches 30+ files (likely branch contamination from staging all files at once on a stale branch). Always use explicit `git add <file>` instead.
 
 All checks must pass before merge.
 

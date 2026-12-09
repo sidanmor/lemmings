@@ -49,6 +49,30 @@ describe('bump-build.mjs', () => {
     if (workspace) rmSync(workspace.dir, { recursive: true, force: true });
   });
 
+  it('leaves manifests and lockfile byte-identical across repeated ordinary builds', () => {
+    workspace = makeTempWorkspace('2.0.0');
+    const root = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8'));
+    writeFileSync(workspace.paths[0]!, JSON.stringify({
+      name: 'build-fixture', version: '2.0.0', private: true, type: 'module',
+      workspaces: ['packages/*'],
+      scripts: { build: root.scripts.build, ...(root.scripts.prebuild ? { prebuild: root.scripts.prebuild } : {}) },
+    }));
+    for (const [index, path] of workspace.paths.slice(1).entries()) {
+      writeFileSync(path, JSON.stringify({
+        name: `fixture-${index}`, version: '2.0.0', scripts: { build: 'node -e "process.exit(0)"' },
+      }));
+    }
+    const lockfile = join(workspace.dir, 'package-lock.json');
+    writeFileSync(lockfile, JSON.stringify({
+      name: 'build-fixture', version: '2.0.0', lockfileVersion: 3,
+      packages: { 'packages/squad-sdk': { version: '2.0.0' }, 'packages/squad-cli': { version: '2.0.0' } },
+    }));
+    const files = [...workspace.paths, lockfile];
+    const before = files.map(path => readFileSync(path, 'utf8'));
+    execSync('npm run build && npm run build', { ...execOpts, cwd: workspace.dir });
+    expect(files.map(path => readFileSync(path, 'utf8'))).toEqual(before);
+  }, 30_000);
+
   it('adds build number .1 when starting from x.y.z-preview', () => {
     workspace = makeTempWorkspace('0.8.6-preview');
     execSync(`node ${join(workspace.dir, 'scripts', 'bump-build.mjs')}`, execOpts);

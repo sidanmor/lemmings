@@ -76,16 +76,16 @@ jobs:
         run: |
           success=false
           for i in 1 2 3; do
-            if npm install --no-save markdownlint-cli2 cspell; then success=true; break; fi
-            echo "Retry $i/3 — npm install failed, retrying in 5s..."; sleep 5
+            if npm ci --ignore-scripts; then success=true; break; fi
+            echo "Retry $i/3 — npm ci failed, retrying in 5s..."; sleep 5
           done
-          [ "$success" = true ] || { echo "::error::npm install failed after 3 attempts"; exit 1; }
+          [ "$success" = true ] || { echo "::error::npm ci failed after 3 attempts"; exit 1; }
       - name: Lint docs markdown
         run: npx markdownlint-cli2
       - name: Spell check docs
         run: npx cspell --no-progress --dot "docs/src/content/**/*.md" "README.md"
 
-  test:
+  unit-test:
     needs: changes
     # Fail-open: run test if changes job failed (don't let path filter break testing)
     if: >-
@@ -94,26 +94,16 @@ jobs:
           || needs.changes.result != 'success'
           || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-latest
-    # Setup alone (npm installs + Playwright browser download) has taken 10-12 min on slow
-    # runners, cancelling the test run mid-way; the suite itself needs ~6 min.
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #v6
         with:
           node-version: '22.23.4'
           cache: 'npm'
-      - name: Fix stale lockfile entries
-        run: node scripts/release/workspace-lockfile.mjs fix
+      - name: Check committed workspace lockfile
+        run: node scripts/release/workspace-lockfile.mjs check
       - name: Install dependencies
-        run: |
-          success=false
-          for i in 1 2 3; do
-            if npm install; then success=true; break; fi
-            echo "Retry $i/3 — npm install failed, retrying in 5s..."; sleep 5
-          done
-          [ "$success" = true ] || { echo "::error::npm install failed after 3 attempts"; exit 1; }
-      - name: Install docs dependencies
         run: |
           success=false
           for i in 1 2 3; do
@@ -121,24 +111,6 @@ jobs:
             echo "Retry $i/3 — npm ci failed, retrying in 5s..."; sleep 5
           done
           [ "$success" = true ] || { echo "::error::npm ci failed after 3 attempts"; exit 1; }
-        working-directory: docs
-      - name: Resolve Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Install Playwright browsers
-        # Browser download is the slow part; with a cache hit only the OS deps are installed.
-        run: |
-          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
-            npx playwright install-deps chromium
-          else
-            npx playwright install chromium --with-deps
-          fi
       - name: "🔒 Source tree canary check"
         run: |
           MISSING=0
@@ -173,26 +145,83 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Install gh-aw extension
-        # Required so `gh aw --version` succeeds and the compiled-workflow gates in
-        # test/gh-aw-quality.test.ts can compile squad.md. Those gates FAIL CLOSED:
-        # if gh aw is absent they hard-fail with this exact install command, rather
-        # than skipping — a skipped gate is indistinguishable from no gate. This
-        # includes the shell input security contract gate (#1834) and the compile
-        # contract (#1732).
-        run: gh extension install --pin v0.91.5 github/gh-aw
-        env:
-          GH_TOKEN: ${{ github.token }}
       - name: Build
         run: npm run build
       - name: Verify product/team isolation
         run: npm run verify:team-isolation
       - name: Type-check
         run: npm run lint
+      - name: Check contributor commands
+        run: npm run lint:commands
       - name: Lint source and tests
         run: npm run lint:eslint
-      - name: Run tests
-        run: npm test
+      - name: Run unit tests
+        run: npm run test:unit
+
+  integration-test:
+    needs: changes
+    if: >-
+      always() && !cancelled()
+      && (github.event_name == 'push'
+          || needs.changes.result != 'success'
+          || needs.changes.outputs.code == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 #v6
+        with:
+          node-version: '22.23.4'
+          cache: 'npm'
+      - name: Check committed workspace lockfile
+        run: node scripts/release/workspace-lockfile.mjs check
+      - name: Install dependencies
+        run: npm ci
+      - name: Install docs dependencies
+        working-directory: docs
+        run: npm ci
+      - name: Resolve Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Playwright browsers
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install chromium --with-deps
+          fi
+      - name: Install gh-aw extension
+        # Compiled-workflow contract tests fail closed if this compiler is absent.
+        run: gh extension install --pin v0.91.5 github/gh-aw
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Build
+        run: npm run build
+      - name: Run integration tests
+        run: npm run test:integration
+
+  # Preserve the existing required-check name, but never report success unless both lanes pass.
+  test:
+    needs: [changes, unit-test, integration-test]
+    if: >-
+      always() && !cancelled()
+      && (github.event_name == 'push'
+          || needs.changes.result != 'success'
+          || needs.changes.outputs.code == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both test lanes
+        env:
+          UNIT_RESULT: ${{ needs.unit-test.result }}
+          INTEGRATION_RESULT: ${{ needs.integration-test.result }}
+        run: test "$UNIT_RESULT" = success && test "$INTEGRATION_RESULT" = success
 
   # Skip labels: skip-changelog, skip-exports-check, skip-samples-ci,
   # skip-workspace-check, skip-version-check, skip-export-smoke, large-deletion-approved

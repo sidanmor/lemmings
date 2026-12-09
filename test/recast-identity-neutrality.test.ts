@@ -123,15 +123,15 @@ describe('product and team isolation', () => {
       scripts: Record<string, string>;
     };
     const buildInputs = [
-      packageJson.scripts.prebuild,
+      packageJson.scripts.prebuild ?? '',
       readFileSync('scripts/sync-templates.mjs', 'utf8'),
       readFileSync('scripts/sync-skill-templates.mjs', 'utf8'),
       readFileSync('scripts/size-regression-guard.mjs', 'utf8'),
       readFileSync('packages/squad-sdk/src/config/init.ts', 'utf8'),
     ];
 
-    expect(packageJson.scripts.prebuild).not.toContain('sync-skill-templates');
-    expect(packageJson.scripts.prebuild).not.toContain('sync-templates');
+    expect(packageJson.scripts.prebuild ?? '').not.toContain('sync-skill-templates');
+    expect(packageJson.scripts.prebuild ?? '').not.toContain('sync-templates');
     expect(packageJson.scripts['verify:team-isolation']).toBe(
       'node scripts/verify-team-isolation.mjs'
     );

@@ -3767,7 +3767,7 @@ describe('gh-aw: CI compiler pin contract', () => {
   const ci = readText(join(process.cwd(), '.github/workflows/squad-ci.yml'));
   const installs = [
     {
-      job: 'test',
+      job: 'integration-test',
       name: 'Install gh-aw extension',
       commands: [`gh extension install --pin ${MIN_GH_AW_VERSION} github/gh-aw`],
     },
@@ -3898,7 +3898,7 @@ describe('gh-aw: CI compiler pin contract', () => {
       name: installs[0].commands[0],
       run: `echo '${installs[0].commands[0]}'\nprintf "%s" "gh extension install github/gh-aw"`,
     });
-    const source = mutateInstall('test', step => {
+    const source = mutateInstall(installs[0].job, step => {
       step.set('run', `# gh extension install github/gh-aw\n\n${installs[0].commands[0]} # pinned\n`);
       step.setIn(['env', 'PIN_EXAMPLE'], installs[1].commands[0]);
     });
@@ -3921,7 +3921,7 @@ describe('gh-aw: CI compiler pin contract', () => {
   });
 
   it('accepts an unquoted continuation of the standalone approved command', () => {
-    assertCompilerPins(mutateInstall('test', step => {
+    assertCompilerPins(mutateInstall(installs[0].job, step => {
       step.set('run', installs[0].commands[0].replace('extension ', 'extension \\\n'));
     }));
   });
