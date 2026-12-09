@@ -17,7 +17,7 @@ export * from './agents/onboarding.js';
 export * from './casting/index.js';
 export * from './skills/index.js';
 export { migrateTeamToShared } from './config/migrate-shared.js';
-export { runSuperAgentSwarm, isSwarmRoster, SWARM_ROSTER_MARKER, SUPER_AGENT_CHARTER, type SuperAgentSwarmOptions } from './coordinator/swarm.js';
+export { runSuperAgentSwarm, isSwarmRoster, SWARM_ROSTER_MARKER, SUPER_AGENT_CHARTER, type SuperAgentSwarmOptions, type SuperAgentSwarmUsage } from './coordinator/swarm.js';
 export { selectResponseTier, getTier } from './coordinator/response-tiers.js';
 export type { ResponseTier, TierName, TierContext, ModelTierSuggestion } from './coordinator/response-tiers.js';
 export { loadConfig, loadConfigSync } from './runtime/config.js';

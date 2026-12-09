@@ -15,6 +15,7 @@ import { parseHistory, serializeHistoryAppend } from './io/history-io.js';
 import { parseTeam, serializeTeam } from './io/team-io.js';
 import { NotFoundError, ParseError } from './domain-types.js';
 import { resolveCollectionPath } from './schema.js';
+import { withStorageFileLock } from '../storage/with-file-lock.js';
 
 // ── History Section Mapping ────────────────────────────────────────────────
 
@@ -119,43 +120,34 @@ export function createAgentHandle(
       })();
     },
 
-    async appendHistory(section: HistorySection, entry: HistoryEntry): Promise<void> {
-      const content = await storage.read(historyPath);
-      const fragment = serializeHistoryAppend(
-        section,
-        entry.content,
-        entry.timestamp || undefined,
-      );
+    appendHistory(section: HistorySection, entry: HistoryEntry): Promise<void> {
+      return withStorageFileLock(storage, `${rootDir}/.squad`, historyPath, async () => {
+        const content = await storage.read(historyPath);
+        const fragment = serializeHistoryAppend(section, entry.content, entry.timestamp || undefined);
+        if (content === undefined) {
+          await storage.write(historyPath, `# ${name}\n\n## ${section}\n\n${fragment}`);
+          return;
+        }
 
-      if (content === undefined) {
-        const newContent = `# ${name}\n\n## ${section}\n\n${fragment}`;
-        await storage.write(historyPath, newContent);
-        return;
-      }
-
-      const sectionRegex = new RegExp(`^## ${section}\\s*$`, 'm');
-      const sectionMatch = sectionRegex.exec(content);
-
-      if (sectionMatch) {
-        // Find next ## header after this section to determine insertion point
-        const afterHeader = sectionMatch.index + sectionMatch[0].length;
-        const rest = content.substring(afterHeader);
-        const nextSectionMatch = /^## /m.exec(rest.length > 1 ? rest.substring(1) : '');
-
-        const insertPos = nextSectionMatch
-          ? afterHeader + 1 + nextSectionMatch.index
-          : content.length;
-
-        const before = content.substring(0, insertPos).trimEnd();
-        const after = content.substring(insertPos);
-        const newContent =
-          before + '\n\n' + fragment + (after.trim() ? '\n' + after.trimStart() : '');
-        await storage.write(historyPath, newContent.trimEnd() + '\n');
-      } else {
-        // Section doesn't exist yet — append at end
-        const newContent = content.trimEnd() + `\n\n## ${section}\n\n${fragment}`;
-        await storage.write(historyPath, newContent.trimEnd() + '\n');
-      }
+        const sectionRegex = new RegExp(`^## ${section}\\s*$`, 'm');
+        const sectionMatch = sectionRegex.exec(content);
+        if (sectionMatch) {
+          const afterHeader = sectionMatch.index + sectionMatch[0].length;
+          const rest = content.substring(afterHeader);
+          const nextSectionMatch = /^## /m.exec(rest.length > 1 ? rest.substring(1) : '');
+          const insertPos = nextSectionMatch
+            ? afterHeader + 1 + nextSectionMatch.index
+            : content.length;
+          const before = content.substring(0, insertPos).trimEnd();
+          const after = content.substring(insertPos);
+          const newContent =
+            before + '\n\n' + fragment + (after.trim() ? '\n' + after.trimStart() : '');
+          await storage.write(historyPath, newContent.trimEnd() + '\n');
+        } else {
+          const newContent = content.trimEnd() + `\n\n## ${section}\n\n${fragment}`;
+          await storage.write(historyPath, newContent.trimEnd() + '\n');
+        }
+      });
     },
 
     async update(updates: Partial<Agent>): Promise<void> {

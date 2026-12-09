@@ -1,6 +1,8 @@
 import type { SquadClient, SquadSession, SquadSessionConfig } from '../client/index.js';
-import type { SquadTool } from '../adapter/types.js';
+import type { SquadTool, SquadSessionEventHandler } from '../adapter/types.js';
 import { TIMEOUTS } from '../runtime/constants.js';
+import { CostTracker } from '../runtime/cost-tracker.js';
+import { defaultRegistry, estimateCost } from '../config/models.js';
 
 /** Roster marker used by both native coordinators and the interactive shell. */
 export const SWARM_ROSTER_MARKER = '<!-- squad:super-agent-swarm:v1 -->';
@@ -41,6 +43,24 @@ export interface SuperAgentSwarmOptions {
   context?: string;
   /** Maximum concurrent peers. Idle peers are reused before opening another session. */
   maxPeers?: number;
+  /** Objective-wide deadline, including creation, work and review (milliseconds). */
+  maxDurationMs?: number;
+  /** Stop when reported input + output tokens reach this objective-wide ceiling. */
+  maxTokens?: number;
+  /** Stop when reported/estimated USD cost reaches this objective-wide ceiling. */
+  maxEstimatedCost?: number;
+  /** Receives cumulative usage across all peers, including synthesis and review. */
+  onUsage?: (usage: SuperAgentSwarmUsage) => void;
+}
+
+/** Usage is reported after consumption; in-flight requests can overshoot a ceiling. */
+export interface SuperAgentSwarmUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  estimatedCost: number;
+  unpricedUsageEvents: number;
+  elapsedMs: number;
 }
 
 interface Peer {
@@ -49,6 +69,8 @@ interface Peer {
   group?: string;
   vote?: string;
   session?: SquadSession;
+  usageHandler?: SquadSessionEventHandler;
+  usageEvents?: number;
 }
 
 interface Work {
@@ -97,6 +119,16 @@ export async function runSuperAgentSwarm(objective: string, options: SuperAgentS
   if (!objective.trim()) throw new Error('A swarm objective is required.');
   if (!Number.isSafeInteger(maxPeers) || maxPeers < 2 || maxPeers > 32) throw new RangeError('maxPeers must be 2–32.');
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw new RangeError('timeoutMs must be positive.');
+  if (options.maxDurationMs !== undefined &&
+      (!Number.isSafeInteger(options.maxDurationMs) || options.maxDurationMs < 1 || options.maxDurationMs > 2_147_483_647)) {
+    throw new RangeError('maxDurationMs must be 1–2147483647.');
+  }
+  if (options.maxTokens !== undefined && (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1)) {
+    throw new RangeError('maxTokens must be a positive safe integer.');
+  }
+  if (options.maxEstimatedCost !== undefined && (!Number.isFinite(options.maxEstimatedCost) || options.maxEstimatedCost <= 0)) {
+    throw new RangeError('maxEstimatedCost must be positive and finite.');
+  }
   if (config.sessionId) throw new Error('Each swarm peer needs a separate session ID; omit sessionId.');
   if (config.excludedTools?.includes(BOARD) || config.tools?.some(tool => tool.name === BOARD)) {
     throw new Error(`The swarm requires its own ${BOARD} tool.`);
@@ -105,6 +137,28 @@ export async function runSuperAgentSwarm(objective: string, options: SuperAgentS
   const stop = new AbortController();
   const signal = options.signal ? AbortSignal.any([options.signal, stop.signal]) : stop.signal;
   signal.throwIfAborted();
+  const started = Date.now();
+  const tracker = new CostTracker();
+  let unpricedUsageEvents = 0;
+  const timer = options.maxDurationMs === undefined ? undefined : setTimeout(() => {
+    stop.abort(new Error(`Swarm objective duration budget exhausted (${options.maxDurationMs}ms).`));
+  }, options.maxDurationMs);
+  const usage = (): SuperAgentSwarmUsage => {
+    const summary = tracker.getSummary();
+    return {
+      inputTokens: summary.totalInputTokens, outputTokens: summary.totalOutputTokens,
+      totalTokens: summary.totalInputTokens + summary.totalOutputTokens,
+      estimatedCost: summary.totalEstimatedCost, unpricedUsageEvents, elapsedMs: Date.now() - started,
+    };
+  };
+  function waitFor<T>(operation: Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const aborted = () => reject(signal.reason);
+      signal.addEventListener('abort', aborted, { once: true });
+      if (signal.aborted) aborted();
+      operation.then(resolve, reject).finally(() => signal.removeEventListener('abort', aborted));
+    });
+  }
   const peers = new Map<string, Peer>();
   const running = new Map<string, Promise<void>>();
   const inFlight = new Set<SquadSession>();
@@ -114,6 +168,11 @@ export async function runSuperAgentSwarm(objective: string, options: SuperAgentS
   let nextPeer = 1;
   let boardWrites = 0;
   let phase: 'work' | 'synthesis' | 'verification' = 'work';
+
+  async function closePeer(peer: Peer): Promise<void> {
+    if (peer.session && peer.usageHandler) peer.session.off('usage', peer.usageHandler);
+    await peer.session?.close();
+  }
 
   function newPeer(): Peer {
     const peer: Peer = { id: `super-${nextPeer++}`, inbox: [] };
@@ -210,7 +269,7 @@ export async function runSuperAgentSwarm(objective: string, options: SuperAgentS
   async function turn(peer: Peer, instruction: string, details?: string): Promise<string> {
     signal.throwIfAborted();
     if (!peer.session) {
-      peer.session = await client.createSession({
+      const session = await waitFor<SquadSession>(client.createSession({
         ...config,
         onPermissionRequest: config.onPermissionRequest && (async (request, invocation) => {
           try {
@@ -230,15 +289,57 @@ export async function runSuperAgentSwarm(objective: string, options: SuperAgentS
         excludedTools: [...(config.excludedTools ?? []), ...OUTSIDE_SCHEDULER],
         tools: [...(config.tools ?? []), board(peer)],
         systemMessage: { mode: config.systemMessage?.mode ?? 'append', content: [config.systemMessage?.content, SUPER_AGENT_CHARTER].filter(Boolean).join('\n\n') },
-      });
+      }).then(async session => {
+        if (signal.aborted) {
+          await session.close();
+          throw signal.reason;
+        }
+        return session;
+      }));
+      peer.session = session;
+      peer.usageHandler = event => {
+        try {
+          const inputTokens = event['inputTokens'];
+          const outputTokens = event['outputTokens'];
+          if (typeof inputTokens !== 'number' || typeof outputTokens !== 'number' ||
+              !Number.isSafeInteger(inputTokens) || !Number.isSafeInteger(outputTokens) || inputTokens < 0 || outputTokens < 0) {
+            throw new Error('Swarm received invalid token usage.');
+          }
+          const model = typeof event['model'] === 'string' ? event['model'] : config.model ?? 'unknown';
+          const reportedCost = event['estimatedCost'];
+          if (reportedCost !== undefined && (typeof reportedCost !== 'number' || !Number.isFinite(reportedCost) || reportedCost < 0)) {
+            throw new Error('Swarm received invalid cost usage.');
+          }
+          const priced = typeof reportedCost === 'number' || !!defaultRegistry.getModelInfo(model)?.pricing;
+          if (!priced) unpricedUsageEvents++;
+          tracker.recordUsage({
+            sessionId: session.sessionId, agentName: peer.id, model, inputTokens, outputTokens,
+            estimatedCost: typeof reportedCost === 'number' ? reportedCost : estimateCost(model, inputTokens, outputTokens),
+          });
+          peer.usageEvents = (peer.usageEvents ?? 0) + 1;
+          const current = usage();
+          options.onUsage?.(current);
+          if (options.maxEstimatedCost !== undefined && !priced) throw new Error(`Cannot enforce swarm cost budget: no pricing for ${model}.`);
+          if (options.maxTokens !== undefined && current.totalTokens >= options.maxTokens) throw new Error('Swarm objective token budget exhausted.');
+          if (options.maxEstimatedCost !== undefined && current.estimatedCost >= options.maxEstimatedCost) throw new Error('Swarm objective cost budget exhausted.');
+        } catch (error) {
+          stop.abort(error);
+        }
+      };
+      session.on('usage', peer.usageHandler);
     }
     signal.throwIfAborted();
-    if (!peer.session.sendAndWait) throw new Error('Super Agent Swarm requires a session that can wait for a completed turn.');
+    const session = peer.session;
+    if (!session?.sendAndWait) throw new Error('Super Agent Swarm requires a session that can wait for a completed turn.');
     const prompt = `${instruction}\n\n${JSON.stringify({ peer: peer.id, phase, objective, context: options.context, board: snapshot(peer), details })}`;
-    inFlight.add(peer.session);
-    const result = await peer.session.sendAndWait({ prompt }, timeoutMs);
-    inFlight.delete(peer.session);
+    inFlight.add(session);
+    const beforeUsage = peer.usageEvents ?? 0;
+    const result = await waitFor(session.sendAndWait({ prompt }, timeoutMs));
+    inFlight.delete(session);
     signal.throwIfAborted();
+    if ((options.maxTokens !== undefined || options.maxEstimatedCost !== undefined) && (peer.usageEvents ?? 0) === beforeUsage) {
+      throw new Error('Cannot enforce swarm usage budget: the completed turn reported no usage.');
+    }
     return assistantText(result);
   }
 
@@ -305,7 +406,7 @@ export async function runSuperAgentSwarm(objective: string, options: SuperAgentS
       if (peers.size === maxPeers) {
         const retired = [...peers.values()].find(peer => peer !== author)!;
         peers.delete(retired.id);
-        await retired.session?.close();
+        await closePeer(retired);
       }
       const verifier = newPeer();
       const review = reviewVerdict(await turn(verifier,
@@ -317,7 +418,7 @@ export async function runSuperAgentSwarm(objective: string, options: SuperAgentS
       // round (including its reviewer), so neither authors nor reviewer can revise it.
       for (const peer of peers.values()) {
         peers.delete(peer.id);
-        await peer.session?.close();
+        await closePeer(peer);
       }
       enqueue(`Replan and independently revise the rejected artifact. Do not consult its locked-out authors or rejecting reviewer: ${review.evidence}`, newPeer().id, verifier.id);
     }
@@ -325,10 +426,11 @@ export async function runSuperAgentSwarm(objective: string, options: SuperAgentS
     stop.abort(error);
     throw error;
   } finally {
+    clearTimeout(timer);
     await Promise.all(running.values());
     const aborted = await aborting ?? [];
     signal.removeEventListener('abort', abortPeers);
-    const closed = await Promise.allSettled([...peers.values()].map(async peer => { await peer.session?.close(); }));
+    const closed = await Promise.allSettled([...peers.values()].map(closePeer));
     const errors = [...aborted, ...closed].filter(result => result.status === 'rejected').map(result => result.reason);
     if (errors.length) throw new AggregateError(errors, 'Failed to clean up swarm sessions.', { cause: signal.reason });
   }

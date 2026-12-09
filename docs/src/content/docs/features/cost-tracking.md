@@ -90,3 +90,32 @@ export default defineSquad({
 - Token metrics are exported as OpenTelemetry counters when telemetry is enabled
 - Compatible with Aspire dashboard, Grafana, and any OTel-compatible backend
 - Metrics: `squad.tokens.input`, `squad.tokens.output`, `squad.tokens.cost`
+
+## SDK Swarm Objective Budgets
+
+`runSuperAgentSwarm(objective, options)` accepts optional `maxDurationMs`,
+`maxTokens` and `maxEstimatedCost` limits. These cover the entire objective,
+including all workers, synthesis, verification and revision rounds.
+`timeoutMs` remains the separate per-turn timeout.
+
+```typescript
+await runSuperAgentSwarm('Investigate the failing build', {
+  client,
+  sessionConfig: { workingDirectory: projectRoot, onPermissionRequest },
+  maxDurationMs: 300_000,
+  maxTokens: 100_000,
+  maxEstimatedCost: 2,
+  onUsage: usage => console.log(usage.totalTokens, usage.estimatedCost),
+});
+```
+
+`onUsage` receives cumulative input/output/total tokens, estimated USD cost,
+unpriced usage event count and elapsed milliseconds. Reported backend cost takes
+precedence over the built-in model pricing table. Unknown pricing is counted
+explicitly rather than represented as a complete cost estimate.
+
+Reaching a limit cancels active peers and rejects the objective without
+publishing an unverified answer. Usage limits are reactive: requests already in
+flight may overshoot, and estimated USD cost is not a billing guarantee.
+When a token or cost limit is configured, missing or invalid usage fails the
+objective; a cost limit also fails on unknown pricing.
