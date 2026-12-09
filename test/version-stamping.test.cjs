@@ -76,7 +76,7 @@ describe('Version stamping in squad.agent.md', () => {
     const content = fs.readFileSync(agentPath, 'utf8');
     
     // Should contain the actual version in the greeting instruction
-    const expectedGreeting = `\`Squad v${currentVersion}\``;
+    const expectedGreeting = `\`Lemmings v${currentVersion}\``;
     assert.ok(
       content.includes(expectedGreeting),
       `squad.agent.md should contain greeting with version: ${expectedGreeting}`
@@ -126,7 +126,7 @@ describe('Version stamping in squad.agent.md', () => {
     // Revert to old version with placeholder
     content = content.replace(/<!-- version: [^>]+ -->/, '<!-- version: 0.4.0 -->');
     content = content.replace(/- \*\*Version:\*\* [0-9.]+(?:-[a-z]+(?:\.[0-9]+)?)?/, '- **Version:** 0.4.0');
-    content = content.replace(/`Squad v[0-9.]+(?:-[a-z]+(?:\.[0-9]+)?)?`/g, '`Squad v{version}`');
+    content = content.replace(/`Lemmings v[0-9.]+(?:-[a-z]+(?:\.[0-9]+)?)?`/g, '`Lemmings v{version}`');
     fs.writeFileSync(agentPath, content);
     
     // Verify placeholder is there
@@ -145,7 +145,7 @@ describe('Version stamping in squad.agent.md', () => {
     );
     
     const currentVersion = getPackageVersion();
-    const expectedGreeting = `\`Squad v${currentVersion}\``;
+    const expectedGreeting = `\`Lemmings v${currentVersion}\``;
     assert.ok(
       content.includes(expectedGreeting),
       `upgrade should stamp actual version: ${expectedGreeting}`

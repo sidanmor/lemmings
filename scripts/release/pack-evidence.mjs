@@ -2,7 +2,7 @@
 /**
  * Pack evidence for a Squad release.
  *
- * Packs @bradygaster/squad-sdk and @bradygaster/squad-cli from the current tree into an
+ * Packs @bradygaster/squad-sdk and the private @sidanmor/lemmings-cli from the current tree into an
  * evidence directory and records, per package:
  *   - the tarball file name, byte size, sha256 and the npm `integrity` (sha512) / `shasum`
  *   - the `npm pack --dry-run --json` file list
@@ -178,23 +178,26 @@ export function packEvidence({ root = ROOT, outDir, expectVersion, expectSdkDep,
     }
 
     const sdkDep = manifest.dependencies?.['@bradygaster/squad-sdk'] ?? null;
+    const privateForkCli = name === '@bradygaster/squad-cli' && manifest.name === '@sidanmor/lemmings-cli';
+    const expectedName = name === '@bradygaster/squad-cli' ? '@sidanmor/lemmings-cli' : name;
     const entry = {
-      name, dir, filename: packed.filename, bytes: bytes.length, sha256: sha256(bytes), integrity: packed.integrity, shasum: packed.shasum,
+      name: manifest.name, dir, filename: packed.filename, bytes: bytes.length, sha256: sha256(bytes), integrity: packed.integrity, shasum: packed.shasum,
       fileCount: files.length, unpackedSize: packed.unpackedSize, files,
-      manifest: { name: manifest.name, version: manifest.version, sdkDependency: sdkDep, exportsCount: Object.keys(manifest.exports ?? {}).length, bin: manifest.bin ?? null },
+      manifest: { name: manifest.name, version: manifest.version, private: manifest.private === true, sdkDependency: sdkDep, exportsCount: Object.keys(manifest.exports ?? {}).length, bin: manifest.bin ?? null },
       exportTargets: { checked: exportTargets(manifest).length, missing: missingTargets },
       privacy: { hits: scan.hits, allowlisted: scan.allowlisted, denyPatterns: PRIVACY_DENY.map((d) => d.id) },
     };
     if (dry.integrity !== packed.integrity) result.problems.push(`${name}: dry-run integrity ${dry.integrity} != packed ${packed.integrity}`);
     if (expectVersion && manifest.version !== expectVersion) result.problems.push(`${name}: tarball package.json version ${manifest.version} != ${expectVersion}`);
-    if (manifest.name !== name) result.problems.push(`${name}: tarball package.json name is ${manifest.name}`);
-    if (manifest.private) result.problems.push(`${name}: tarball package.json is private`);
+    if (manifest.name !== expectedName) result.problems.push(`${name}: tarball package.json name is ${manifest.name}, expected ${expectedName}`);
+    if (privateForkCli ? manifest.private !== true : manifest.private) result.problems.push(`${name}: tarball package.json private status is invalid`);
     if (name === '@bradygaster/squad-cli') {
       if (expectSdkDepExact && sdkDep !== manifest.version) result.problems.push(`${name}: SDK dependency ${sdkDep} is not the exact pin ${manifest.version}`);
       else if (expectSdkDep && sdkDep !== expectSdkDep) result.problems.push(`${name}: SDK dependency ${sdkDep} != ${expectSdkDep}`);
     }
     if (missingTargets.length) result.problems.push(`${name}: export targets missing from tarball: ${missingTargets.join(', ')}`);
     if (scan.hits.length) result.problems.push(`${name}: privacy scan hits: ${scan.hits.map((h) => `${h.file}:${h.line} [${h.pattern}] ${h.match}`).join('; ')}`);
+    // Keep schema-v1 evidence slots stable; the entry records the actual packed fork identity.
     result.packages[name] = entry;
     writeFileSync(path.join(outDir, `${packed.filename}.sha256`), `${entry.sha256}  ${packed.filename}\n`);
   }
