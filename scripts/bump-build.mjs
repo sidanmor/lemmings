@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * bump-build.mjs — Auto-increment build number before each build.
+ * bump-build.mjs — Explicit development version bump (`npm run version:build`).
  *
  * Version format: major.minor.patch-prerelease.build  (valid semver)
  *   e.g. 0.8.6-preview.1 → 0.8.6-preview.2
@@ -9,6 +9,8 @@
  * Non-prerelease versions use: major.minor.patch-build.N  (valid semver)
  * Updates all 3 package.json files (root + both workspaces) in lockstep.
  *
+ * Ordinary builds never invoke this script. Release versioning uses the
+ * changeset/release tooling; this opt-in helper creates local development versions.
  * Skip this script by setting SKIP_BUILD_BUMP=1 (used in CI/CD publish).
  */
 
