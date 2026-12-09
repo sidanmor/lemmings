@@ -4,14 +4,6 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Added
-
-- Optional objective-wide swarm duration, token and estimated-cost budgets with cumulative usage callbacks.
-
-### Fixed
-
-- Preserve concurrent history entries and atomically replace filesystem state files.
-
 ## [2.0.0] - 2026-11-18
 
 Squad 2.0 brings one shared team to seven AI hosts and includes all four 2.0
