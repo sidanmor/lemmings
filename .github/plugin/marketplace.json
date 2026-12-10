@@ -1,0 +1,28 @@
+{
+  "name": "lemmings",
+  "owner": {
+    "name": "sidanmor",
+    "url": "https://github.com/sidanmor"
+  },
+  "metadata": {
+    "description": "Squad and the Team Activity canvas for GitHub Copilot."
+  },
+  "plugins": [
+    {
+      "name": "squad",
+      "source": "./plugins/squad",
+      "description": "Squad for Claude Code: a coordinator with shared team state in the squad_state MCP server.",
+      "homepage": "https://github.com/sidanmor/lemmings",
+      "license": "MIT"
+    },
+    {
+      "name": "team-activity",
+      "source": "./plugins/team-activity",
+      "description": "Observe runtime agent work and app child-session families in a GitHub Copilot app canvas.",
+      "version": "1.0.0",
+      "homepage": "https://github.com/sidanmor/lemmings/tree/dev/plugins/team-activity",
+      "license": "MIT",
+      "tags": ["canvas", "canvas-only"]
+    }
+  ]
+}

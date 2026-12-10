@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10151c">
+    <title>Team Activity</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310151c'/%3E%3Ctext x='8' y='24' fill='%236ea8fe' font-size='24'%3ET%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/style.css?token=__TOKEN__">
+    <script defer src="/app.js?token=__TOKEN__"></script>
+</head>
+<body>
+    <header>
+        <div class="brand"><span class="brand-mark" aria-hidden="true">T</span><div><h1>Team Activity</h1><p>Your agents. One shared view.</p></div></div>
+        <div class="header-actions"><span id="connection" role="status">Connecting</span><button id="pause">Pause feed</button><button id="refresh">Refresh data</button></div>
+    </header>
+    <main>
+        <div id="errors" role="alert"></div>
+        <section class="context"><div><span class="eyebrow">CURRENT SESSION</span><h2 id="project">Loading workspace...</h2><p id="scope">Read-only runtime observation. No agent work is started or stopped here.</p></div><code id="session-id"></code></section>
+        <section class="source-toolbar" aria-label="Activity source">
+            <div class="view-switch" role="group" aria-label="Activity source"><button id="runtime-source" aria-pressed="true">Runtime agents</button><button id="app-source" aria-pressed="false">App sessions</button></div>
+            <label id="family-label" hidden>Session family<select id="family"><option value="">Loading app sessions...</option></select></label>
+        </section>
+        <p id="app-note" class="source-note" role="status" hidden></p>
+        <section class="metrics" aria-label="Team overview">
+            <div><span id="label-agents">Agent runs</span><strong id="metric-agents">-</strong></div>
+            <div><span>Working</span><strong id="metric-working">-</strong></div>
+            <div><span>Need attention</span><strong id="metric-attention">-</strong></div>
+            <div><span id="label-tasks">Tasks completed</span><strong id="metric-tasks">-</strong></div>
+        </section>
+        <section class="toolbar" aria-label="Search and filters">
+            <label class="search">Search agents, sessions and tasks<input id="search" type="search" placeholder="Find an agent, session, task or activity..." autocomplete="off"></label>
+            <label>Status<select id="status"><option value="all">All statuses</option><option>working</option><option>waiting</option><option>idle</option><option>completed</option><option>failed</option><option>cancelled</option><option>unknown</option><option>pending</option><option>in_progress</option><option>blocked</option><option>done</option><option>offline</option><option>reconnecting</option></select></label>
+            <div class="view-switch" role="group" aria-label="Workspace view"><button id="graph-view" aria-pressed="true">Team map</button><button id="list-view" aria-pressed="false">List</button></div>
+        </section>
+        <div class="workspace">
+            <section class="board panel" aria-labelledby="board-title">
+                <div class="panel-heading"><h2 id="board-title">Live workspace</h2><span id="updated" class="muted">Waiting for events</span></div>
+                <div id="loading" role="status">Reading session history...</div>
+                <div id="graph" aria-label="Agent and task map"></div>
+                <div id="lists" hidden></div>
+                <div id="board-note" class="board-note">Solid connections show dispatch ancestry. Session tasks are separate; ownership is not inferred.</div>
+            </section>
+            <aside class="panel inspector" aria-labelledby="detail-title"><div class="panel-heading"><h2 id="detail-title">Details</h2></div><div id="details"><p class="empty">Select an agent or task to inspect its work.</p></div></aside>
+        </div>
+        <section id="runtime-timeline" class="panel timeline" aria-labelledby="timeline-title"><div class="panel-heading"><h2 id="timeline-title">Activity stream</h2><span class="muted">Latest 200 observed runtime events</span></div><ol id="events"><li class="empty">Waiting for activity...</li></ol></section>
+        <footer>Local only &middot; Runtime streams belong to this session &middot; App sessions use reported metadata/status, not child transcripts &middot; No estimated progress</footer>
+    </main>
+</body>
+</html>
