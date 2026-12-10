@@ -1,0 +1,11 @@
+{
+  "name": "team-activity",
+  "version": "1.0.0",
+  "description": "A GitHub Copilot app canvas for runtime agent progress and separate app session families.",
+  "homepage": "https://github.com/sidanmor/lemmings/tree/dev/plugins/team-activity",
+  "repository": "https://github.com/sidanmor/lemmings",
+  "license": "MIT",
+  "extensions": "extensions",
+  "keywords": ["copilot", "canvas", "agents", "team-activity", "observability"],
+  "tags": ["canvas", "canvas-only"]
+}

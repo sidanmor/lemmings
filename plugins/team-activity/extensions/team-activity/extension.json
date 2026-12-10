@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "team-activity",
+      "displayName": "Team Activity",
+      "description": "Observe runtime agent work and separate app session families with parent-child relationships and reported status.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "actions": [
+        {
+          "name": "snapshot",
+          "description": "Read runtime agents, tasks, recent events and app session families."
+        },
+        {
+          "name": "refresh",
+          "description": "Refresh tasks and read-only app session metadata/status without changing agent work."
+        }
+      ]
+    }
+  ]
+}
