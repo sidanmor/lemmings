@@ -123,7 +123,7 @@ describe('Journey 1: I just installed this (squad init)', () => {
 
     // The human sees: a ceremony, not a wall of file paths
     expect(output).toContain("Let's build your team");
-    expect(output).toContain('SQUAD');
+    expect(output).toContain('LEMMINGS');
     // Ceremony landmarks should appear
     expect(output).toContain('Team workspace');
     expect(output).toContain('Skills');
@@ -136,7 +136,7 @@ describe('Journey 1: I just installed this (squad init)', () => {
     await harness.close();
 
     // The human needs a clear next step — not silence
-    expect(output).toContain('Squad initialized');
+    expect(output).toContain('Lemmings initialized');
     expect(output).toContain('copilot --agent lemmings');
   });
 

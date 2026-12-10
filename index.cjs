@@ -1333,10 +1333,10 @@ function splitHistory(history, sourceProject) {
 }
 
 // Validate source files exist
-const agentSrcCheck = path.join(root, '.github', 'agents', 'squad.agent.md');
+const agentSrcCheck = path.join(root, '.github', 'agents', 'lemmings.agent.md');
 const templatesSrcCheck = path.join(root, 'templates');
 if (!fs.existsSync(agentSrcCheck)) {
-  fatal(`Source file missing: .github/agents/squad.agent.md — installation may be corrupted`);
+  fatal(`Source file missing: .github/agents/lemmings.agent.md — installation may be corrupted`);
 }
 if (!fs.existsSync(templatesSrcCheck) || !fs.statSync(templatesSrcCheck).isDirectory()) {
   fatal(`Source directory missing or corrupted: templates/ — installation may be corrupted`);
@@ -1457,7 +1457,7 @@ function stampVersion(filePath) {
   // Replace version in the Identity section's Version line
   content = content.replace(/- \*\*Version:\*\* [0-9.]+(?:-[a-z]+)?/m, `- **Version:** ${pkg.version}`);
   // Replace {version} placeholder in the greeting instruction so it's unambiguous
-  content = content.replace(/`Squad v\{version\}`/g, `\`Squad v${pkg.version}\``);
+  content = content.replace(/`(Squad|Lemmings) v\{version\}`/g, (_, name) => `\`${name} v${pkg.version}\``);
   fs.writeFileSync(filePath, content);
 }
 
@@ -1572,7 +1572,7 @@ function runMigrations(dest, oldVersion, squadDir) {
 }
 
 // Copy agent file (Squad-owned — overwrite on upgrade)
-const agentSrc = path.join(root, '.github', 'agents', 'squad.agent.md');
+const agentSrc = agentSrcCheck;
 const agentDest = path.join(dest, '.github', 'agents', 'squad.agent.md');
 
 // Handle --self flag: refresh .ai-team/ from templates (for squad repo itself)

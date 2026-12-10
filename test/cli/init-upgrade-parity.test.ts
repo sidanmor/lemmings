@@ -267,7 +267,7 @@ describe('Init / Upgrade parity', () => {
     expect(existsSync(filePath)).toBe(true);
     const content = await readFile(filePath, 'utf-8');
     expect(content).toContain('ralph-instructions.md');
-    expect(content).toContain('squad watch --execute');
+    expect(content).toContain('lemmings watch --execute');
   });
 
   it('upgrade does not overwrite a customized .squad/ralph-instructions.md', async () => {

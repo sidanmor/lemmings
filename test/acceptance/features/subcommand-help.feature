@@ -3,7 +3,7 @@ Feature: Subcommand --help intercept (#1201)
   Scenario: init --help prints help instead of scaffolding files
     Given a directory without a ".squad" directory
     When I run "squad init --help" in the temp directory
-    Then the output contains "squad init"
+    Then the output contains "lemmings init"
     And the output contains "Usage:"
     And the exit code is 0
     And the temp directory has no ".squad" entry
@@ -12,18 +12,18 @@ Feature: Subcommand --help intercept (#1201)
 
   Scenario: triage --help prints help instead of starting a polling loop
     When I run "squad triage --help"
-    Then the output contains "squad triage"
+    Then the output contains "lemmings triage"
     And the output contains "Usage:"
     And the exit code is 0
 
   Scenario: doctor --help prints help instead of running the doctor
     When I run "squad doctor --help"
-    Then the output contains "squad doctor"
+    Then the output contains "lemmings doctor"
     And the output contains "Usage:"
     And the exit code is 0
 
   Scenario: status -h short flag prints help
     When I run "squad status -h"
-    Then the output contains "squad status"
+    Then the output contains "lemmings status"
     And the output contains "Usage:"
     And the exit code is 0

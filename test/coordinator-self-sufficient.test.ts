@@ -60,7 +60,7 @@ describe('self-sufficient coordinators (ADR-003 option C, #2487)', () => {
     // the SDK package (in lockstep with the CLI that serves the bridge), not from Copilot's file.
     expect(COORDINATOR_SQUAD_VERSION).toBe(sdkPkg.version);
     expect(buildCoordinatorInstructions(id, '.squad', root))
-      .toContain(`match this coordinator's stamped Squad version, \`${sdkPkg.version}\``);
+      .toContain(`its \`squad-state <version>\` must match \`${sdkPkg.version}\``);
   });
 
   it('projects the same bytes whether Copilot\'s file is absent, stock or customized', () => {

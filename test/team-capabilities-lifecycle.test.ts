@@ -405,13 +405,13 @@ describe('#1608 — coordinator cast-composition procedures regenerate capabilit
 
   it('regenerates after adding a member', () => {
     const section = template.split('### Adding Team Members')[1]?.split('### Removing Team Members')[0];
-    expect(section).toContain('squad upgrade');
+    expect(section).toContain('lemmings upgrade');
     expect(section).toContain('regenerate Team Capabilities');
   });
 
   it('regenerates after retiring a member', () => {
     const section = template.split('### Removing Team Members')[1]?.split('### Plugin Marketplace')[0];
-    expect(section).toContain('squad upgrade');
+    expect(section).toContain('lemmings upgrade');
     expect(section).toContain('remove stale references');
   });
 });

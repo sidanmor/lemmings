@@ -3,7 +3,7 @@ Feature: Init command
   Scenario: Init in existing project shows ready message
     Given a temporary project with an existing ".squad" directory
     When I run "squad init" in the temp directory
-    Then the output contains "Squad initialized"
+    Then the output contains "Lemmings initialized"
     And the output contains "already exists"
     And the exit code is 0
 

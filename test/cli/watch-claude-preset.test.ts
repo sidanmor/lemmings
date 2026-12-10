@@ -203,7 +203,7 @@ describe('Claude preset: execute capability', () => {
     process.env['PATH'] = `${binDir}${path.delimiter}${originalPath}`;
     expect(await new ExecuteCapability().preflight(context(team('pre-ok')))).toEqual({ ok: true });
     const missing = await new ExecuteCapability().preflight(context(team('pre-missing', { coordinator: false })));
-    expect(missing).toMatchObject({ ok: false, reason: expect.stringContaining('squad upgrade --client claude') });
+    expect(missing).toMatchObject({ ok: false, reason: expect.stringContaining('lemmings upgrade --client claude') });
     process.env['PATH'] = path.join(tmp, 'empty-bin');
     expect(await new ExecuteCapability().preflight(context(team('pre-nocli')))).toMatchObject({ ok: false });
   });

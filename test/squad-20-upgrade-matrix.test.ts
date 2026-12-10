@@ -41,6 +41,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { parse as tomlParse } from 'smol-toml';
 import { parse as yamlParse } from 'yaml';
+import { isManagedCopilotAgent } from '../packages/squad-sdk/src/config/copilot-agent.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -1184,6 +1185,25 @@ describe.skipIf(!ENABLED)('old-version × OS × state-shape upgrade matrix (SQUA
       if (ui.code !== 0 || add.code !== 0 || !upstreamJsonBefore) return s.result('fail', `could not configure upstream: init exit ${ui.code}, add exit ${add.code} — ${tail(add.stderr || add.stdout)}`);
     }
 
+    const upgradeArgs = ['upgrade', ...(shape === 'ai-team' ? ['--migrate-directory'] : [])];
+    const legacyAgent = path.join(project, '.github', 'agents', 'squad.agent.md');
+    const legacyContent = read(legacyAgent);
+    if (legacyContent !== null && !isManagedCopilotAgent(legacyContent)) {
+      const beforeConflict = snapshot(project);
+      const blocked = await squad(project, 'upgrade');
+      if (!s.check('legacy-coordinator-conflict', blocked.code !== 0
+        && `${blocked.stderr}\n${blocked.stdout}`.includes('Copilot agent conflict')
+        && diffSnapshots(beforeConflict, snapshot(project)).length === 0,
+      `exit ${blocked.code}: ${tail(blocked.stderr || blocked.stdout)}`)) {
+        return s.result('fail', 'unrecognized legacy coordinator must block upgrade without changing files');
+      }
+      // Simulate the explicitly requested user action, not an automatic migration of an unrecognized file.
+      fs.renameSync(legacyAgent, `${legacyAgent}.local-backup`);
+      s.notes.push('Unrecognized legacy coordinator blocked upgrade unchanged; user moved it to squad.agent.md.local-backup before retrying.');
+    } else {
+      s.skip('legacy-coordinator-conflict', 'producer coordinator is recognized or absent');
+    }
+
     const stateDirBefore = shape === 'ai-team' ? '.ai-team' : '.squad';
     // Manifest before the upgrade, with the legacy state dir already mapped onto `.squad/` so the
     // migration itself is not counted as a change.
@@ -1196,7 +1216,7 @@ describe.skipIf(!ENABLED)('old-version × OS × state-shape upgrade matrix (SQUA
     profileCheckpoint('producer init + seeding');
 
     // 3. NEW CLI: plain upgrade ────────────────────────────────────────────
-    const up = await squad(project, 'upgrade', ...(shape === 'ai-team' ? ['--migrate-directory'] : []));
+    const up = await squad(project, ...upgradeArgs);
     if (!s.check('upgrade-plain', up.code === 0, `exit ${up.code}: ${tail(up.stderr || up.stdout)}`)) {
       return s.result('fail', `squad upgrade failed: exit ${up.code} — ${tail(up.stderr || up.stdout)}`);
     }
@@ -1224,6 +1244,8 @@ describe.skipIf(!ENABLED)('old-version × OS × state-shape upgrade matrix (SQUA
       : [];
     const stateProblems = [
       ...userTouched.map((rel) => `user file rewritten: ${rel}`),
+      ...(legacyContent !== null && !isManagedCopilotAgent(legacyContent)
+        && read(`${legacyAgent}.local-backup`) !== legacyContent ? ['unrecognized legacy coordinator backup changed'] : []),
       ...unexplained.map((rel) => `changed path is not Squad-owned: ${rel}`),
       ...branchProblems,
       ...(customKept ? [] : ['config.json custom key `userCustom` lost or altered']),

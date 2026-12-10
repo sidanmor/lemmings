@@ -16,7 +16,7 @@ Feature: Hostile — Non-TTY pipe mode
     Given a non-TTY environment
     And the current directory has a ".squad" directory
     When I run "squad status" in non-TTY mode
-    Then the output contains "Squad Status"
+    Then the output contains "Lemmings Status"
     And the exit code is 0
 
   Scenario: Error output is clean when piped

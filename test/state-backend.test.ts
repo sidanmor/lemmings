@@ -945,9 +945,10 @@ describe('downloaded session replay regressions', () => {
     }
 
     const spawnReference = readFileSync(join(process.cwd(), 'templates/spawn-reference.md'), 'utf-8');
-    expect(spawnReference).toContain('Runtime State Tools');
-    expect(spawnReference).toContain('The runtime routes those calls to the configured backend');
-    expect(spawnReference).toContain('squad_decide');
+    expect(spawnReference).toContain('non-local mutable state requires the');
+    expect(spawnReference).toContain('runtime bridge');
+    expect(spawnReference).toContain('Missing required tools are a reported limitation');
+    expect(spawnReference).toContain('squad_state_create_if_absent');
   });
 
   it('replays the failed two-layer flow through state tools without dirtying or moving the worktree', { timeout: 30_000 }, async () => {

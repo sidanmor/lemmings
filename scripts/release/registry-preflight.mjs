@@ -289,7 +289,8 @@ if (isMain) {
   if (packEvidence) {
     const packed = JSON.parse(readFileSync(packEvidence, 'utf8'));
     for (const [, name] of PACKAGE_KEYS) {
-      if (packed.packages?.[name]?.integrity) local[name] = { integrity: packed.packages[name].integrity };
+      const entry = packed.packages?.[name];
+      if (entry?.integrity && entry.manifest?.name === name) local[name] = { integrity: entry.integrity };
     }
     version ??= packed.packages?.['@bradygaster/squad-cli']?.manifest?.version;
   }

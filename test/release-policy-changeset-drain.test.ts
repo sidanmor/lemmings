@@ -70,7 +70,7 @@ describe('policy gate changeset-drain is branch/event-aware', () => {
       const gate = drain(root, 'ci');
       expect(gate.ok).toBe(false);
       expect(gate.detail).toContain('no-frontmatter.md: missing frontmatter block');
-      expect(gate.detail).toContain("wrong-pkg.md: package '@bradygaster/create-squad' is not publishable");
+      expect(gate.detail).toContain("wrong-pkg.md: package '@bradygaster/create-squad' is not a known changeset package");
       expect(gate.detail).toContain("bad-bump.md: bump 'huge' for @bradygaster/squad-cli is not patch|minor|major");
       expect(gate.detail).toContain('empty.md: empty summary');
       expect(validateChangeset(root, 'no-frontmatter.md')).toEqual(['missing frontmatter block (--- ... ---)']);
@@ -82,6 +82,26 @@ describe('policy gate changeset-drain is branch/event-aware', () => {
   it('the changesets pending in this tree are well-formed (ci mode passes here)', () => {
     for (const f of listPendingChangesets(ROOT)) expect(validateChangeset(ROOT, f), f).toEqual([]);
     expect(drain(ROOT, 'ci').ok).toBe(true);
+  });
+
+  it('accepts private fork CLI changesets without permitting CLI publication', () => {
+    const root = fixtureRoot({
+      'fork-cli.md': '---\n"@sidanmor/lemmings-cli": patch\n---\n\nFix the fork CLI.\n',
+    });
+    const allowlist = () => runPolicyGates({ root }).gates.find((g) => g.id === 'publish-allowlist')!;
+    try {
+      expect(drain(root, 'ci').ok).toBe(true);
+      expect(allowlist().ok).toBe(true);
+      const file = join(root, 'packages', 'squad-cli', 'package.json');
+      const cli = JSON.parse(readFileSync(file, 'utf8'));
+      writeFileSync(file, JSON.stringify({ ...cli, private: false }));
+      expect(allowlist()).toMatchObject({ ok: false });
+      expect(allowlist().detail).toContain('fork CLI must be named @sidanmor/lemmings-cli and stay private');
+      writeFileSync(file, JSON.stringify({ ...cli, name: '@bradygaster/squad-cli' }));
+      expect(allowlist().ok).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('fails when a standalone workflow default falls below the declared floor', () => {

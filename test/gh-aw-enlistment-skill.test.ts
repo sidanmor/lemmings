@@ -606,7 +606,7 @@ describe('SQUAD_SHA guard before every manifest identity check', () => {
     expect(Object.fromEntries(MANIFEST_BLOCK_SURFACES.map(path => [path, manifestBlocks(path).length]))).toEqual({
       ...Object.fromEntries([CANONICAL, ...MIRRORS].map(path => [path, 3])),
       [GUIDE]: 3,
-      'README.md': 1,
+      'README.md': 0,
     });
   });
 
@@ -1345,7 +1345,6 @@ describe('gh-aw-enlistment skill', () => {
       for (const [path, text] of [
         [GUIDE, guide],
         [AGENT_GUIDE, agentGuide],
-        ['README.md', readLF('README.md')],
       ] as const) {
         expect(text, `${path} must install ${PACKAGE_NAME}`).toContain(INSTALL_COMMAND);
         for (const block of fencedBlocks(text)) {
@@ -1363,11 +1362,11 @@ describe('gh-aw-enlistment skill', () => {
       expect(guide).toContain(`\`${PACKAGE_NAME}/package/<workflow>.md@SHA\` when installing dispatched`);
     });
 
-    it('runs the skill\'s identity gate before every guide and README install command', () => {
+    it('runs the skill\'s identity gate before every guide install command', () => {
       const gate = extractIdentityGate(readLF(CANONICAL));
       expect(extractIdentityGate(guide), 'the guide quick-start gate must match the skill').toBe(gate);
       const readme = readLF('README.md');
-      for (const [path, text, copies] of [[GUIDE, guide, 3], ['README.md', readme, 1]] as const) {
+      for (const [path, text, copies] of [[GUIDE, guide, 3], ['README.md', readme, 0]] as const) {
         expect(text.split(gate).length - 1, `${path} identity gate copies`).toBe(copies);
         const installs = fencedBlocks(text).filter(block => block.includes(INSTALL_COMMAND));
         expect(installs, `${path} install blocks`).toHaveLength(copies);
@@ -1383,7 +1382,6 @@ describe('gh-aw-enlistment skill', () => {
       for (const [path, text] of [
         [GUIDE, guide],
         [AGENT_GUIDE, agentGuide],
-        ['README.md', readLF('README.md')],
         ['workflows/README.md', readLF('workflows/README.md')],
       ] as const) {
         const flat = text.replace(/\s+/g, ' ');
@@ -1431,16 +1429,10 @@ describe('gh-aw-enlistment skill', () => {
       expect(agentGuide).toContain('bootstrap creates a research/proposals issue');
     });
 
-    it('keeps standalone public install snippets behind the Issues guard', () => {
+    it('routes README setup to the guarded guide and keeps its Issues check', () => {
       const readme = readLF('README.md');
-      const readmeInstall = readme.slice(readme.indexOf('### Install'));
-      expect(readmeInstall.indexOf("issues_enabled=")).toBeGreaterThan(-1);
-      expect(readmeInstall.indexOf("issues_enabled=")).toBeLessThan(
-        readmeInstall.indexOf(INSTALL_COMMAND),
-      );
-      expect(readmeInstall).toContain(
-        'test "$(gh api "repos/${owner_repo}" --jq \'.has_issues\')" = "true" || {',
-      );
+      expect(readme).toContain(`[GitHub Agentic Workflows](${GUIDE})`);
+      expect(fencedBlocks(readme).filter(block => /\bgh aw add\b/.test(block))).toEqual([]);
 
       const setupSection = guide.slice(
         guide.indexOf('### Enable GitHub Issues'),

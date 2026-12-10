@@ -319,8 +319,8 @@ describe.skipIf(DOCS_BUILD_SKIP_REASON !== null)(
     expect(existsSync(indexPath)).toBe(true);
     const html = readFile(indexPath);
     expect(html).toMatch(/<!doctype html>/i);
-    expect(html).toContain('Development Team');
-    expect(html).toContain('Humans stay in charge');
+    expect(html).toContain('Lemmings');
+    expect(html).toContain('You make the call.');
   });
 
   // --- 5. Blog index ---

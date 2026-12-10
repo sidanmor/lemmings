@@ -12,5 +12,5 @@ Feature: Error paths
 
   Scenario: Unknown command suggests help
     When I run "squad foobar"
-    Then the output contains "squad help"
+    Then the output contains "lemmings help"
     And the exit code is 1

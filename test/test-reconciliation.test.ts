@@ -24,6 +24,30 @@ function reportFor(file: string, title: string, status: 'passed' | 'skipped' | '
 
 describe('release test reconciliation', () => {
   it.each([
+    'prefers lemmings.exe over lemmings.cmd on Windows',
+    'resolves squad.exe through subprocess PATH without a shell or shim',
+  ])('accounts for the reviewed Windows launcher skip: %s', (title) => {
+    const result = reconcile(reportFor(
+      'test/mcp-spec-init.test.ts',
+      title,
+      'skipped',
+    ), { platform: 'linux' });
+    expect(result.summary.byCategory).toEqual({ 'env-gated': 1 });
+    expect(shouldFail(result, { failOnUnexplained: true })).toBe(false);
+  });
+
+  it.each([
+    'another launcher check',
+    'another squad.exe launcher check',
+    'unexpectedly prefers lemmings.exe over lemmings.cmd on Windows',
+    'resolves squad.exe through subprocess PATH without a shell or shim unexpectedly',
+  ])('does not exempt an unreviewed launcher skip: %s', (title) => {
+    const unrelated = reconcile(reportFor('test/mcp-spec-init.test.ts', title, 'skipped'), { platform: 'linux' });
+    expect(unrelated.nonPassing[0].category).toBe('unexplained');
+    expect(shouldFail(unrelated, { failOnUnexplained: true })).toBe(true);
+  });
+
+  it.each([
     'keeps this repository on the complete producer contract',
     'skips the live-team producer audit when the sanitized checkout has no .squad directory',
   ])('accounts for the mutually exclusive live-registry assertion: %s', (title) => {

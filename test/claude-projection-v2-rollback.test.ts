@@ -127,9 +127,11 @@ describe('Claude projection v2: byte-preserving rollback (§15.7)', () => {
     const before = snapshot();
 
     const install = installClients(['claude'], { root, mcp: MCP });
-    for (const p of ['.claude/agents/dallas.md', '.claude/skills/git-workflow/SKILL.md']) {
-      expect(install.find((r) => r.path === p)?.action, p).toBe('skipped');
-    }
+    expect(install.find((r) => r.path === '.claude/agents/dallas.md')?.action).toBe('skipped');
+    // Native Claude skills participate in discovery and override same-name templates.
+    const nativeSkill = '.claude/skills/git-workflow/SKILL.md';
+    expect(install.some((r) => r.path === nativeSkill)).toBe(false);
+    expect(fs.readFileSync(path.join(root, nativeSkill)).toString('base64')).toBe(before.files[nativeSkill]);
     expect(fs.readFileSync(path.join(root, '.claude/agents/scribe.md'), 'utf8')).toContain('Claude projection v3.');
     installClients(['claude'], { root, mcp: MCP });
 
