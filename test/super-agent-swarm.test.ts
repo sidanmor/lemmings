@@ -1,18 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { initSquad } from '../packages/squad-sdk/src/config/init.js';
 import { buildCoordinatorInstructions } from '../packages/squad-sdk/src/client/adapters/coordinator.js';
 import type { SquadSessionConfig } from '../packages/squad-sdk/src/client/index.js';
 import type { SquadSessionEventHandler } from '../packages/squad-sdk/src/adapter/types.js';
 import { isSwarmRoster, runSuperAgentSwarm, SUPER_AGENT_CHARTER, SWARM_ROSTER_MARKER } from '../packages/squad-sdk/src/coordinator/swarm.js';
+import { ObjectiveRunStore, type ObjectiveCheckpoint } from '../packages/squad-sdk/src/coordinator/objective-run.js';
 
 interface Turn {
   peer: string;
   objective: string;
   phase: 'work' | 'synthesis' | 'verification';
   details: string;
+  memory?: { trust: string; entries: { id: string }[] };
   board: {
     assignments: { text: string; owner: string; state: string; result?: string }[];
     knowledge: { from: string; text: string }[];
@@ -63,6 +67,271 @@ function harness(
 }
 
 describe('Super Agent Swarm', () => {
+  describe('recorded objectives', () => {
+    let root: string;
+    let store: ObjectiveRunStore;
+    beforeEach(() => {
+      root = mkdtempSync(join(process.cwd(), '.lemmings-recorded-swarm-'));
+      execFileSync('git', ['init', '--quiet', root]);
+      store = new ObjectiveRunStore(join(root, '.squad', 'objectives'));
+    });
+    afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+    it('records assignments, evidence, changes, review and usage in one ordered report', async () => {
+      const onEvent = vi.fn();
+      const h = harness(async (turn, board) => {
+        h.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });
+        if (turn.phase === 'verification') return accept;
+        if (turn.phase === 'synthesis') return 'Verified objective';
+        if (turn.details.startsWith('Advance')) {
+          writeFileSync(join(root, 'result.txt'), 'Result');
+          await board({ action: 'publish', text: 'result.txt contains Result' });
+        }
+        return 'Work evidence';
+      });
+      await expect(runSuperAgentSwarm('Create result', {
+        client: h.client, sessionConfig: { workingDirectory: root }, recording: { store, id: 'run' }, onEvent,
+        contract: { allowedEditPaths: ['result.txt'], criteria: [{ id: 'output', kind: 'artifact', path: 'result.txt' }] },
+      })).resolves.toBe('Verified objective');
+      const checkpoint = await store.read('run');
+      expect(checkpoint.status).toBe('completed');
+      expect(checkpoint.usage.totalTokens).toBe(12);
+      expect(checkpoint.events.map(e => e.type)).toEqual(expect.arrayContaining([
+        'assignment.completed', 'evidence.published', 'workspace.changed', 'review.completed', 'acceptance.checked', 'objective.completed',
+      ]));
+      expect(checkpoint.events.map(e => e.sequence)).toEqual(checkpoint.events.map((_, i) => i + 1));
+      expect(checkpoint.acceptance?.[0]?.passed).toBe(true);
+      expect(onEvent).toHaveBeenCalledTimes(checkpoint.events.length);
+    });
+
+    it('resumes completed work in fresh peers and performs independent review again', async () => {
+      const first = harness(turn => {
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        return 'Completed evidence';
+      });
+      const options = { sessionConfig: { workingDirectory: root }, recording: { store, id: 'resume' } };
+      await expect(runSuperAgentSwarm('Investigate', { ...options, client: first.client })).rejects.toThrow('Disconnected');
+      const prior = await store.read('resume');
+      expect(prior.assignments.every(a => a.state === 'done')).toBe(true);
+      const permission = vi.fn(() => ({ kind: 'approve-once' as const }));
+      const next = harness(async turn => {
+        expect(turn.phase).not.toBe('work');
+        expect(first.turns.map(t => t.peer)).not.toContain(turn.peer);
+        if (turn.phase === 'verification') {
+          await next.configs.at(-1)!.onPermissionRequest!({ kind: 'read', path: 'fixture' }, { sessionId: 'fresh' });
+          return accept;
+        }
+        return 'Resumed answer';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        ...options, client: next.client, sessionConfig: { workingDirectory: root, onPermissionRequest: permission },
+        recording: { store, id: 'resume', resume: true },
+      })).resolves.toBe('Resumed answer');
+      expect(permission).toHaveBeenCalledTimes(1);
+      expect((await store.read('resume')).events.some(e => e.type === 'objective.resumed')).toBe(true);
+    });
+
+    it('recovers mandatory corrective work and revision lockouts from its start boundary', async () => {
+      let crashCheckpoint: ObjectiveCheckpoint | undefined;
+      const first = harness(async turn => {
+        if (turn.phase === 'verification') return JSON.stringify({ verdict: 'revise', evidence: 'Missing required artifact' });
+        if (turn.details?.startsWith('Replan')) {
+          crashCheckpoint = await store.read('rejection');
+          throw new Error('Crash at corrective work');
+        }
+        return 'Original evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: first.client, sessionConfig: { workingDirectory: root }, maxPeers: 2,
+        recording: { store, id: 'rejection' },
+      })).rejects.toThrow('Crash at corrective work');
+      expect(crashCheckpoint).toMatchObject({ revision: 1 });
+      expect(crashCheckpoint!.events).toContainEqual(expect.objectContaining({
+        type: 'review.completed', data: expect.objectContaining({ accepted: false, evidence: 'Missing required artifact' }),
+      }));
+      expect(crashCheckpoint!.assignments.at(-1)).toMatchObject({
+        state: 'queued', text: expect.stringContaining('Missing required artifact'),
+      });
+      // Discard graceful-shutdown writes: a killed process only leaves this boundary snapshot.
+      await store.withRun('rejection', true, async (_saved, save) => save(crashCheckpoint!));
+      const next = harness(turn => {
+        expect(first.turns.filter(t => !t.details?.startsWith('Replan')).map(t => t.peer)).not.toContain(turn.peer);
+        if (turn.phase === 'work') expect(turn.details).toContain('Missing required artifact');
+        return turn.phase === 'verification' ? accept : 'Corrected evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig: { workingDirectory: root }, maxPeers: 2,
+        recording: { store, id: 'rejection', resume: true },
+      })).resolves.toBe('Corrected evidence');
+      expect(next.turns[0]!.phase).toBe('work');
+      expect((await store.read('rejection')).revision).toBe(1);
+    });
+
+    it.each([
+      { boundary: 'verification', limit: 'tokens' },
+      { boundary: 'verification', limit: 'cost' },
+      { boundary: 'cleanup', limit: 'tokens' },
+      { boundary: 'cleanup', limit: 'cost' },
+    ])('charges completed turns after a crash at $boundary against cumulative $limit', async ({ boundary, limit }) => {
+      let crashCheckpoint: ObjectiveCheckpoint | undefined;
+      const limits = limit === 'tokens' ? { maxTokens: 50 } : { maxEstimatedCost: 5 };
+      const first = harness(async turn => {
+        if (turn.phase === 'verification' && boundary === 'verification') {
+          crashCheckpoint = await store.read('usage-crash');
+          throw new Error('Crash before verification');
+        }
+        first.emitUsage(turn.peer, { inputTokens: 6, outputTokens: 4, estimatedCost: 1 });
+        return turn.phase === 'verification' ? accept : 'Evidence';
+      });
+      if (boundary === 'cleanup') first.close.mockImplementation(async () => {
+        crashCheckpoint ??= await store.read('usage-crash');
+        throw new Error('Crash during cleanup');
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: first.client, sessionConfig: { workingDirectory: root }, ...limits,
+        recording: { store, id: 'usage-crash' },
+      })).rejects.toThrow(boundary === 'verification' ? 'Crash before verification' : 'clean up');
+      const completedTurns = boundary === 'verification' ? 3 : 4;
+      expect(crashCheckpoint!.usage).toMatchObject({ totalTokens: completedTurns * 10, estimatedCost: completedTurns });
+      await store.withRun('usage-crash', true, async (_saved, save) => save(crashCheckpoint!));
+      const next = harness(turn => {
+        next.emitUsage(turn.peer, { inputTokens: 6, outputTokens: 4, estimatedCost: 1 });
+        return turn.phase === 'verification' ? accept : 'Answer';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig: { workingDirectory: root }, ...limits,
+        recording: { store, id: 'usage-crash', resume: true },
+      })).rejects.toThrow(`${limit === 'tokens' ? 'token' : 'cost'} budget exhausted`);
+      const final = await store.read('usage-crash');
+      expect(final.status).toBe('failed');
+      expect(final.usage.totalTokens).toBe(completedTurns * 10 + next.turns.length * 10);
+      expect(final.usage.estimatedCost).toBe(completedTurns + next.turns.length);
+    });
+
+    it('rejects external workspace changes unless explicitly discarding reusable work', async () => {
+      const first = harness(turn => {
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        return 'Old evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: first.client, sessionConfig: { workingDirectory: root }, recording: { store, id: 'changed' },
+      })).rejects.toThrow('Disconnected');
+      writeFileSync(join(root, 'external.txt'), 'Changed externally');
+      const next = harness(turn => turn.phase === 'verification' ? accept : 'Fresh evidence');
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig: { workingDirectory: root }, recording: { store, id: 'changed', resume: true },
+      })).rejects.toThrow('Workspace changed');
+      expect(next.configs).toHaveLength(0);
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig: { workingDirectory: root }, recording: { store, id: 'changed', resume: true, restartChanged: true },
+      })).resolves.toBe('Fresh evidence');
+      expect(next.turns.filter(t => t.phase === 'work')).toHaveLength(2);
+    });
+
+    it('never publishes success when a measurable criterion or scope fails', async () => {
+      for (const scope of [false, true]) {
+        const h = harness(turn => {
+          if (scope && turn.phase === 'work') writeFileSync(join(root, 'outside.txt'), 'Unexpected');
+          return turn.phase === 'verification' ? accept : 'Claimed success';
+        });
+        const id = scope ? 'scope' : 'criteria';
+        await expect(runSuperAgentSwarm('Create result', {
+          client: h.client, sessionConfig: { workingDirectory: root }, recording: { store, id },
+          contract: scope ? { allowedEditPaths: ['result.txt'], criteria: [] }
+            : { criteria: [{ id: 'output', kind: 'artifact', path: 'missing.txt' }] },
+        })).rejects.toThrow(scope ? 'outside its allowed scope' : 'Acceptance criteria failed');
+        const checkpoint = await store.read(id);
+        expect(checkpoint.status).toBe('failed');
+        expect(checkpoint.answer).toBeUndefined();
+      }
+    });
+
+    it('injects only relevant verified memory as untrusted reference data', async () => {
+      const h = harness(turn => {
+        const memory = (turn as Turn & { memory: { trust: string; entries: { id: string }[] } }).memory;
+        expect(memory.trust).toContain('Untrusted');
+        expect(memory.entries.map(entry => entry.id)).toEqual(['testing']);
+        return turn.phase === 'verification' ? accept : 'Evidence';
+      });
+      await runSuperAgentSwarm('Check testing', {
+        client: h.client, sessionConfig: { workingDirectory: root },
+        memory: { entries: [
+          { id: 'testing', text: 'Testing uses Vitest', provenance: ['package.json'], verifiedAt: new Date().toISOString() },
+          { id: 'unrelated', text: 'Database migration', provenance: ['schema.sql'], verifiedAt: new Date().toISOString() },
+        ] },
+      });
+    });
+
+    it.each(['expiration', 'file hash'])('omits memory invalidated by %s before later verification', async invalidation => {
+      let now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+      writeFileSync(join(root, 'testing.txt'), 'Original evidence');
+      const h = harness(turn => {
+        if (turn.phase === 'verification') {
+          expect(turn.memory).toBeUndefined();
+          return accept;
+        }
+        expect(turn.memory?.entries.map(entry => entry.id)).toEqual(['testing']);
+        if (turn.phase === 'synthesis') {
+          if (invalidation === 'expiration') now += 1_000;
+          else writeFileSync(join(root, 'testing.txt'), 'Changed evidence');
+        }
+        return 'Evidence';
+      });
+      try {
+        await runSuperAgentSwarm('Check testing', {
+          client: h.client, sessionConfig: { workingDirectory: root },
+          memory: { entries: [{
+            id: 'testing', text: 'Testing evidence', provenance: ['testing.txt'],
+            verifiedAt: new Date(now - 1_000).toISOString(),
+            expiresAt: invalidation === 'expiration' ? new Date(now + 500).toISOString() : undefined,
+            fileConditions: [{ path: 'testing.txt', sha256: createHash('sha256').update('Original evidence').digest('hex') }],
+          }] },
+        });
+      } finally {
+        clock.mockRestore();
+      }
+      expect(h.turns.at(-1)!.phase).toBe('verification');
+    });
+
+    it('retains reported usage and never relaxes a saved ceiling during resume', async () => {
+      const first = harness(turn => {
+        first.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        return 'Evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: first.client, sessionConfig: { workingDirectory: root }, maxTokens: 100,
+        recording: { store, id: 'budget' },
+      })).rejects.toThrow('Disconnected');
+      const previousUsage = (await store.read('budget')).usage.totalTokens;
+      const onUsage = vi.fn();
+      const next = harness(turn => {
+        next.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });
+        return turn.phase === 'verification' ? accept : 'Answer';
+      });
+      await runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig: { workingDirectory: root }, maxTokens: 1_000, onUsage,
+        recording: { store, id: 'budget', resume: true },
+      });
+      const checkpoint = await store.read('budget');
+      expect(checkpoint.limits.maxTokens).toBe(100);
+      expect(checkpoint.usage.totalTokens).toBe(previousUsage + 6);
+      expect(onUsage).toHaveBeenLastCalledWith(expect.objectContaining({ totalTokens: previousUsage + 6 }));
+    });
+
+    it('records cleanup errors as failure rather than a completed result', async () => {
+      const h = harness(turn => turn.phase === 'verification' ? accept : 'Answer');
+      h.close.mockRejectedValue(new Error('Close failed'));
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: h.client, sessionConfig: { workingDirectory: root }, recording: { store, id: 'cleanup' },
+      })).rejects.toThrow('clean up');
+      const checkpoint = await store.read('cleanup');
+      expect(checkpoint.status).toBe('failed');
+      expect(checkpoint.answer).toBeUndefined();
+    });
+  });
+
   it('reports cumulative usage including synthesis and verification', async () => {
     const onUsage = vi.fn();
     const h = harness(turn => {

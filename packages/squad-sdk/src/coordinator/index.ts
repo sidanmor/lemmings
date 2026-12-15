@@ -5,6 +5,10 @@
  * prompt-based coordinator with a TypeScript program that manages
  * agent sessions, routes work, and observes progress via SDK events.
  */
+export * from './swarm.js';
+export * from './objective-run.js';
+export * from './objective-contract.js';
+export * from './evidence-memory.js';
 
 // --- M3-1 Coordinator ---
 export {

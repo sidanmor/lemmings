@@ -107,6 +107,23 @@ reports `unpricedUsageEvents` when pricing is unavailable. Token/cost budgets
 fail explicitly on missing usage; cost budgets also fail on unknown pricing.
 All pending work is cancelled when a budget is exhausted.
 
+### Recorded objectives
+
+Opt into a flight recorder, acceptance contracts, crash recovery and relevant
+evidence-backed memory from a local shared team:
+
+```shell
+lemmings objective run "Investigate the failing parser test" --id parser --mode quick
+lemmings objective report parser
+lemmings objective resume parser
+```
+
+Use `--contract <json>` for artifact, command and human completion gates, and
+`--memory <json>` for provenance-bearing references. Resume uses fresh peers and
+approvals, revalidates workspace content, and retains cumulative budget ceilings.
+See [Recorded objectives](docs/src/content/docs/features/objective-runs.md) for
+execution modes, report export, memory invalidation and recovery limits.
+
 ## Next steps
 
 - [First session guide](docs/src/content/docs/get-started/first-session.md) — working with your team.
