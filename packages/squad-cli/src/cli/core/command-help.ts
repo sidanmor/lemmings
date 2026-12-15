@@ -30,6 +30,20 @@ function header(cmd: string, version: string, tagline: string): void {
  * one place that needs updating when a new subcommand is added to the CLI.
  */
 const COMMAND_HELP: Record<string, HelpPrinter> = {
+  objective: version => {
+    header('objective', version, 'Recorded, verifiable and resumable local objectives');
+    console.log('Usage: lemmings objective run "<goal>" [--id <id>] [options]');
+    console.log('       lemmings objective resume <id> [--restart-changed] [options]');
+    console.log('       lemmings objective report <id> [--format markdown|json]\n');
+    console.log('Options: --mode quick|thorough, --model <id>, --max-peers <2-32>');
+    console.log('         --max-tokens <N>, --max-cost <USD>, --max-duration <milliseconds>');
+    console.log('         --contract <JSON file>, --memory <JSON file>\n');
+    console.log('Presets are opt-in; explicit ceilings override their defaults.');
+    console.log('Resume retains cumulative ceilings and never reuses approvals.');
+    console.log('Changed workspaces are rejected unless --restart-changed discards saved work.');
+    console.log('Commands and human gates require fresh interactive approvals.');
+    console.log('Records live in .squad/objectives/ and may contain sensitive local evidence.');
+  },
   init: (version) => {
     header('init', version, 'Initialize Lemmings in the current project');
     console.log(`Usage: lemmings init [options]`);

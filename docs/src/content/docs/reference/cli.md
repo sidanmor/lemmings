@@ -72,6 +72,9 @@ standalone options that require published fork artifacts.
 | `lemmings aspire` | Launch Aspire dashboard for observability | No |
 | `lemmings aspire --docker` | Force Docker mode for Aspire | No |
 | `lemmings dashboard` | Live local page of the team's Claude Code sessions on 127.0.0.1 (`stop`, `status`, `--detach`, `--open`, `--session <id>`, `--stream <file>`); see [Claude Code plugin](../features/claude-code-plugin.md#team-dashboard) | No |
+| `lemmings objective run "<goal>" [--id <id>]` | Opt into a recorded local swarm objective; `--mode quick\|thorough`, explicit budget overrides, `--contract <json>` and `--memory <json>` | Yes |
+| `lemmings objective resume <id> [--restart-changed]` | Resume with fresh peers/approvals and cumulative ceilings; changed content requires explicit restart | Yes |
+| `lemmings objective report <id> [--format markdown\|json]` | Export a local objective's timeline, acceptance evidence, usage and result without running agents; see [Recorded objectives](../features/objective-runs.md) | Yes |
 | `lemmings upstream add\|remove\|list\|sync` | Manage upstream Squad sources | Yes |
 | `copilot --agent lemmings` | Launch the native Copilot coordinator in an initialized project (or use `/agent lemmings` in Copilot CLI) | Yes |
 | `lemmings nap` | Context hygiene (compress, prune, archive .squad/ state) | Yes |

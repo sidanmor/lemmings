@@ -198,6 +198,9 @@ async function main(): Promise<void> {
     console.log(`             Usage: roles [--category <name>] [--search <query>]`);
     console.log(`  ${BOLD}cost${RESET}       Report token usage from orchestration logs`);
     console.log(`             Flags: --all, --agent <name>`);
+    console.log(`  ${BOLD}objective${RESET}  Run, resume or export a recorded objective`);
+    console.log(`             Usage: objective run "<goal>" | resume <id> | report <id>`);
+    console.log(`             Flags: --mode quick|thorough, --contract <json>, --memory <json>`);
     console.log(`  ${BOLD}triage${RESET}     Scan for work and categorize issues`);
     console.log(`             Usage: triage [--interval <minutes>] [--execute]`);
     console.log(`             Default: checks every 10 minutes (Ctrl+C to stop)`);
@@ -348,6 +351,12 @@ async function main(): Promise<void> {
   }
 
   // Route subcommands
+  if (cmd === 'objective') {
+    const { runObjective } = await import('./cli/commands/objective.js');
+    await runObjective(args.slice(1), getSquadStartDir());
+    return;
+  }
+
   if (cmd === 'init') {
     const { values, positionals } = parseArgs({
       args: args.slice(1), allowPositionals: true, strict: false,
