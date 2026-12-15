@@ -196,11 +196,8 @@ async function main(): Promise<void> {
     console.log(`  ${BOLD}status${RESET}     Show which squad is active and why`);
     console.log(`  ${BOLD}roles${RESET}      List built-in Squad roles`);
     console.log(`             Usage: roles [--category <name>] [--search <query>]`);
-    console.log(`  ${BOLD}cost${RESET}       Report token usage from orchestration logs`);
-    console.log(`             Flags: --all, --agent <name>`);
-    console.log(`  ${BOLD}objective${RESET}  Run, resume or export a recorded objective`);
-    console.log(`             Usage: objective run "<goal>" | resume <id> | report <id>`);
-    console.log(`             Flags: --mode quick|thorough, --contract <json>, --memory <json>`);
+    console.log(`  ${BOLD}cost${RESET}       Report token usage from orchestration logs [--all, --agent <name>]`);
+    console.log(`  ${BOLD}objective${RESET}  Run, resume or export recorded objectives (objective --help for options)`);
     console.log(`  ${BOLD}triage${RESET}     Scan for work and categorize issues`);
     console.log(`             Usage: triage [--interval <minutes>] [--execute]`);
     console.log(`             Default: checks every 10 minutes (Ctrl+C to stop)`);

@@ -119,6 +119,7 @@ describe('printCommandHelp', () => {
       'memory',
       'migrate',
       'nap',
+      'objective',
       'plugin',
       'preset',
       'rc',
@@ -195,6 +196,19 @@ describe.skipIf(!cliBuilt)('squad <cmd> --help end-to-end', () => {
 
   afterAll(() => {
     rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it.each(['--help', '-h'])('objective %s prints detailed help without starting work', async flag => {
+    const { stdout, stderr } = await runSquad(['objective', flag], tempDir);
+    const out = stdout + stderr;
+    expect(out).toContain('Usage: lemmings objective run');
+    expect(out).toContain('lemmings objective resume');
+    expect(out).toContain('lemmings objective report');
+    expect(out).toContain('--mode quick|thorough');
+    expect(out).toContain('--contract');
+    expect(out).toContain('--memory');
+    expect(existsSync(join(tempDir, '.squad'))).toBe(false);
+    expect(existsSync(join(tempDir, '.github'))).toBe(false);
   });
 
   it('init --help prints help and does NOT scaffold files', async () => {
