@@ -406,6 +406,88 @@ describe('Super Agent Swarm', () => {
       });
     });
 
+    it.each([false, true])('refuses stale retained input evidence changed during resumed work (ignored: %s)', async ignored => {
+      if (ignored) writeFileSync(join(root, '.gitignore'), 'a.txt\nb.txt\n');
+      writeFileSync(join(root, 'a.txt'), 'Original A');
+      writeFileSync(join(root, 'b.txt'), 'Original B');
+      let completedReads = 0;
+      let release!: () => void;
+      const bothRead = new Promise<void>(resolve => { release = resolve; });
+      const first = harness(async (turn, _board, readInput) => {
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        const path = turn.details.startsWith('Advance') ? 'a.txt' : 'b.txt';
+        const input = await readInput(path);
+        if (++completedReads === 2) release();
+        await bothRead;
+        return `${path}: ${input.content}`;
+      });
+      const options = { sessionConfig: { workingDirectory: root }, readOnlyFiles: ['a.txt', 'b.txt'] };
+      await expect(runSuperAgentSwarm('Investigate A and B', {
+        ...options, client: first.client, recording: { store, id: 'stale-retained' },
+      })).rejects.toThrow('Disconnected');
+      writeFileSync(join(root, 'a.txt'), 'Changed A');
+      const next = harness(async (turn, _board, readInput) => {
+        if (turn.phase === 'work') {
+          expect(turn.details).toContain('Advance');
+          expect(turn.board.assignments[1]!.result).toBe('b.txt: Original B');
+          await readInput('a.txt');
+          writeFileSync(join(root, 'b.txt'), 'Changed during resumed A');
+        }
+        return turn.phase === 'verification' ? accept : 'Stale evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate A and B', {
+        ...options, client: next.client,
+        recording: { store, id: 'stale-retained', resume: true, recoverChanged: true },
+      })).rejects.toThrow('Restricted input changed');
+      expect(next.turns.map(turn => turn.phase)).toEqual(['work']);
+      const checkpoint = await store.read('stale-retained');
+      expect(checkpoint.status).toBe('failed');
+      expect(checkpoint.events.find(event => event.type === 'objective.recovery-planned')?.data).toMatchObject({
+        retained: [{ id: 2, coverage: 'verified-file-reads' }], invalidated: [{ id: 1 }],
+      });
+      expect(checkpoint.events.some(event => event.type === 'objective.completed')).toBe(false);
+    });
+
+    it.each(['synthesis', 'verification', 'acceptance', 'cleanup', 'recording'] as const)(
+      'does not record success when completed input evidence changes during %s', async boundary => {
+        writeFileSync(join(root, 'a.txt'), 'Original');
+        const changeInput = () => writeFileSync(join(root, 'a.txt'), `Changed during ${boundary}`);
+        const h = harness(async (turn, _board, readInput) => {
+          if (turn.phase === 'work') await readInput('a.txt');
+          if (turn.phase === boundary) changeInput();
+          return turn.phase === 'verification' ? accept : 'Evidence';
+        });
+        if (boundary === 'cleanup') h.close.mockImplementationOnce(async () => { changeInput(); });
+        await expect(runSuperAgentSwarm('Investigate', {
+          client: h.client, sessionConfig: { workingDirectory: root }, readOnlyFiles: ['a.txt'],
+          recording: { store, id: 'stale-completion' },
+          onEvent: event => { if (boundary === 'recording' && event.type === 'objective.completed') changeInput(); },
+          contract: { criteria: [{ id: 'authorized-check', kind: 'command', command: 'check', args: [] }] },
+          checkAcceptance: async () => {
+            if (boundary === 'acceptance') changeInput();
+            return { id: 'authorized-check', passed: true, evidence: 'Caller-owned check passed' };
+          },
+        })).rejects.toThrow('Restricted input changed');
+        const checkpoint = await store.read('stale-completion');
+        expect(checkpoint.status).toBe('failed');
+        expect(checkpoint.answer).toBeUndefined();
+        expect(checkpoint.events.findLast(event => event.type === 'objective.failed')?.data.error)
+          .toContain('Restricted input changed');
+      },
+    );
+
+    it('refuses stale completed input evidence without a recorder', async () => {
+      writeFileSync(join(root, 'a.txt'), 'Original');
+      const h = harness(async (turn, _board, readInput) => {
+        if (turn.phase === 'work') await readInput('a.txt');
+        if (turn.phase === 'verification') writeFileSync(join(root, 'a.txt'), 'Changed during review');
+        return turn.phase === 'verification' ? accept : 'Evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: h.client, sessionConfig: { workingDirectory: root }, readOnlyFiles: ['a.txt'],
+      })).rejects.toThrow('Restricted input changed');
+    });
+
     it.each([false, true])('discards all restricted work on explicit restart after an input changes (ignored: %s)', async ignored => {
       if (ignored) writeFileSync(join(root, '.gitignore'), 'a.txt\nb.txt\n');
       writeFileSync(join(root, 'a.txt'), 'Original A');

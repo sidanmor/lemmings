@@ -59,6 +59,25 @@ afterEach(async () => {
 });
 
 describe('isolated objective experiments', { timeout: 30_000 }, () => {
+  it.each([
+    { kind: ['arena'] }, { kind: ['lab'] }, { kind: null }, { kind: 1 }, { kind: {} },
+  ])('rejects non-string experiment kind $kind before starting work', async ({ kind }) => {
+    const malformed = JSON.parse(JSON.stringify({ ...manifest, kind }));
+    expect(() => validateObjectiveExperiment(malformed)).toThrow('kind');
+    await expect(runObjectiveExperiment(malformed, options)).rejects.toThrow('kind');
+    expect(options.authorize).not.toHaveBeenCalled();
+    expect(options.run).not.toHaveBeenCalled();
+    expect(options.compare).not.toHaveBeenCalled();
+  });
+
+  it('requires arena shape while allowing a one-configuration lab matrix', () => {
+    const cases = [...manifest.cases, { ...manifest.cases[0]!, id: 'another' }];
+    const configurations = [manifest.configurations[0]!];
+    expect(() => validateObjectiveExperiment({ ...manifest, configurations })).toThrow('arena');
+    expect(() => validateObjectiveExperiment({ ...manifest, cases })).toThrow('arena');
+    expect(() => validateObjectiveExperiment({ ...manifest, kind: 'lab', cases, configurations })).not.toThrow();
+  });
+
   it.each(['arena', 'lab'] as const)('repeats %s runs alongside recorded objectives without dirtying committed inputs', async kind => {
     manifest.kind = kind;
     const recordings = join(root, '.squad', 'objectives');

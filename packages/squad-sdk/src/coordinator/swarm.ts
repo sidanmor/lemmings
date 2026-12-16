@@ -292,6 +292,19 @@ async function executeSwarm(
     events.push(entry);
     options.onEvent?.(structuredClone(entry));
   }
+  async function validateCompletedInputs(): Promise<void> {
+    if (!readOnlyFiles) return;
+    for (const item of work) {
+      if (item.state !== 'done') continue;
+      const inputs = item.inputReads ?? (item.recovery?.schema === 'restricted-files/v1' ? item.recovery.workspace : {});
+      for (const [path, hash] of Object.entries(inputs)) {
+        signal.throwIfAborted();
+        if ((await readObjectiveInput(root!, path)).sha256 !== hash) {
+          throw new Error(`Restricted input changed after assignment completion: ${path}`);
+        }
+      }
+    }
+  }
   let persistence = Promise.resolve();
   function persist(status: ObjectiveCheckpoint['status'] = 'running', result?: { answer?: string; error?: string }): Promise<void> {
     if (!save) return Promise.resolve();
@@ -300,6 +313,7 @@ async function executeSwarm(
       const changed = [...new Set([...Object.keys(lastWorkspace), ...Object.keys(workspace)])]
         .filter(path => workspace[path] !== lastWorkspace[path]);
       if (changed.length) event('workspace.changed', { paths: changed });
+      if (status === 'completed') await validateCompletedInputs();
       lastWorkspace = workspace;
       await save({
         schema: 'lemmings-objective/v1', id: options.recording!.id, objective, workingDirectory: root!,
@@ -654,6 +668,7 @@ async function executeSwarm(
       event('phase.changed', { phase, revision });
       await drain();
       await persist();
+      await validateCompletedInputs();
       const author = leader();
       phase = 'synthesis';
       event('phase.changed', { phase, peer: author.id });
@@ -685,6 +700,7 @@ async function executeSwarm(
       }
       if (review.accepted) {
         signal.throwIfAborted();
+        await validateCompletedInputs();
         verifiedAnswer = answer;
         return answer;
       }
@@ -721,9 +737,16 @@ async function executeSwarm(
       throw error;
     }
     if (verifiedAnswer !== undefined) {
-      signal.throwIfAborted();
-      event('objective.completed');
-      await persist('completed', { answer: verifiedAnswer });
+      try {
+        signal.throwIfAborted();
+        await validateCompletedInputs();
+        event('objective.completed');
+        await persist('completed', { answer: verifiedAnswer });
+      } catch (error) {
+        event('objective.failed', { error: error instanceof Error ? error.message : String(error) });
+        await persist('failed', { error: error instanceof Error ? error.message : String(error) });
+        throw error;
+      }
     }
   }
 }

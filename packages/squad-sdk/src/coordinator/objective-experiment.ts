@@ -71,7 +71,7 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 
 export function validateObjectiveExperiment(value: unknown): asserts value is ObjectiveExperimentManifest {
-  if (!object(value) || value.schema !== 'lemmings-experiment/v1' || !['arena', 'lab'].includes(String(value.kind)) ||
+  if (!object(value) || value.schema !== 'lemmings-experiment/v1' || typeof value.kind !== 'string' || !['arena', 'lab'].includes(value.kind) ||
       !Array.isArray(value.cases) || !value.cases.length || !Array.isArray(value.configurations) || !value.configurations.length ||
       value.cases.length * value.configurations.length > 100) {
     throw new Error('An experiment requires a supported schema, kind and 1-100 case/configuration pairs.');
