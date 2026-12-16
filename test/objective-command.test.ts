@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runSuperAgentSwarm, SWARM_ROSTER_MARKER, clearResolveSquadCache } from '@bradygaster/squad-sdk';
 import { parseObjectiveArgs, runObjective } from '../packages/squad-cli/src/cli/commands/objective.js';
+import { withObjectiveRuntime } from '../packages/squad-cli/src/cli/commands/objective-runtime.js';
 
 const client = vi.hoisted(() => ({ disconnect: vi.fn(async () => []) }));
 vi.mock('@bradygaster/squad-sdk/client', () => ({ SquadClient: class { constructor() { return client; } } }));
@@ -44,6 +45,8 @@ describe('objective CLI', () => {
     ['run', 'Goal', '--max-peers', '33'], ['run', 'Goal', '--max-duration', '2147483648'],
     ['run', 'Goal', '--restart-changed'], ['report', 'one', '--memory', 'entries.json'],
     ['resume', 'one', '--id', 'two'], ['run', 'Goal', '--unknown'],
+    ['run', 'Goal', '--recover-changed'], ['resume', 'one', '--restart-changed', '--recover-changed'],
+    ['run', 'Goal', '--read-only-file', '../escape'], ['run', 'Goal', '--read-only-file', ''],
   ])('rejects invalid arguments %j before any work', args => {
     expect(() => parseObjectiveArgs(args)).toThrow();
   });
@@ -92,5 +95,29 @@ describe('objective CLI', () => {
       else Reflect.deleteProperty(process.stdin, 'isTTY');
     }
     expect(client.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps generation and comparison sessions tool-disabled even when a provider requests permissions', async () => {
+    vi.mocked(runSuperAgentSwarm).mockImplementationOnce(async (_objective, options) => {
+      expect(options.sessionConfig?.availableTools).toEqual([]);
+      await expect(options.sessionConfig!.onPermissionRequest!({
+        kind: 'shell', fullCommandText: 'must not run',
+      }, { sessionId: 'read-only' })).rejects.toThrow('cannot execute tools');
+      return 'Read-only result';
+    });
+    await expect(withObjectiveRuntime(root, runtime => runtime.execute('Propose only', {
+      readOnly: true, maxTokens: 1000,
+    }))).resolves.toBe('Read-only result');
+    expect(client.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes explicit restricted input scopes to the runner without changing default tools', async () => {
+    const parsed = parseObjectiveArgs([
+      'resume', 'investigation', '--recover-changed', '--read-only-file', 'a.txt', '--read-only-file', 'b.txt',
+    ]);
+    expect(parsed.values['read-only-file']).toEqual(['a.txt', 'b.txt']);
+    await writeFile(join(root, 'a.txt'), 'input');
+    await runObjective(['run', 'Inspect input', '--read-only-file', 'a.txt'], root);
+    expect(runSuperAgentSwarm).toHaveBeenCalledWith('Inspect input', expect.objectContaining({ readOnlyFiles: ['a.txt'] }));
   });
 });

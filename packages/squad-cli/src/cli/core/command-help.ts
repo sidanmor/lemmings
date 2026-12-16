@@ -33,14 +33,26 @@ const COMMAND_HELP: Record<string, HelpPrinter> = {
   objective: version => {
     header('objective', version, 'Recorded, verifiable and resumable local objectives');
     console.log('Usage: lemmings objective run "<goal>" [--id <id>] [options]');
-    console.log('       lemmings objective resume <id> [--restart-changed] [options]');
-    console.log('       lemmings objective report <id> [--format markdown|json]\n');
+    console.log('       lemmings objective resume <id> [--restart-changed|--recover-changed] [options]');
+    console.log('       lemmings objective report <id> [--format markdown|json|html] [--out <new file>]');
+    console.log('       lemmings objective contract <spec file> [--model <id>] [--out <draft.json>]');
+    console.log('       lemmings objective approve-contract <draft.json> --out <contract.json>');
+    console.log('       lemmings objective arena <manifest.json> [--id <id>]');
+    console.log('       lemmings objective lab <manifest.json> [--id <id>]');
+    console.log('       lemmings objective bundle <id> [--redact <literal>] [--out <new file>]\n');
     console.log('Options: --mode quick|thorough, --model <id>, --max-peers <2-32>');
     console.log('         --max-tokens <N>, --max-cost <USD>, --max-duration <milliseconds>');
     console.log('         --contract <JSON file>, --memory <JSON file>\n');
+    console.log('         --read-only-file <relative file> (repeatable; restricts all peers to reading these files)');
     console.log('Presets are opt-in; explicit ceilings override their defaults.');
     console.log('Resume retains cumulative ceilings and never reuses approvals.');
-    console.log('Changed workspaces are rejected unless --restart-changed discards saved work.');
+    console.log('Changed workspaces require --restart-changed or conservative --recover-changed.');
+    console.log('--recover-changed retains only results with verifiably unchanged inputs.');
+    console.log('HTML reports and bundle previews use best-effort redaction, not guaranteed secret removal.');
+    console.log('Raw Markdown/JSON reports are not redacted.');
+    console.log('Bundle export and contract approval require reviewing the exact digest in an interactive terminal.');
+    console.log('Arena/lab runs require explicit approval, budgets and a clean committed workspace.');
+    console.log('Detached worktrees are retained for inspection; alternatives are never auto-merged.');
     console.log('Commands and human gates require fresh interactive approvals.');
     console.log('Records live in .squad/objectives/ and may contain sensitive local evidence.');
   },

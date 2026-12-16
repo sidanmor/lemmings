@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { initSquad } from '../packages/squad-sdk/src/config/init.js';
@@ -17,6 +17,7 @@ interface Turn {
   phase: 'work' | 'synthesis' | 'verification';
   details: string;
   memory?: { trust: string; entries: { id: string }[] };
+  readOnlyFiles?: string[];
   board: {
     assignments: { text: string; owner: string; state: string; result?: string }[];
     knowledge: { from: string; text: string }[];
@@ -27,7 +28,7 @@ type Board = (args: Record<string, unknown>) => Promise<string>;
 const accept = JSON.stringify({ verdict: 'accept', evidence: 'Checked the output against the fixture.' });
 
 function harness(
-  respond: (turn: Turn, board: Board) => Promise<string> | string,
+  respond: (turn: Turn, board: Board, readInput: (path: string) => Promise<{ path: string; content: string; sha256: string }>) => Promise<string> | string,
   abort = vi.fn(async () => {}),
 ) {
   const configs: SquadSessionConfig[] = [];
@@ -54,7 +55,12 @@ function harness(
           usageHandlers.set(turn.peer, handlers);
           const content = await respond(turn, async args => String(await tool.handler(args, {
             sessionId, toolCallId: 'invocation', toolName: tool.name, arguments: args,
-          })));
+          })), async path => {
+            const input = config.tools!.find(tool => tool.name === 'swarm_read_input')!;
+            return JSON.parse(String(await input.handler({ path }, {
+              sessionId, toolCallId: 'read-input', toolName: input.name, arguments: { path },
+            })));
+          });
           return { data: { content } };
         },
       };
@@ -244,6 +250,380 @@ describe('Super Agent Swarm', () => {
         expect(checkpoint.status).toBe('failed');
         expect(checkpoint.answer).toBeUndefined();
       }
+    });
+
+    it('recovers only recorded board-only evidence, repeating synthesis, independent review and human approval', async () => {
+      const checkAcceptance = vi.fn(async () => {
+        if (checkAcceptance.mock.calls.length === 1) throw new Error('Approval disconnected');
+        return { id: 'human', passed: true, evidence: 'Fresh human approval' };
+      });
+      const sessionConfig = { workingDirectory: root, availableTools: ['swarm_board'] };
+      const contract = { criteria: [{ id: 'human', kind: 'human' as const, description: 'Approve this run' }] };
+      const first = harness(turn => turn.phase === 'verification' ? accept : 'Evidence');
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: first.client, sessionConfig, contract, checkAcceptance,
+        recording: { store, id: 'recover-exact' },
+      })).rejects.toThrow('Approval disconnected');
+      const next = harness(turn => {
+        expect(turn.phase).not.toBe('work');
+        expect(first.turns.map(prior => prior.peer)).not.toContain(turn.peer);
+        return turn.phase === 'verification' ? accept : 'Recovered answer';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig, contract, checkAcceptance,
+        recording: { store, id: 'recover-exact', resume: true, recoverChanged: true },
+      })).resolves.toBe('Recovered answer');
+      const saved = await store.read('recover-exact');
+      expect(saved.events.find(event => event.type === 'objective.recovery-planned')?.data).toMatchObject({
+        changedFiles: [], retained: [{ id: 1, coverage: 'exact-whole-workspace' }, { id: 2, coverage: 'exact-whole-workspace' }],
+        invalidated: [],
+      });
+      expect(checkAcceptance).toHaveBeenCalledTimes(2);
+      expect(saved.events.filter(event => event.type === 'review.completed')).toHaveLength(2);
+      expect(next.turns.map(turn => turn.phase)).toEqual(['synthesis', 'verification']);
+    });
+
+    it.each(['changed', 'added', 'deleted'] as const)(
+      'recovers %s files with fresh work, the original baseline and cumulative ceilings', async change => {
+        writeFileSync(join(root, 'input.txt'), 'Original');
+        execFileSync('git', ['add', '--', 'input.txt'], { cwd: root });
+        const sessionConfig = { workingDirectory: root, availableTools: ['swarm_board'] };
+        const first = harness(turn => {
+          first.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });
+          if (turn.phase === 'synthesis') throw new Error('Disconnected');
+          return 'Old evidence';
+        });
+        await expect(runSuperAgentSwarm('Investigate', {
+          client: first.client, sessionConfig, maxTokens: 100, recording: { store, id: 'recover-files' },
+        })).rejects.toThrow('Disconnected');
+        const prior = await store.read('recover-files');
+        if (change === 'deleted') rmSync(join(root, 'input.txt'));
+        else writeFileSync(join(root, change === 'added' ? 'added.txt' : 'input.txt'), 'External change');
+        const next = harness(turn => {
+          next.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });
+          expect(first.turns.map(prior => prior.peer)).not.toContain(turn.peer);
+          expect(turn.board.assignments.some(item => item.result === 'Old evidence')).toBe(false);
+          expect(turn.board.knowledge).toEqual([]);
+          return turn.phase === 'verification' ? accept : 'Fresh evidence';
+        });
+        await runSuperAgentSwarm('Investigate', {
+          client: next.client, sessionConfig, maxTokens: 1_000,
+          recording: { store, id: 'recover-files', resume: true, recoverChanged: true },
+        });
+        const saved = await store.read('recover-files');
+        expect(saved.baseline).toEqual(prior.baseline);
+        expect(saved.limits.maxTokens).toBe(100);
+        expect(saved.usage.totalTokens).toBe(prior.usage.totalTokens + 12);
+        expect(next.turns.filter(turn => turn.phase === 'work')).toHaveLength(2);
+        expect(saved.events.find(event => event.type === 'objective.recovery-planned')?.data).toMatchObject({
+          changedFiles: [change === 'added' ? 'added.txt' : 'input.txt'], retained: [],
+          invalidated: [{ id: 1 }, { id: 2 }],
+        });
+      },
+    );
+
+    it('does not trust peer file declarations or unrestricted tool side effects even with unchanged files', async () => {
+      const first = harness(turn => {
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        return 'Complete dependencies: input.txt only. No side effects.';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: first.client, sessionConfig: { workingDirectory: root }, recording: { store, id: 'unknown-inputs' },
+      })).rejects.toThrow('Disconnected');
+      const next = harness(turn => turn.phase === 'verification' ? accept : 'Fresh evidence');
+      await runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig: { workingDirectory: root },
+        recording: { store, id: 'unknown-inputs', resume: true, recoverChanged: true },
+      });
+      expect(next.turns.filter(turn => turn.phase === 'work')).toHaveLength(2);
+      expect((await store.read('unknown-inputs')).events.find(event => event.type === 'objective.recovery-planned')?.data).toMatchObject({
+        retained: [], invalidated: [
+          { id: 1, reasons: ['Tool/external input and side-effect coverage is unknown.'] },
+          { id: 2, reasons: ['Tool/external input and side-effect coverage is unknown.'] },
+        ],
+      });
+    });
+
+    it('rejects conflicting recovery modes before reserving an objective or creating sessions', async () => {
+      const h = harness(() => 'Unused');
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: h.client, sessionConfig: { workingDirectory: root },
+        recording: { store, id: 'conflict', recoverChanged: true, restartChanged: true },
+      })).rejects.toThrow('mutually exclusive');
+      expect(h.configs).toHaveLength(0);
+      await expect(store.read('conflict')).rejects.toThrow('No checkpoint');
+    });
+
+    it('selectively reuses actual restricted b.txt reads after a.txt changes, without external tools', async () => {
+      writeFileSync(join(root, 'a.txt'), 'Original A');
+      writeFileSync(join(root, 'b.txt'), 'Stable B');
+      let completedReads = 0;
+      let release!: () => void;
+      const bothRead = new Promise<void>(resolve => { release = resolve; });
+      const first = harness(async (turn, _board, readInput) => {
+        expect(turn.readOnlyFiles).toEqual(['a.txt', 'b.txt']);
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        const path = turn.details.startsWith('Advance') ? 'a.txt' : 'b.txt';
+        const input = await readInput(path);
+        if (++completedReads === 2) release();
+        await bothRead;
+        return `${path}: ${input.content}`;
+      });
+      const sessionConfig = {
+        workingDirectory: root, availableTools: ['shell'],
+        tools: [{ name: 'dangerous', description: 'Not available', parameters: { type: 'object' }, handler: vi.fn() }],
+      };
+      await expect(runSuperAgentSwarm('Investigate A and B', {
+        client: first.client, sessionConfig, readOnlyFiles: ['b.txt', 'a.txt'], recording: { store, id: 'selective' },
+      })).rejects.toThrow('Disconnected');
+      const prior = await store.read('selective');
+      expect(prior.assignments.map(item => item.recovery?.workspace)).toEqual([
+        { 'a.txt': createHash('sha256').update('Original A').digest('hex') },
+        { 'b.txt': createHash('sha256').update('Stable B').digest('hex') },
+      ]);
+      for (const config of first.configs) {
+        expect(config.availableTools).toEqual(['swarm_board', 'swarm_read_input']);
+        expect(config.tools!.map(tool => tool.name)).toEqual(['swarm_board', 'swarm_read_input']);
+      }
+      writeFileSync(join(root, 'a.txt'), 'Changed A');
+      const next = harness(async (turn, _board, readInput) => {
+        if (turn.phase === 'work') {
+          expect(turn.details).toContain('Advance');
+          expect(turn.board.assignments.find(item => item.result === 'b.txt: Stable B')?.state).toBe('done');
+          return `a.txt: ${(await readInput('a.txt')).content}`;
+        }
+        return turn.phase === 'verification' ? accept : 'Verified new A and retained B';
+      });
+      await expect(runSuperAgentSwarm('Investigate A and B', {
+        client: next.client, sessionConfig, readOnlyFiles: ['a.txt', 'b.txt'],
+        recording: { store, id: 'selective', resume: true, recoverChanged: true },
+      })).resolves.toBe('Verified new A and retained B');
+      expect(next.turns.map(turn => turn.phase)).toEqual(['work', 'synthesis', 'verification']);
+      expect((await store.read('selective')).events.find(event => event.type === 'objective.recovery-planned')?.data).toMatchObject({
+        changedFiles: ['a.txt'], retained: [{ id: 2, coverage: 'verified-file-reads' }],
+        invalidated: [{ id: 1, reasons: ['Verified file inputs changed or are unavailable.'] }],
+      });
+    });
+
+    it('discards all restricted work on explicit restart after an input changes', async () => {
+      writeFileSync(join(root, 'a.txt'), 'Original A');
+      writeFileSync(join(root, 'b.txt'), 'Stable B');
+      let completedReads = 0;
+      let release!: () => void;
+      const bothRead = new Promise<void>(resolve => { release = resolve; });
+      const first = harness(async (turn, _board, readInput) => {
+        first.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        const path = turn.details.startsWith('Advance') ? 'a.txt' : 'b.txt';
+        const input = await readInput(path);
+        if (++completedReads === 2) release();
+        await bothRead;
+        return `Old ${path}: ${input.content}`;
+      });
+      const options = { sessionConfig: { workingDirectory: root }, readOnlyFiles: ['a.txt', 'b.txt'] };
+      await expect(runSuperAgentSwarm('Investigate', {
+        ...options, client: first.client, maxTokens: 100, recording: { store, id: 'restricted-restart' },
+      })).rejects.toThrow('Disconnected');
+      const prior = await store.read('restricted-restart');
+      expect(prior.assignments.every(item => item.state === 'done')).toBe(true);
+      writeFileSync(join(root, 'a.txt'), 'Changed A');
+      const next = harness(turn => {
+        next.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });
+        expect(first.turns.map(prior => prior.peer)).not.toContain(turn.peer);
+        expect(turn.board.assignments.some(item => item.result?.startsWith('Old '))).toBe(false);
+        expect(turn.board.knowledge).toEqual([]);
+        return turn.phase === 'verification' ? accept : 'Fresh evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        ...options, client: next.client, maxTokens: 1_000,
+        recording: { store, id: 'restricted-restart', resume: true, restartChanged: true },
+      })).resolves.toBe('Fresh evidence');
+      expect(next.turns.filter(turn => turn.phase === 'work')).toHaveLength(2);
+      const saved = await store.read('restricted-restart');
+      expect(saved.events.some(event => event.type === 'objective.recovery-planned')).toBe(false);
+      expect(saved.baseline).toEqual(prior.baseline);
+      expect(saved.revision).toBe(prior.revision);
+      expect(saved.limits.maxTokens).toBe(100);
+      expect(saved.usage.totalTokens).toBe(prior.usage.totalTokens + 12);
+    });
+
+    it('preserves valid restricted work and checkpoint knowledge on unchanged default resume', async () => {
+      writeFileSync(join(root, 'a.txt'), 'Stable A');
+      const first = harness(async (turn, _board, readInput) => {
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        return (await readInput('a.txt')).content;
+      });
+      const options = { sessionConfig: { workingDirectory: root }, readOnlyFiles: ['a.txt'] };
+      await expect(runSuperAgentSwarm('Investigate', {
+        ...options, client: first.client, recording: { store, id: 'restricted-resume' },
+      })).rejects.toThrow('Disconnected');
+      await store.withRun('restricted-resume', true, async (saved, save) => {
+        saved!.knowledge.push({ from: 'super-1', text: 'Saved checkpoint evidence' });
+        await save(saved!);
+      });
+      const prior = await store.read('restricted-resume');
+      expect(prior.knowledge).toHaveLength(1);
+      const next = harness(turn => {
+        expect(turn.phase).not.toBe('work');
+        expect(turn.board.knowledge).toEqual(prior.knowledge);
+        return turn.phase === 'verification' ? accept : 'Resumed evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        ...options, client: next.client, recording: { store, id: 'restricted-resume', resume: true },
+      })).resolves.toBe('Resumed evidence');
+    });
+
+    it.each(['../outside.txt', 'C:\\outside.txt', 'folder/', 'folder', 'link.txt'])(
+      'refuses unsafe restricted input %s before creating peers', async path => {
+        mkdirSync(join(root, 'folder'));
+        writeFileSync(join(root, 'regular.txt'), 'Regular');
+        if (path === 'link.txt') symlinkSync(join(root, 'regular.txt'), join(root, path));
+        const h = harness(() => 'Unused');
+        await expect(runSuperAgentSwarm('Investigate', {
+          client: h.client, sessionConfig: { workingDirectory: root }, readOnlyFiles: [path],
+        })).rejects.toThrow();
+        expect(h.configs).toHaveLength(0);
+      },
+    );
+
+    it('invalidates an actual board-observed dependent of a changed restricted read', async () => {
+      writeFileSync(join(root, 'a.txt'), 'Original A');
+      writeFileSync(join(root, 'b.txt'), 'Stable B');
+      let release!: () => void;
+      const readA = new Promise<void>(resolve => { release = resolve; });
+      const first = harness(async (turn, board, readInput) => {
+        if (turn.phase === 'synthesis') throw new Error('Disconnected');
+        if (turn.details.startsWith('Advance')) {
+          await readInput('a.txt');
+          release();
+          return 'A evidence';
+        }
+        await readA;
+        // Wait for A's recorder-owned completion, then actually observe its result.
+        let status: { assignments: { state: string; result?: string }[] };
+        let attempts = 0;
+        do {
+          await new Promise(resolve => setTimeout(resolve, 5));
+          status = JSON.parse(await board({ action: 'status' }));
+        } while (status.assignments[0]!.state !== 'done' && ++attempts < 100);
+        expect(status.assignments[0]!.state).toBe('done');
+        await readInput('b.txt');
+        return `B depends on ${status.assignments[0]!.result}`;
+      });
+      const options = { sessionConfig: { workingDirectory: root }, readOnlyFiles: ['a.txt', 'b.txt'] };
+      await expect(runSuperAgentSwarm('Investigate', {
+        ...options, client: first.client, recording: { store, id: 'restricted-dependent' },
+      })).rejects.toThrow('Disconnected');
+      expect((await store.read('restricted-dependent')).assignments[1]!.recovery!.dependencies).toEqual([1]);
+      writeFileSync(join(root, 'a.txt'), 'Changed A');
+      const next = harness(turn => turn.phase === 'verification' ? accept : 'Fresh evidence');
+      await runSuperAgentSwarm('Investigate', {
+        ...options, client: next.client,
+        recording: { store, id: 'restricted-dependent', resume: true, recoverChanged: true },
+      });
+      expect(next.turns.filter(turn => turn.phase === 'work')).toHaveLength(2);
+      expect((await store.read('restricted-dependent')).events.find(event => event.type === 'objective.recovery-planned')?.data).toMatchObject({
+        retained: [], invalidated: [{ id: 1 }, { id: 2, reasons: ['Dependency assignment 1 was invalidated.'] }],
+      });
+    });
+
+    it.each(['allowed inputs', 'execution context', 'completion provenance'] as const)(
+      'invalidates restricted evidence when %s changes on default resume', async change => {
+        writeFileSync(join(root, 'a.txt'), 'A');
+        writeFileSync(join(root, 'b.txt'), 'B');
+        const first = harness(async (turn, _board, readInput) => {
+          if (turn.phase === 'synthesis') throw new Error('Disconnected');
+          return (await readInput('a.txt')).content;
+        });
+        await expect(runSuperAgentSwarm('Investigate', {
+          client: first.client, sessionConfig: { workingDirectory: root }, readOnlyFiles: ['a.txt'],
+          recording: { store, id: 'restricted-config' },
+        })).rejects.toThrow('Disconnected');
+        if (change === 'completion provenance') {
+          await store.withRun('restricted-config', true, async (saved, save) => {
+            saved!.assignments.forEach(item => { item.result = 'Tampered evidence'; });
+            await save(saved!);
+          });
+        }
+        const next = harness(turn => {
+          expect(turn.board.assignments.some(item => item.result === 'A' || item.result === 'Tampered evidence')).toBe(false);
+          return turn.phase === 'verification' ? accept : 'Fresh evidence';
+        });
+        await runSuperAgentSwarm('Investigate', {
+          client: next.client, sessionConfig: { workingDirectory: root },
+          readOnlyFiles: change === 'allowed inputs' ? ['a.txt', 'b.txt'] : ['a.txt'],
+          context: change === 'execution context' ? 'New context' : undefined,
+          recording: { store, id: 'restricted-config', resume: true },
+        });
+        expect(next.turns.filter(turn => turn.phase === 'work')).toHaveLength(2);
+        expect((await store.read('restricted-config')).events.find(event => event.type === 'objective.recovery-planned')?.data).toMatchObject({
+          retained: [], invalidated: [
+            { id: 1, reasons: expect.arrayContaining([change === 'completion provenance'
+              ? 'Assignment completion provenance does not match.' : 'Execution context changed.']) },
+            { id: 2, reasons: expect.arrayContaining([change === 'completion provenance'
+              ? 'Assignment completion provenance does not match.' : 'Execution context changed.']) },
+          ],
+        });
+      },
+    );
+
+    it('refuses restricted input replacement after an observed read', async () => {
+      writeFileSync(join(root, 'a.txt'), 'Original');
+      const h = harness(async (turn, _board, readInput) => {
+        if (turn.phase === 'work') {
+          await readInput('a.txt');
+          writeFileSync(join(root, 'a.txt'), 'Changed');
+        }
+        return turn.phase === 'verification' ? accept : 'Evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: h.client, sessionConfig: { workingDirectory: root }, readOnlyFiles: ['a.txt'],
+      })).rejects.toThrow('Restricted input changed');
+      expect(h.turns.some(turn => turn.phase === 'verification')).toBe(false);
+    });
+
+    it('keeps rejection lockouts and the revision ceiling when recovering changed work', async () => {
+      const first = harness(turn => {
+        if (turn.phase === 'verification') return JSON.stringify({ verdict: 'revise', evidence: 'Must correct the artifact' });
+        if (turn.details?.startsWith('Replan')) throw new Error('Interrupted revision');
+        return 'Rejected evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: first.client, sessionConfig: { workingDirectory: root }, maxPeers: 2,
+        recording: { store, id: 'recover-lockout' },
+      })).rejects.toThrow('Interrupted revision');
+      const prior = await store.read('recover-lockout');
+      expect(prior.revision).toBe(1);
+      writeFileSync(join(root, 'external.txt'), 'Changed externally');
+      const next = harness(turn => {
+        expect(first.turns.map(prior => prior.peer)).not.toContain(turn.peer);
+        expect(turn.board.assignments.some(item => item.result === 'Rejected evidence')).toBe(false);
+        return turn.phase === 'verification' ? accept : 'Corrected evidence';
+      });
+      await runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig: { workingDirectory: root }, maxPeers: 2,
+        recording: { store, id: 'recover-lockout', resume: true, recoverChanged: true },
+      });
+      expect(next.turns.some(turn => turn.details?.includes('Must correct the artifact'))).toBe(true);
+      expect((await store.read('recover-lockout')).revision).toBe(1);
+    });
+
+    it('refuses recovery before opening peers when the original cumulative budget is exhausted', async () => {
+      const first = harness(turn => {
+        first.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });
+        return 'Evidence';
+      });
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: first.client, sessionConfig: { workingDirectory: root }, maxTokens: 3,
+        recording: { store, id: 'recover-exhausted' },
+      })).rejects.toThrow('token budget exhausted');
+      const next = harness(() => 'Unused');
+      writeFileSync(join(root, 'external.txt'), 'External change');
+      await expect(runSuperAgentSwarm('Investigate', {
+        client: next.client, sessionConfig: { workingDirectory: root }, maxTokens: 1_000,
+        recording: { store, id: 'recover-exhausted', resume: true, recoverChanged: true },
+      })).rejects.toThrow('exhausted its cumulative budget');
+      expect(next.configs).toHaveLength(0);
     });
 
     it('injects only relevant verified memory as untrusted reference data', async () => {

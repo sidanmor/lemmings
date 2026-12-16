@@ -1,16 +1,14 @@
-import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import {
-  ObjectiveRunStore, formatObjectiveReport, runSuperAgentSwarm, resolveSquadState, isSwarmRoster,
-  validateObjectiveContract, validateObjectiveId,
-  type SuperAgentSwarmOptions, type ObjectiveContract, type EvidenceMemoryEntry,
+  ObjectiveRunStore, formatObjectiveReport, formatObjectiveDebugger, resolveSquadState, isSwarmRoster,
+  validateObjectiveContract, validateObjectiveId, validateRelativePath,
+  type ObjectiveContract, type EvidenceMemoryEntry,
 } from '@bradygaster/squad-sdk';
-import { SquadClient } from '@bradygaster/squad-sdk/client';
-import { swarmTurnPermissions } from '../shell/swarm-permissions.js';
+import { withObjectiveRuntime } from './objective-runtime.js';
+import { runObjectiveTools, writeObjectiveOutput } from './objective-tools.js';
 
 export const OBJECTIVE_MODES = {
   quick: { maxPeers: 2, maxDurationMs: 120_000, maxTokens: 50_000 },
@@ -31,19 +29,25 @@ export function parseObjectiveArgs(args: string[]) {
       id: { type: 'string' }, mode: { type: 'string' }, model: { type: 'string' },
       'max-peers': { type: 'string' }, 'max-tokens': { type: 'string' }, 'max-cost': { type: 'string' },
       'max-duration': { type: 'string' }, contract: { type: 'string' }, memory: { type: 'string' },
-      'restart-changed': { type: 'boolean' }, format: { type: 'string' },
+      'read-only-file': { type: 'string', multiple: true },
+      'restart-changed': { type: 'boolean' }, 'recover-changed': { type: 'boolean' },
+      format: { type: 'string' }, out: { type: 'string' },
     },
   });
   const [action, ...text] = positionals;
   if (!['run', 'resume', 'report'].includes(action ?? '')) throw new Error('Usage: lemmings objective run <objective> | resume <id> | report <id> [options]');
   if (values.mode !== undefined && values.mode !== 'quick' && values.mode !== 'thorough') throw new Error('Mode must be quick or thorough.');
-  if (values.format !== undefined && !['json', 'markdown'].includes(values.format)) throw new Error('Report format must be json or markdown.');
+  if (values.format !== undefined && !['json', 'markdown', 'html'].includes(values.format)) throw new Error('Report format must be json, markdown or html.');
   if (action !== 'report' && values.format !== undefined) throw new Error('--format is only valid for reports.');
   if (action !== 'resume' && values['restart-changed']) throw new Error('--restart-changed is only valid when resuming.');
+  if (action !== 'resume' && values['recover-changed']) throw new Error('--recover-changed is only valid when resuming.');
+  if (values['restart-changed'] && values['recover-changed']) throw new Error('Choose --restart-changed or --recover-changed, not both.');
+  for (const file of values['read-only-file'] ?? []) validateRelativePath(file);
+  if (action !== 'report' && values.out !== undefined) throw new Error('--out is only valid for reports.');
   if (action !== 'run' && values.id !== undefined) throw new Error('Pass the saved ID positionally for resume/report.');
   if (action !== 'run' && text.length !== 1) throw new Error(`${action} requires exactly one objective ID.`);
   if (action === 'run' && !text.join(' ').trim()) throw new Error('An objective is required.');
-  if (action === 'report' && Object.keys(values).some(key => key !== 'format')) throw new Error('Reports accept only --format.');
+  if (action === 'report' && Object.keys(values).some(key => !['format', 'out'].includes(key))) throw new Error('Reports accept only --format and --out.');
   const id = action === 'run' ? values.id ?? randomUUID() : text[0]!;
   validateObjectiveId(id);
   const mode = values.mode ? OBJECTIVE_MODES[values.mode] : undefined;
@@ -61,7 +65,8 @@ export function parseObjectiveArgs(args: string[]) {
 
 /** Explicit local command; native clients and the interactive shell keep their existing behavior. */
 export async function runObjective(args: string[], startDir: string): Promise<void> {
-  const parsed = parseObjectiveArgs(args);
+  const extended = ['contract', 'approve-contract', 'arena', 'lab', 'bundle'].includes(args[0] ?? '');
+  const parsed = extended ? undefined : parseObjectiveArgs(args);
   const state = resolveSquadState(startDir);
   if (!state) throw new Error('No team found. Run lemmings init first.');
   try {
@@ -79,12 +84,19 @@ export async function runObjective(args: string[], startDir: string): Promise<vo
   }
   const root = resolve(state.repoRoot);
   const store = new ObjectiveRunStore(join(state.paths.projectDir, 'objectives'));
-  if (parsed.action === 'report') {
+  if (parsed?.action === 'report') {
     const checkpoint = await store.read(parsed.id);
-    console.log(parsed.values.format === 'json' ? JSON.stringify(checkpoint, null, 2) : formatObjectiveReport(checkpoint));
+    const report = parsed.values.format === 'json' ? JSON.stringify(checkpoint, null, 2) :
+      parsed.values.format === 'html' ? formatObjectiveDebugger(checkpoint) : formatObjectiveReport(checkpoint);
+    if (parsed.values.out) await writeObjectiveOutput(resolve(startDir, parsed.values.out), report);
+    else console.log(report);
     return;
   }
   if (!isSwarmRoster(await readFile(join(state.paths.teamSquadDir, 'team.md'), 'utf8'))) throw new Error('Objective runs require a shared Super Agent team.');
+  if (!parsed) {
+    await runObjectiveTools(args, startDir, { root, store });
+    return;
+  }
   const saved = parsed.action === 'resume' ? await store.read(parsed.id) : undefined;
   let contract: ObjectiveContract | undefined = saved?.contract;
   if (parsed.values.contract) {
@@ -105,63 +117,15 @@ export async function runObjective(args: string[], startDir: string): Promise<vo
   }
   console.error(`Objective ID: ${parsed.id}\nLimits: ${JSON.stringify(limits)}\nCosts are estimated USD, not billing; in-flight work may overshoot.`);
   if (contract) console.error(`Acceptance contract: ${JSON.stringify(contract)}`);
-  const controller = new AbortController();
-  const cancel = () => controller.abort(new Error('Objective cancelled.'));
-  const terminal = process.stdin.isTTY ? createInterface({ input: process.stdin, output: process.stderr }) : undefined;
-  const permissions = swarmTurnPermissions(controller.signal, request => {
-    if (!terminal) throw new Error('Approval requires an interactive terminal; unattended actions are not auto-approved.');
-    console.error(`Permission requested: ${request.action}\nReply "approve ${request.approvalId}" or "deny ${request.approvalId}".`);
-  });
-  let awaitingHumanGate = false;
-  terminal?.on('line', line => {
-    if (awaitingHumanGate) return;
-    if (!permissions.answer(line)) console.error('No matching pending permission. Use the exact displayed approve/deny ID.');
-  });
-  terminal?.on('close', cancel);
-  process.on('SIGINT', cancel);
-  process.on('SIGTERM', cancel);
-  const client = new SquadClient({ cwd: root });
-  const checkAcceptance: NonNullable<SuperAgentSwarmOptions['checkAcceptance']> = async (criterion, signal) => {
-    if (criterion.kind === 'human') {
-      if (!terminal) throw new Error(`Human gate "${criterion.id}" requires an interactive terminal.`);
-      awaitingHumanGate = true;
-      try {
-        const answer = await terminal.question(`Human gate ${JSON.stringify(criterion.id)}: ${JSON.stringify(criterion.description)}\nType "approve ${criterion.id}" to accept: `, { signal });
-        return { id: criterion.id, passed: answer === `approve ${criterion.id}`, evidence: `Fresh human decision: ${JSON.stringify(answer)}` };
-      } finally { awaitingHumanGate = false; }
-    }
-    // This callback runs outside model tools, so it must independently request fresh authorization.
-    const fullCommandText = JSON.stringify({ command: criterion.command, args: criterion.args, cwd: root });
-    await permissions.handler({ kind: 'shell', fullCommandText }, { sessionId: `objective-${parsed.id}` });
-    signal.throwIfAborted();
-    return new Promise((resolveResult, reject) => {
-      execFile(criterion.command, criterion.args, { cwd: root, signal, timeout: 120_000, maxBuffer: 1024 * 1024, windowsHide: true }, (error, stdout, stderr) => {
-        if (error && typeof error.code !== 'number') { reject(error); return; }
-        const code = error?.code ?? 0;
-        resolveResult({
-          id: criterion.id, passed: code === (criterion.expectedExitCode ?? 0),
-          evidence: `${fullCommandText}\nExit: ${code}\n${stdout}\n${stderr}`.slice(0, 16_000),
-        });
-      });
-    });
-  };
-  let result: string;
-  try {
-    result = await runSuperAgentSwarm(saved?.objective ?? parsed.objective, {
-      client, sessionConfig: { workingDirectory: root, model: parsed.values.model, onPermissionRequest: permissions.handler },
-      ...limits, signal: controller.signal, contract, checkAcceptance,
-      recording: { store, id: parsed.id, resume: !!saved, restartChanged: parsed.values['restart-changed'] },
+  const result = await withObjectiveRuntime(root, runtime =>
+    runtime.execute(saved?.objective ?? parsed.objective, {
+      model: parsed.values.model, ...limits, contract, readOnlyFiles: parsed.values['read-only-file'],
+      recording: {
+        store, id: parsed.id, resume: !!saved,
+        restartChanged: parsed.values['restart-changed'], recoverChanged: parsed.values['recover-changed'],
+      },
       memory: entries ? { entries } : undefined,
       onUsage: usage => console.error(`Usage: ${usage.totalTokens} tokens, estimated $${usage.estimatedCost.toFixed(4)}; ${usage.unpricedUsageEvents} unpriced events`),
-    });
-  } finally {
-    permissions.dispose();
-    terminal?.removeListener('close', cancel);
-    terminal?.close();
-    process.removeListener('SIGINT', cancel);
-    process.removeListener('SIGTERM', cancel);
-    const errors = await client.disconnect();
-    if (errors.length) throw new AggregateError(errors, 'Objective client disconnect failed.');
-  }
+    }));
   console.log(result);
 }
