@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { hostname } from 'node:os';
-import { lstat, readFile, readlink, realpath } from 'node:fs/promises';
+import { lstat, open, readFile, readlink, realpath } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import { join, parse, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { FSStorageProvider } from '../storage/fs-storage-provider.js';
@@ -23,6 +24,25 @@ export interface ObjectiveAssignment {
   owner?: string;
   state: 'queued' | 'working' | 'done' | 'withdrawn';
   result?: string;
+  recovery?: ObjectiveAssignmentRecovery;
+}
+
+/** Recorder-owned evidence, never a peer's declaration of the files it read. */
+export interface ObjectiveAssignmentRecovery {
+  schema: 'whole-workspace/v1' | 'restricted-files/v1';
+  workspace: Record<string, string>;
+  contextHash: string;
+  assignmentHash: string;
+  dependencies: number[];
+  owner: string;
+  completedEvent: number;
+  unsafeReasons: string[];
+}
+
+export interface ObjectiveRecoveryPlan {
+  changedFiles: string[];
+  retained: { id: number; coverage: 'exact-whole-workspace' | 'verified-file-reads' }[];
+  invalidated: { id: number; reasons: string[] }[];
 }
 
 export interface ObjectiveEvent {
@@ -45,6 +65,7 @@ export interface ObjectiveCheckpoint {
   knowledge: { from: string; text: string }[];
   baseline: Record<string, string>;
   workspace: Record<string, string>;
+  readOnlyFiles?: string[];
   contract?: ObjectiveContract;
   limits: { maxDurationMs?: number; maxTokens?: number; maxEstimatedCost?: number };
   usage: SuperAgentSwarmUsage;
@@ -226,6 +247,108 @@ export async function snapshotObjectiveWorkspace(root: string, excludedDirectory
 export function sameObjectiveWorkspace(a: Record<string, string>, b: Record<string, string>): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key]);
+}
+
+export function objectiveAssignmentHash(assignment: ObjectiveAssignment): string {
+  const { id, text, from, exclude, independentOf, owner, result } = assignment;
+  return createHash('sha256').update(JSON.stringify({ id, text, from, exclude, independentOf, owner, result })).digest('hex');
+}
+
+/** Pin a regular-file handle and reject replacement or mutation before returning any bytes. */
+export async function readObjectiveInput(root: string, path: string): Promise<{ content: string; sha256: string }> {
+  const full = await objectiveFile(root, path);
+  const before = await lstat(full, { bigint: true });
+  if (!before.isFile()) throw new Error(`Restricted input is not a regular file: ${path}`);
+  const file = await open(full, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  try {
+    const same = (a: typeof before, b: typeof before, checkChangeTime = true) =>
+      a.isFile() && b.isFile() && a.dev === b.dev && a.ino === b.ino && a.size === b.size &&
+      a.mode === b.mode && a.mtimeNs === b.mtimeNs && (!checkChangeTime || a.ctimeNs === b.ctimeNs);
+    const opened = await file.stat({ bigint: true });
+    // Windows may flush a newly-created file's change time on open. Pin that value
+    // before reading, while still requiring unchanged identity, size and mtime.
+    if (!same(before, opened, process.platform !== 'win32')) throw new Error(`Restricted input changed while opening: ${path}`);
+    if (before.size > 1024n * 1024n) throw new Error(`Restricted input exceeds 1 MiB: ${path}`);
+    const bytes = await file.readFile();
+    const after = await file.stat({ bigint: true });
+    await objectiveFile(root, path);
+    if (!same(opened, after) || !same(after, await lstat(full, { bigint: true }))) {
+      throw new Error(`Restricted input changed while reading: ${path}`);
+    }
+    return { content: bytes.toString('utf8'), sha256: createHash('sha256').update(bytes).digest('hex') };
+  } finally { await file.close(); }
+}
+
+/** Fail closed on old/unknown evidence. Cyclic conservative dependencies may be retained together. */
+export function planObjectiveRecovery(
+  checkpoint: ObjectiveCheckpoint, workspace: Record<string, string>, contextHash: string,
+  restrictedInputs?: Record<string, string>,
+): ObjectiveRecoveryPlan {
+  const changedFiles = [...new Set([...Object.keys(checkpoint.workspace), ...Object.keys(workspace)])]
+    .filter(path => checkpoint.workspace[path] !== workspace[path]).sort();
+  const reasons = new Map<number, string[]>();
+  const ids = new Set(checkpoint.assignments.map(item => item.id));
+  for (const item of checkpoint.assignments) {
+    const invalid: string[] = [];
+    const evidence = item.recovery;
+    if (item.state !== 'done') invalid.push(`Assignment was ${item.state}, not completed.`);
+    const valid = (evidence?.schema === 'whole-workspace/v1' || evidence?.schema === 'restricted-files/v1') &&
+      evidence.workspace && typeof evidence.workspace === 'object' && !Array.isArray(evidence.workspace) &&
+      Object.values(evidence.workspace).every(hash => typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash)) &&
+      typeof evidence.contextHash === 'string' && typeof evidence.assignmentHash === 'string' &&
+      Array.isArray(evidence.dependencies) && evidence.dependencies.every(id => Number.isSafeInteger(id) && ids.has(id) && id !== item.id) &&
+      Array.isArray(evidence.unsafeReasons) && evidence.unsafeReasons.every(reason => typeof reason === 'string') &&
+      typeof evidence.owner === 'string' && Number.isSafeInteger(evidence.completedEvent) && evidence.completedEvent > 0;
+    if (!valid) {
+      invalid.push('Missing, invalid or unsupported input/dependency provenance.');
+    } else {
+      const completion = checkpoint.events[evidence.completedEvent - 1];
+      if (evidence.owner !== item.owner || evidence.assignmentHash !== objectiveAssignmentHash(item) ||
+          completion?.type !== 'assignment.completed' || completion.data.id !== item.id ||
+          completion.data.peer !== item.owner || completion.data.result !== item.result) {
+        invalid.push('Assignment completion provenance does not match.');
+      }
+      if (evidence.contextHash !== contextHash) invalid.push('Execution context changed.');
+      if (evidence.schema === 'restricted-files/v1') {
+        const reads = checkpoint.events.filter(event => event.sequence < evidence.completedEvent &&
+          event.type === 'assignment.input-read' && event.data.id === item.id && event.data.peer === item.owner);
+        if (!restrictedInputs || Object.keys(evidence.workspace).some(path => evidence.workspace[path] !== restrictedInputs[path])) {
+          invalid.push('Verified file inputs changed or are unavailable.');
+        }
+        if (reads.some(event => typeof event.data.path !== 'string' || evidence.workspace[event.data.path] !== event.data.sha256) ||
+            Object.entries(evidence.workspace).some(([path, hash]) => !reads.some(event => event.data.path === path && event.data.sha256 === hash))) {
+          invalid.push('Verified read observation provenance is missing.');
+        }
+      } else if (!sameObjectiveWorkspace(evidence.workspace, workspace)) invalid.push('Whole-workspace inputs changed.');
+      if (checkpoint.events.some(event => event.sequence > evidence.completedEvent &&
+          event.type === 'review.completed' && event.data.accepted === false)) {
+        invalid.push('Evidence contributed to a rejected artifact.');
+      }
+      invalid.push(...evidence.unsafeReasons);
+    }
+    reasons.set(item.id, invalid);
+  }
+  // Board visibility and reused peer context are overapproximated by recorder-owned dependencies.
+  let propagated: boolean;
+  do {
+    propagated = false;
+    for (const item of checkpoint.assignments) {
+      const invalid = reasons.get(item.id)!;
+      if (invalid.length) continue;
+      const dependency = item.recovery!.dependencies.find(id => reasons.get(id)!.length);
+      if (dependency !== undefined) {
+        invalid.push(`Dependency assignment ${dependency} was invalidated.`);
+        propagated = true;
+      }
+    }
+  } while (propagated);
+  return {
+    changedFiles,
+    retained: checkpoint.assignments.filter(item => !reasons.get(item.id)!.length)
+      .map(item => ({ id: item.id, coverage: item.recovery!.schema === 'restricted-files/v1' ? 'verified-file-reads' : 'exact-whole-workspace' })),
+    invalidated: checkpoint.assignments.filter(item => reasons.get(item.id)!.length)
+      .map(item => ({ id: item.id, reasons: reasons.get(item.id)! })),
+  };
 }
 
 export function objectiveScopeViolations(baseline: Record<string, string>, workspace: Record<string, string>, allowed: string[]): string[] {

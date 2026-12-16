@@ -124,6 +124,12 @@ approvals, revalidates workspace content, and retains cumulative budget ceilings
 See [Recorded objectives](docs/src/content/docs/features/objective-runs.md) for
 execution modes, report export, memory invalidation and recovery limits.
 
+Recorded objectives also support an interactive HTML debugger, read-only
+spec-to-contract proposals with human approval, conservative change-aware
+recovery, isolated competing-solution arenas, explicitly budgeted regression
+suites and preview-before-export redacted evidence bundles. These paths are
+opt-in; worktrees are not a sandbox and redaction is best-effort.
+
 ## Next steps
 
 - [First session guide](docs/src/content/docs/get-started/first-session.md) — working with your team.
