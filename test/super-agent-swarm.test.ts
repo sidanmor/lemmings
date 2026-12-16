@@ -354,7 +354,8 @@ describe('Super Agent Swarm', () => {
       await expect(store.read('conflict')).rejects.toThrow('No checkpoint');
     });
 
-    it('selectively reuses actual restricted b.txt reads after a.txt changes, without external tools', async () => {
+    it.each([false, true])('selectively reuses restricted b.txt reads after a.txt changes (ignored: %s)', async ignored => {
+      if (ignored) writeFileSync(join(root, '.gitignore'), 'a.txt\nb.txt\n');
       writeFileSync(join(root, 'a.txt'), 'Original A');
       writeFileSync(join(root, 'b.txt'), 'Stable B');
       let completedReads = 0;
@@ -400,12 +401,13 @@ describe('Super Agent Swarm', () => {
       })).resolves.toBe('Verified new A and retained B');
       expect(next.turns.map(turn => turn.phase)).toEqual(['work', 'synthesis', 'verification']);
       expect((await store.read('selective')).events.find(event => event.type === 'objective.recovery-planned')?.data).toMatchObject({
-        changedFiles: ['a.txt'], retained: [{ id: 2, coverage: 'verified-file-reads' }],
+        changedFiles: ignored ? [] : ['a.txt'], retained: [{ id: 2, coverage: 'verified-file-reads' }],
         invalidated: [{ id: 1, reasons: ['Verified file inputs changed or are unavailable.'] }],
       });
     });
 
-    it('discards all restricted work on explicit restart after an input changes', async () => {
+    it.each([false, true])('discards all restricted work on explicit restart after an input changes (ignored: %s)', async ignored => {
+      if (ignored) writeFileSync(join(root, '.gitignore'), 'a.txt\nb.txt\n');
       writeFileSync(join(root, 'a.txt'), 'Original A');
       writeFileSync(join(root, 'b.txt'), 'Stable B');
       let completedReads = 0;
@@ -426,6 +428,10 @@ describe('Super Agent Swarm', () => {
       })).rejects.toThrow('Disconnected');
       const prior = await store.read('restricted-restart');
       expect(prior.assignments.every(item => item.state === 'done')).toBe(true);
+      await store.withRun('restricted-restart', true, async (saved, save) => {
+        saved!.knowledge.push({ from: 'super-1', text: 'Old published knowledge' });
+        await save(saved!);
+      });
       writeFileSync(join(root, 'a.txt'), 'Changed A');
       const next = harness(turn => {
         next.emitUsage(turn.peer, { inputTokens: 2, outputTokens: 1, estimatedCost: 0.01 });

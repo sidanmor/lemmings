@@ -210,7 +210,15 @@ async function executeSwarm(
   }
   const initialWorkspace = options.recording || options.contract?.allowedEditPaths
     ? await snapshotObjectiveWorkspace(root!, options.recording?.store.directory) : {};
+  const recordedInputs = new Map<string, string>();
+  for (const event of saved?.events ?? []) {
+    if (event.type === 'assignment.input-read' && typeof event.data.path === 'string' && typeof event.data.sha256 === 'string') {
+      recordedInputs.set(event.data.path, event.data.sha256);
+    }
+  }
   const changedWorkspace = !!saved && !sameObjectiveWorkspace(saved.workspace, initialWorkspace);
+  const fullRestart = options.recording?.restartChanged &&
+    (changedWorkspace || [...recordedInputs].some(([path, hash]) => restrictedInputs[path] !== hash));
   if (changedWorkspace && !options.recording?.restartChanged && !options.recording?.recoverChanged) {
     throw new Error('Workspace changed since the checkpoint. Explicitly restart changed work or start a new objective.');
   }
@@ -221,7 +229,7 @@ async function executeSwarm(
     config, context: options.context, memory: options.memory, readOnlyFiles, maxPeers, charter: SUPER_AGENT_CHARTER,
   })).digest('hex') : '';
   const restrictedConfigChanged = saved && JSON.stringify(saved.readOnlyFiles) !== JSON.stringify(readOnlyFiles);
-  const recoveryPlan = saved && !(changedWorkspace && options.recording?.restartChanged) &&
+  const recoveryPlan = saved && !fullRestart &&
       (options.recording?.recoverChanged || readOnlyFiles || saved.readOnlyFiles)
     ? planObjectiveRecovery(saved, initialWorkspace, restrictedConfigChanged ? '' : recoveryContext, readOnlyFiles ? restrictedInputs : undefined) : undefined;
 
@@ -254,7 +262,7 @@ async function executeSwarm(
   const peers = new Map<string, Peer>();
   const running = new Map<string, Promise<void>>();
   const inFlight = new Set<SquadSession>();
-  const restoreWork = saved && (!changedWorkspace || recoveryPlan);
+  const restoreWork = saved && !fullRestart && (!changedWorkspace || recoveryPlan);
   const work: Work[] = restoreWork ? saved.assignments.map(({ independentOf: _dependency, ...item }) => ({
     ...item, target: undefined,
     state: recoveryPlan?.invalidated.some(invalid => invalid.id === item.id) && item.state !== 'withdrawn'
@@ -267,7 +275,7 @@ async function executeSwarm(
       if (item.independentOf) work.find(w => w.id === item.id)!.independentOf = work.find(w => w.id === item.independentOf);
     }
   }
-  const knowledge: { from: string; text: string }[] = saved && !changedWorkspace &&
+  const knowledge: { from: string; text: string }[] = saved && !fullRestart && !changedWorkspace &&
       !options.recording?.recoverChanged && !recoveryPlan?.invalidated.length ? [...saved.knowledge] : [];
   const claims = new Map<string, string>();
   let nextPeer = saved?.nextPeer ?? 1;
