@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -59,6 +59,53 @@ afterEach(async () => {
 });
 
 describe('isolated objective experiments', { timeout: 30_000 }, () => {
+  it.each(['arena', 'lab'] as const)('repeats %s runs alongside recorded objectives without dirtying committed inputs', async kind => {
+    manifest.kind = kind;
+    const recordings = join(root, '.squad', 'objectives');
+    await mkdir(join(recordings, 'recorded-run'), { recursive: true });
+    await writeFile(join(recordings, 'recorded-run', 'checkpoint.json'), '{"status":"completed"}');
+    options.directory = join(recordings, 'experiments');
+    const first = await runObjectiveExperiment(manifest, options);
+    const second = await runObjectiveExperiment(manifest, { ...options, id: 'repeat' });
+    expect(first.status).toBe('completed');
+    expect(second.status).toBe('completed');
+    expect(second.baselineCommit).toBe(first.baselineCommit);
+    expect(await readFile(join(recordings, 'recorded-run', 'checkpoint.json'), 'utf8')).toBe('{"status":"completed"}');
+    expect(JSON.parse(await readFile(join(options.directory, 'comparison', 'report.json'), 'utf8'))).toEqual(first);
+    expect(await readFile(join(first.results[0]!.worktree, 'result.txt'), 'utf8')).toBe('a');
+    await expect(readFile(join(second.results[0]!.worktree, '.squad', 'objectives', 'recorded-run', 'checkpoint.json'))).rejects.toThrow();
+  });
+
+  it.each(['tracked', 'staged', 'deleted', 'untracked', 'sibling', 'prefix'])(
+    'still rejects %s source changes when generated recordings exist', async change => {
+      await mkdir(join(root, '.squad', 'objectives'), { recursive: true });
+      await writeFile(join(root, '.squad', 'objectives', 'checkpoint.json'), '{}');
+      if (change === 'deleted') {
+        await rm(join(root, 'input.txt'));
+      } else {
+        const path = change === 'untracked' ? 'new-source.txt' :
+          change === 'sibling' ? join('.squad', 'team.md') :
+          change === 'prefix' ? join('.squad', 'objectives-extra') : 'input.txt';
+        await writeFile(join(root, path), 'uncommitted source');
+        if (change === 'staged') execFileSync('git', ['add', '--', path], { cwd: root });
+      }
+      await expect(runObjectiveExperiment(manifest, options)).rejects.toThrow('clean committed workspace');
+      expect(options.authorize).not.toHaveBeenCalled();
+      expect(options.run).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not exempt changes to tracked files in the recording directory', async () => {
+    const path = join('.squad', 'objectives', 'tracked.txt');
+    await mkdir(join(root, '.squad', 'objectives'), { recursive: true });
+    await writeFile(join(root, path), 'committed');
+    execFileSync('git', ['add', '--', path], { cwd: root });
+    execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '--quiet', '-m', 'tracked recording fixture'], { cwd: root });
+    await writeFile(join(root, path), 'uncommitted');
+    await expect(runObjectiveExperiment(manifest, options)).rejects.toThrow('clean committed workspace');
+    expect(options.authorize).not.toHaveBeenCalled();
+  });
+
   it('runs alternatives from one commit in disjoint worktrees, preserves results and never merges', async () => {
     const before = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
     const report = await runObjectiveExperiment(manifest, options);

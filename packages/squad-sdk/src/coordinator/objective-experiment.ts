@@ -199,7 +199,9 @@ export async function runObjectiveExperiment(
   const git = async (args: string[]) => (await exec('git', args, {
     cwd: root, signal: options.signal, windowsHide: true, maxBuffer: 8 * 1024 * 1024,
   })).stdout.trim();
-  if (await git(['status', '--porcelain', '--untracked-files=normal'])) {
+  // Recordings are generated local state, but tracked edits anywhere still change the baseline.
+  if (await git(['status', '--porcelain', '--untracked-files=no']) ||
+      await git(['ls-files', '--others', '--exclude-standard', '-z', '--', ':/', ':(top,exclude,literal).squad/objectives'])) {
     throw new Error('Experiments require a clean committed workspace so all alternatives start from identical inputs.');
   }
   const baselineCommit = await git(['rev-parse', '--verify', 'HEAD']);
