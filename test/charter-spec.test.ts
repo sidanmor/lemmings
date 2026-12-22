@@ -137,6 +137,10 @@ interface ManifestSchema extends Record<string, unknown> {
 
 const FIXTURE_ROOT = path.resolve(__dirname, '..', 'test-fixtures', 'spec', 'charter-v0.1');
 
+async function readMarkdownFixture(relativePath: string): Promise<string> {
+  return (await readFile(path.join(FIXTURE_ROOT, relativePath), 'utf8')).replaceAll('\r\n', '\n');
+}
+
 async function loadManifestDocument(): Promise<FixtureManifest> {
   return JSON.parse(
     await readFile(path.join(FIXTURE_ROOT, 'manifest.json'), 'utf8'),
@@ -176,7 +180,7 @@ function schemaErrorKeywords(errors: ErrorObject[] | null | undefined): string[]
 
 async function readCaseSource(testCase: ManifestCase): Promise<string> {
   if (testCase.input.fixture !== null) {
-    return readFile(path.join(FIXTURE_ROOT, testCase.input.fixture), 'utf8');
+    return readMarkdownFixture(testCase.input.fixture);
   }
   if (testCase.input.text !== null) return testCase.input.text;
   throw new Error(`${testCase.id}: exactly one input source is required`);
@@ -537,10 +541,7 @@ describe('Squad Charter Profile v0.1 portable conformance manifest', () => {
         applyEdits(parsed, testCase);
         const output = serializeCharter(parsed, { format: testCase.serialization.mode });
         const expectedOutput = testCase.expected.serialization?.outputFixture
-          ? await readFile(
-              path.join(FIXTURE_ROOT, testCase.expected.serialization.outputFixture),
-              'utf8',
-            )
+          ? await readMarkdownFixture(testCase.expected.serialization.outputFixture)
           : testCase.expected.serialization?.output;
         expect(output, `${testCase.id}: serialized output`).toBe(expectedOutput);
         expect(eolName(output), `${testCase.id}: line endings`)
@@ -611,8 +612,7 @@ describe('optional charter Examples', () => {
   ].join('\n');
 
   async function charter(model = false): Promise<string> {
-    const canonical = (await readFile(path.join(FIXTURE_ROOT, 'positive', 'canonical.md'), 'utf8'))
-      .replaceAll('\r\n', '\n');
+    const canonical = await readMarkdownFixture('positive/canonical.md');
     const prefix = canonical.split('## Model')[0]!.trimEnd();
     return `${prefix}\n\n${model ? '## Model\n**Preferred:** auto\n\n' : ''}## Examples\n\n${examples}\n`;
   }
@@ -691,10 +691,7 @@ describe('optional charter Examples', () => {
 
 describe('TypeScript charter validator reference behavior', () => {
   it('defaults the convenience validator to v0.1 without making it portable', async () => {
-    const markdown = await readFile(
-      path.join(FIXTURE_ROOT, 'positive', 'canonical.md'),
-      'utf8',
-    );
+    const markdown = await readMarkdownFixture('positive/canonical.md');
 
     expect(validateCharterMarkdown(markdown)).toMatchObject({
       profile: CHARTER_PROFILE,
