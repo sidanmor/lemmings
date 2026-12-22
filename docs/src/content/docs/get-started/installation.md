@@ -1,9 +1,8 @@
 # Installation
 
-Install Lemmings alongside upstream Squad: both the fork's CLI executable and its
-public Copilot agent are `lemmings`, not `squad`. Subcommands and `.squad/` team
-state are unchanged. Where the upstream docs say `squad init`, for example, use
-`lemmings init`.
+Lemmings does not require upstream Squad. Both the CLI executable and the public
+Copilot agent are `lemmings`. Subcommands and `.squad/` team state are unchanged.
+Where the upstream docs say `squad init`, for example, use `lemmings init`.
 
 This rename does not change SDK APIs or package names, `/squad` workflow commands,
 MCP identifiers such as `squad_state`, or other clients' selectors (including
@@ -14,7 +13,7 @@ Claude Code's `squad` agent and `squad:squad` plugin agent).
 All CLI installations need:
 
 - **[Git](https://git-scm.com/)** and a new or existing Git repository
-- **GitHub Copilot CLI**, installed separately, to run the agent team
+- **GitHub Copilot CLI**, installed separately and signed in, to run the agent team
 - **[GitHub CLI](https://cli.github.com/)** only for GitHub issues, pull
   requests, project boards, and the work loop
 
@@ -24,9 +23,33 @@ not need Node.js, npm, or access to `registry.npmjs.org`.
 
 ## Install the CLI
 
+### Install a local npm tarball
+
+Use this route if the public package is unavailable or you can't sign in to npm.
+If you already have a Lemmings `.tgz`, install it using its path. To build your
+own, run the following from the Lemmings checkout with Node.js 24 LTS:
+
+```bash
+npm ci
+npm run pack:lemmings
+npm i -g ./sidanmor-lemmings-2.0.0.tgz
+```
+
+Use the filename printed by the pack command if it differs. The archive includes
+the matching SDK; building and installing still use your configured registry for
+dependencies, but don't require an npm login or a separately installed Squad CLI.
+After installing, you no longer need the checkout.
+
+On Windows, if your default global prefix requires administrator access, use a
+per-user prefix in PowerShell and make sure `$env:APPDATA\npm` is on `PATH`:
+
+```powershell
+npm i -g --prefix "$env:APPDATA\npm" .\sidanmor-lemmings-2.0.0.tgz
+```
+
 ### From the Lemmings checkout
 
-With Git and Node.js 22.5 or later, clone the fork and link its CLI:
+With Git and Node.js 24 LTS, clone the fork and link its CLI:
 
 ```bash
 git clone https://github.com/sidanmor/lemmings.git
@@ -35,11 +58,25 @@ npm ci
 npm run dev:link
 ```
 
-This links `lemmings` to the checkout; keep it in place. The fork's CLI package
-is private and uses its matching workspace SDK. Upstream's public npm package
-is not a substitute. The standalone methods below require a **fork release**
-with matching assets and, for package managers, an available tap or manifest.
-Use the checkout if those artifacts are not available.
+This links `lemmings` to the checkout; keep it in place.
+
+### Install from public npm
+
+Once `@sidanmor/lemmings` is published, install it globally:
+
+```bash
+npm i -g @sidanmor/lemmings
+```
+
+Installing a public package doesn't require an npm login. Until publication,
+use the local tarball or a source checkout instead.
+
+## Install without Node.js or npm on the target machine
+
+The script, cask, WinGet package, and direct download require matching
+[fork release assets](https://github.com/sidanmor/lemmings/releases).
+Homebrew also needs a published cask, and WinGet needs a published manifest.
+If the assets aren't available, build a bundle yourself or use a source option above.
 
 ### macOS or Linux install script
 
@@ -103,18 +140,46 @@ See [Standalone Install](../features/standalone-install.md) for version pinning,
 custom install locations, checksums, bundle contents, CI examples, and current
 signing limitations.
 
+### Build a standalone bundle
+
+If no matching release is available, assemble a bundle from the checkout:
+
+```bash
+npm ci
+npm run build
+node scripts/build-standalone.mjs
+```
+
+Add the resulting platform bundle directory under `dist-standalone/` to `PATH`
+on the target machine. The build machine needs Node.js, npm, and access to
+dependencies and Node.js release assets. See the [standalone build
+instructions](../features/standalone-install.md) for platform flags and tooling.
+
+## Run in Docker
+
+For container deployments, build and run the fork's image from its checkout:
+
+```bash
+docker build -t lemmings:local .
+docker run --rm lemmings:local lemmings --version
+```
+
+This doesn't install a host `lemmings` command. See the [container
+reference](../reference/container-image.md) for runtime configuration.
+
 ## Choose an installation method
 
 | Method | Platforms | Node.js required | Best for |
 |--------|-----------|------------------|----------|
+| npm | macOS, Linux, Windows | Yes | Global install of the published Lemmings package |
+| Local tarball | macOS, Linux, Windows | Yes | Global install without npm login or publication |
 | Source checkout | macOS, Linux, Windows | Yes | Install this fork without a published package |
 | Install script | macOS, Linux | No | Verified command-line installation without npm |
 | Homebrew | macOS | No | Stable, preview, and insider upgrades |
 | WinGet | Windows | No | Stable, preview, and insider upgrades |
 | Direct archive | macOS, Linux, Windows | No | Mirrors, offline staging, and controlled deployment |
-
-The source checkout needs no release tag. The other methods depend on the fork
-publishing the selected release and its platform artifacts.
+| Build a standalone bundle | macOS, Linux, Windows | Build machine only | Create a portable bundle before a fork release |
+| Docker | Docker hosts | No | Run Lemmings in a container rather than on the host |
 
 ## Verify the installation
 
@@ -128,7 +193,7 @@ From your repository root:
 
 ```bash
 lemmings init
-lemmings doctor
+copilot --agent lemmings
 ```
 
 This creates:
@@ -138,8 +203,9 @@ This creates:
 .squad/                        # team state directory
 ```
 
-The same files work from Copilot CLI (`copilot --agent lemmings` or
-`/agent lemmings` in an open session) and VS Code's **Lemmings** agent picker entry.
+You can also use `/agent lemmings` in an open Copilot CLI session or select
+**Lemmings** in VS Code. Run `lemmings doctor` to check the project setup.
+Add `--yolo` only if you want Copilot to run tools without approval prompts.
 
 ## Use Lemmings in VS Code
 
@@ -169,6 +235,8 @@ Update the CLI through the same channel used to install it:
 
 | Installed with | Update command |
 |----------------|----------------|
+| Public npm | `npm i -g @sidanmor/lemmings` after publication |
+| Local tarball | Install a newer `.tgz` using the same npm prefix |
 | Source checkout | Update your fork checkout, then rerun `npm ci` and `npm run dev:link` |
 | Homebrew | `brew upgrade --cask lemmings` |
 | Homebrew preview | `brew upgrade --cask lemmings-preview` |
@@ -178,6 +246,8 @@ Update the CLI through the same channel used to install it:
 | WinGet insider | `winget upgrade --id sidanmor.Lemmings.Insider --exact` |
 | Install script | Re-run the install script |
 | Direct archive | Download and unpack the newer release |
+| Locally built bundle | Build a new bundle from the updated checkout |
+| Docker | Rebuild the image from the updated checkout |
 
 Then refresh the Squad-owned files in each initialized project:
 

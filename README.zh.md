@@ -18,7 +18,13 @@
 
 ### 1. 安装 Lemmings
 
-先安装 Git 和 Node.js 22.5 或更高版本，再克隆本分支并链接 CLI：
+先安装 Git 和 Node.js 22.5 或更高版本。软件包发布后，使用 npm 全局安装：
+
+```bash
+npm i -g @sidanmor/lemmings
+```
+
+无需另外安装 Squad。在 npm 发布之前，可以克隆本分支并链接 CLI：
 
 ```bash
 git clone https://github.com/sidanmor/lemmings.git
@@ -29,6 +35,21 @@ lemmings --version
 ```
 
 保留源码目录，链接后的命令依赖它。`lemmings` 不会替换上游的 `squad`，也不需要安装上游的 npm 包。
+
+如果不能登录 npm，也可以安装本地 `.tgz`。在 Lemmings 源码目录运行：
+
+```bash
+npm ci
+npm run pack:lemmings
+npm i -g ./sidanmor-lemmings-2.0.0.tgz
+```
+
+如果文件名不同，请使用打包命令输出的文件名。已有 `.tgz` 时，只需执行安装命令。
+安装后无需保留源码目录；npm 仍会从配置的源下载依赖，但无需登录。
+
+其他方式包括 macOS/Linux 安装脚本、macOS Homebrew、Windows WinGet、直接下载或自行构建独立包，以及 Docker。
+脚本、Homebrew、WinGet 和直接下载需要匹配的 GitHub 发布文件；Homebrew 和 WinGet 还需发布对应的安装清单。
+请参阅[完整安装指南](docs/src/content/docs/get-started/installation.md)。
 
 ### 2. 初始化你的项目
 
@@ -53,10 +74,10 @@ gh auth login
 ### 4. 打开 Copilot 开始工作
 
 ```
-copilot --agent squad
+copilot --agent lemmings --yolo
 ```
 
-**在 VS Code 中**，打开 Copilot Chat 并选择 **Squad** 智能体。
+若要保留工具审批提示，请省略 `--yolo`。**在 VS Code 中**，打开 Copilot Chat 并选择 **Lemmings** 智能体。
 
 然后输入：
 

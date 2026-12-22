@@ -11,9 +11,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const ENABLED = process.env['SQUAD_RELEASE_PACK_INSTALL'] === '1';
 const EVIDENCE_DIR = process.env['SQUAD_RELEASE_EVIDENCE_DIR'] ?? '';
@@ -52,6 +52,41 @@ describe('release gate: isolated-prefix install of the packed CLI + SDK pair', (
       expect(existsSync(bin), `global bin shim ${bin}`).toBe(true);
       const out = execFileSync(process.execPath, [join(modules, '@sidanmor', 'lemmings-cli', 'dist', 'cli-entry.js'), '--version'], { env, encoding: 'utf8' });
       expect(out).toContain(expectedVersion);
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+    }
+  }, 300_000);
+});
+
+describe('public Lemmings npm package', () => {
+  const tarball = process.env['LEMMINGS_NPM_TARBALL'];
+
+  it.skipIf(!tarball)('initializes a Copilot project from the single global install', () => {
+    const root = mkdtempSync(join(tmpdir(), 'lemmings-npm-smoke-'));
+    const prefix = join(root, 'prefix');
+    const cwd = join(root, 'project');
+    const env = { ...process.env, SQUAD_HOME: join(root, 'state'), NO_COLOR: '1' };
+    const npmExec = process.env['npm_execpath'];
+    try {
+      expect(npmExec, 'Run the smoke test via npm test').toBeTruthy();
+      mkdirSync(cwd);
+      execFileSync('git', ['init', '--quiet'], { cwd });
+      execFileSync(process.execPath, [
+        npmExec!, 'install', '-g', '--prefix', prefix, '--no-audit', '--no-fund', resolve(tarball!),
+      ], { cwd, env, stdio: 'inherit' });
+
+      const windows = process.platform === 'win32';
+      expect(existsSync(windows ? join(prefix, 'lemmings.cmd') : join(prefix, 'bin', 'lemmings'))).toBe(true);
+      const pkg = join(prefix, ...(windows ? [] : ['lib']), 'node_modules', '@sidanmor', 'lemmings');
+      const entry = join(pkg, 'dist', 'cli-entry.js');
+      expect(existsSync(join(pkg, 'node_modules', '@bradygaster', 'squad-sdk', 'dist', 'index.js'))).toBe(true);
+      execFileSync(process.execPath, [entry, 'init'], { cwd, env, encoding: 'utf8' });
+
+      expect(readFileSync(join(cwd, '.github', 'agents', 'lemmings.agent.md'), 'utf8')).toMatch(/^name: Lemmings\r?$/m);
+      expect(readFileSync(join(cwd, '.squad', 'team.md'), 'utf8')).toContain('<!-- squad:super-agent-swarm:v1 -->');
+      const mcp = JSON.parse(readFileSync(join(cwd, '.mcp.json'), 'utf8'));
+      expect(mcp.mcpServers.squad_state.command).toBe('node');
+      expect(mcp.mcpServers.squad_state.args.at(-1)).toBe('state-mcp');
     } finally {
       rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
     }

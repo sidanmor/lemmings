@@ -18,6 +18,7 @@
   "scripts": {
     "version:build": "node scripts/bump-build.mjs",
     "build": "npm run build -w packages/squad-sdk && npm run build -w packages/squad-cli",
+    "pack:lemmings": "npm run build && node scripts/pack-lemmings.mjs",
     "sync-templates": "node scripts/sync-templates.mjs --sync",
     "gh-aw:integrity:check": "node workflows/shared/squad-install-verifier.mjs --check-source",
     "gh-aw:integrity:write": "node workflows/shared/squad-install-verifier.mjs --write-source",

@@ -21,9 +21,9 @@ const features = [
 ];
 
 const steps = [
-  { title: 'Bring the tools.', body: 'With Git and Node.js 22.5+, clone this fork and link its CLI. Keep the checkout in place.', code: installCommands },
+  { title: 'Install Lemmings.', body: 'With Git and Node.js 24 LTS, clone this fork and link the CLI. Keep the checkout in place. No npm login is needed.', code: installCommands },
   { title: 'Open your project.', body: 'In a new or existing Git repository, initialize your team. Team state still lives in .squad/.', code: 'lemmings init' },
-  { title: 'Give it an objective.', body: 'Launch GitHub Copilot CLI and describe what you want to build. The agent name stays squad.', code: 'copilot --agent squad' },
+  { title: 'Give it an objective.', body: 'Launch GitHub Copilot CLI with the Lemmings agent and describe what you want to build.', code: 'copilot --agent lemmings' },
 ];
 
 const docs = [
@@ -98,7 +98,7 @@ const docs = [
 
     <section id="start" class="level-section reveal" aria-labelledby="start-title">
       <div class="level-container">
-        <div class="level-section-heading"><div><p class="level-eyebrow">READY, SET, BUILD</p><h2 id="start-title">Your next adventure<br /><span>starts in a terminal.</span></h2></div><p>Start from source. The fork’s CLI is a private workspace package, so install and link it from your checkout.</p></div>
+        <div class="level-section-heading"><div><p class="level-eyebrow">READY, SET, BUILD</p><h2 id="start-title">Your next adventure<br /><span>starts in a terminal.</span></h2></div><p>Start from source or install a local tarball. Neither needs a separate Squad installation.</p></div>
         <ol class="start-grid">
           {steps.map((step, index) => (
             <li class="start-card">
@@ -112,7 +112,7 @@ const docs = [
           ))}
         </ol>
         <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
-        <p class="install-note">You’ll also need GitHub Copilot CLI to run your team. <a href={`${base}docs/get-started/installation/`}>Full installation guide, prerequisites, and release options <span aria-hidden="true">→</span></a></p>
+        <p class="install-note">You’ll also need GitHub Copilot CLI to run your team. <a href={`${base}docs/get-started/installation/`}>Compare all install options <span aria-hidden="true">→</span></a> including local tarballs, public npm after publication, standalone bundles, Homebrew, WinGet, and Docker.</p>
       </div>
     </section>
 

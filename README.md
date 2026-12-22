@@ -6,31 +6,74 @@
 
 ## What you need
 
-- **[Git](https://git-scm.com/), Node.js, and npm** to build and link the CLI on Windows, macOS, or Linux. Node.js 24 LTS with its bundled npm is recommended. The CLI declares a minimum of Node.js 22.5, but the checkout's locked development tools require a newer version.
-- **[GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli)** for the interactive `lemmings` shell. Install it separately, start `copilot`, and sign in with an account that has Copilot access.
-- **Optional:** [GitHub CLI](https://cli.github.com/) (`gh`) for GitHub operations such as issues and pull requests. Use `gh auth login` for those operations; it is not required to link Lemmings.
+- **[Git](https://git-scm.com/)** and a Git repository. The npm routes need Node.js 22.5 or later; use Node.js 24 LTS to build from source. Standalone bundles include Node.js.
+- **[GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli)**, installed separately and signed in with an account that has Copilot access.
+- **Optional:** [GitHub CLI](https://cli.github.com/) (`gh`) for GitHub operations such as issues and pull requests.
 
-## 1. Install from the Lemmings checkout
+## Install Lemmings
 
-In your first terminal, open the root of the [Lemmings fork](https://github.com/sidanmor/lemmings) checkout. The repository name alone doesn't tell you which CLI a revision builds. **Check the workspace before linking:**
+No method requires a separate Squad installation. If you can't sign in to npm,
+use the local tarball or link a source checkout. Both use npm to fetch dependencies
+from your configured registry, but neither needs an npm login or a published Lemmings package.
 
-```bash
-npm pkg get name --workspace packages/squad-cli
-```
+| Method | Platforms | Availability |
+|---|---|---|
+| [Local npm tarball](#install-a-local-npm-tarball) | Windows, macOS, Linux | Build from source or use a tarball someone built for you |
+| [Link a source checkout](#link-a-source-checkout) | Windows, macOS, Linux | No published package needed; keep the checkout |
+| [Public npm](#install-from-public-npm) | Windows, macOS, Linux | Only after `@sidanmor/lemmings` is published |
+| [Install script](docs/src/content/docs/get-started/installation.md#macos-or-linux-install-script) | macOS, Linux | Requires matching GitHub release assets |
+| [Homebrew](docs/src/content/docs/get-started/installation.md#homebrew-on-macos) | macOS | Requires release assets and a published cask |
+| [WinGet](docs/src/content/docs/get-started/installation.md#winget-on-windows) | Windows | Requires release assets and a published manifest |
+| [Direct download](docs/src/content/docs/get-started/installation.md#direct-download) | Windows, macOS, Linux | Requires matching GitHub release assets |
+| [Build a standalone bundle](docs/src/content/docs/get-started/installation.md#build-a-standalone-bundle) | Windows, macOS, Linux | Build from source; no Node.js or npm needed on the target machine |
+| [Docker](docs/src/content/docs/get-started/installation.md#run-in-docker) | Docker hosts | Build from source to run the CLI in a container, not on the host |
 
-The output must include `@sidanmor/lemmings-cli`. If it shows `@bradygaster/squad-cli`, stop and switch to the checkout containing Lemmings. From the correct checkout, run:
+### Install a local npm tarball
+
+If you already have the `.tgz`, run only the install command with its path.
+Otherwise, run these commands from the Lemmings checkout:
 
 ```bash
 npm ci
-npm run dev:link
-lemmings --version
+npm run pack:lemmings
+npm i -g ./sidanmor-lemmings-2.0.0.tgz
 ```
 
-`dev:link` builds the CLI with its matching SDK and links the **`lemmings`** command to this checkout. Keep the checkout in place. No published Lemmings package is required, and you can keep upstream `squad` installed.
+Use the filename printed by the pack command if the version differs. The
+tarball contains the matching SDK and doesn't need the checkout after installation.
+On Windows, if your default global prefix requires administrator access, install
+into your user prefix with `npm i -g --prefix "$env:APPDATA\npm" .\sidanmor-lemmings-2.0.0.tgz`
+in PowerShell. Ensure that prefix is on `PATH`.
 
-## 2. Run your first objective in your project
+### Link a source checkout
 
-Open a **second terminal in the Git repository you want the agents to work on**, not in the Lemmings checkout. For a new project, create its directory and run `git init` there first. Then run:
+```bash
+git clone https://github.com/sidanmor/lemmings.git
+cd lemmings
+npm ci
+npm run dev:link
+```
+
+### Install from public npm
+
+Once the package is published, run `npm i -g @sidanmor/lemmings`. Installing a
+public package doesn't require signing in to npm.
+
+## Quickstart
+
+After installing, open the Git repository you want to work on (run `git init`
+first for a new project):
+
+```bash
+lemmings --version
+lemmings init
+copilot --agent lemmings
+```
+
+`lemmings init` creates `.github/agents/lemmings.agent.md` and keeps team state
+in `.squad/`. Add `--yolo` only if you want Copilot to run tools without approval prompts.
+
+### Use the Lemmings shell instead
 
 ```bash
 lemmings init "Identify how this project is tested. Verify one test command and report the result."
